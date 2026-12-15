@@ -23,7 +23,7 @@
     }, 2600);
   }
 
-  // 1. طي وفتح القائمة الجانبية
+  // 1. طي وفتح القائمة الجانبية + التنقل بين الأقسام الجاهزة
   const sidebar = document.getElementById('sidebar');
   const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
   function applySidebarState(collapsed) {
@@ -39,14 +39,57 @@
     });
   }
 
+  const allViews = document.querySelectorAll('.app-view');
   const allNavLinks = document.querySelectorAll('[data-nav]');
-  allNavLinks.forEach((link) => {
-    link.addEventListener('click', () => {
-      const target = link.dataset.nav;
-      allNavLinks.forEach((el) => {
-        el.classList.toggle('active', el.dataset.nav === target);
-      });
+
+  function switchView(target) {
+    const targetView = document.querySelector(`.app-view[data-view="${target}"]`);
+    if (!targetView) {
+      // قسم قيد البناء: نبقى في الرئيسية وننزل لقسم الأقسام أو نعرض إشعاراً لطيفاً
+      if (target !== 'home') {
+        showToast('هذا القسم قيد البناء في المراحل القادمة بإذن اللَّه 🌿');
+      }
+      return;
+    }
+
+    allViews.forEach((v) => {
+      v.hidden = v.dataset.view !== target;
     });
+
+    allNavLinks.forEach((el) => {
+      if (!el.classList.contains('module-card')) {
+        el.classList.toggle('active', el.dataset.nav === target);
+      }
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (target === 'prayer' && window.KonPrayerModule && typeof window.KonPrayerModule.onShow === 'function') {
+      window.KonPrayerModule.onShow();
+    }
+  }
+
+  allNavLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const target = link.dataset.nav;
+      const targetView = document.querySelector(`.app-view[data-view="${target}"]`);
+      if (targetView) {
+        e.preventDefault();
+        switchView(target);
+      } else {
+        switchView('home');
+        showToast('هذا القسم قيد البناء في المراحل القادمة بإذن اللَّه 🌿');
+      }
+    });
+
+    if (link.classList.contains('module-card')) {
+      link.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          link.click();
+        }
+      });
+    }
   });
 
   // 2. الساعة والتاريخ الهجري
@@ -434,7 +477,7 @@
     }
   });
 
-  // 6. نافذة خيارات المشاركة (واتساب، تيليجرام، إكس، نسخ، تحميل كصورة)
+  // 6. نافذة خيارات المشاركة
   const shareModal = document.getElementById('shareModal');
   const shareBackdrop = document.getElementById('shareBackdrop');
   const closeShareBtn = document.getElementById('closeShareBtn');
@@ -538,7 +581,7 @@
     closeShareModal();
   });
 
-  // 7. بطاقة رحلتك اليوم مع الله (الصلوات الخمس + الورد اليومي + عداد الأيام المتتالية)
+  // 7. بطاقة رحلتك اليوم مع الله
   const todayStr = getLocalDateStr();
   const todayKey = 'kon_habits_' + todayStr;
   const COMPLETED_DAYS_KEY = 'kon_completed_days';
@@ -581,12 +624,9 @@
     const days = new Set(getCompletedDays());
     let streak = 0;
     const cursor = new Date();
-
-    // إذا لم يكتمل اليوم بعد، نتحقق من استمرارية الأيام حتى الأمس
     if (!days.has(getLocalDateStr(cursor))) {
       cursor.setDate(cursor.getDate() - 1);
     }
-
     while (days.has(getLocalDateStr(cursor))) {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
@@ -730,4 +770,10 @@
   resetThemeBtn.addEventListener('click', () => {
     applyTheme('dark', DEFAULT_ACCENT);
   });
+
+  // واجهة عامة للوحدات المستقلة
+  window.KonApp = {
+    showToast,
+    switchView
+  };
 })();

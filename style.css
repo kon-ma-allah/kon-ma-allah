@@ -1278,3 +1278,14 @@ html.senior-mode .mood-card {
     font-size: 1.4rem;
   }
 }
+
+/* بطاقة القسم الجاهز */
+.module-card-ready {
+  cursor: pointer;
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.status-pill-ready {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}

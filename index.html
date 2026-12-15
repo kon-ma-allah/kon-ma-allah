@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="prayer.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -113,7 +114,8 @@
         </div>
       </header>
 
-      <main id="home" class="main-content">
+      <!-- عرض الصفحة الرئيسية -->
+      <main id="home" class="main-content app-view" data-view="home">
         <!-- لوحة آية اليوم البصرية المتغيرة (من كامل المصحف + خلفيات طبيعية ومقدسة) -->
         <section class="ayah-banner-wrap" aria-label="آية اليوم">
           <div id="ayahBanner" class="ayah-banner">
@@ -194,7 +196,7 @@
           </div>
         </section>
 
-        <!-- بطاقة رحلتك اليوم مع الله (تضم الصلوات الخمس والورد اليومي + عداد الأيام المتتالية) -->
+        <!-- بطاقة رحلتك اليوم مع الله -->
         <section class="journey-card" aria-label="رحلتك اليوم مع اللَّه">
           <div class="journey-right">
             <div class="journey-head">
@@ -204,7 +206,6 @@
             </div>
             <p class="journey-sub">حافظ على الصلوات الخمس ووردك اليومي — خطوات صغيرة تصنع فرقاً عظيماً.</p>
 
-            <!-- الصلوات الخمس -->
             <div class="habits-group-label">الصلوات الخمس</div>
             <div class="habits-row prayers-row">
               <button type="button" class="habit-chip" data-habit="fajr">
@@ -234,7 +235,6 @@
               </button>
             </div>
 
-            <!-- الأذكار والورد اليومي -->
             <div class="habits-group-label">الورد والأذكار اليومية</div>
             <div class="habits-row">
               <button type="button" class="habit-chip" data-habit="morning">
@@ -304,11 +304,11 @@
               <span class="status-pill">قريباً</span>
             </article>
 
-            <article id="prayer" class="module-card">
+            <article id="prayer" class="module-card module-card-ready" data-nav="prayer" role="button" tabindex="0">
               <div class="module-icon">🕌</div>
               <h3>مواقيت الصلاة والأذان والقبلة</h3>
               <p>13 طريقة حساب بزوايا ظاهرة، تعديل يدوي لكل صلاة، فاحص الصوت، الثلث الأخير، والقبلة.</p>
-              <span class="status-pill">قريباً</span>
+              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
             </article>
 
             <article id="adhkar" class="module-card">
@@ -348,6 +348,9 @@
           </div>
         </section>
       </main>
+
+      <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
+      <section id="view-prayer" class="main-content app-view" data-view="prayer" hidden></section>
 
       <footer class="footer">
         <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
@@ -476,5 +479,6 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="prayer.js"></script>
 </body>
 </html>
