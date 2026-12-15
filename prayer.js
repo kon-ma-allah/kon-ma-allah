@@ -40,10 +40,23 @@
     { key: 'Isha', name: 'العشاء', icon: '🌙' }
   ];
 
-  const ADHAN_TRACKS = {
-    makkah: 'https://www.islamcan.com/audio/adhan/azan1.mp3',
-    madinah: 'https://www.islamcan.com/audio/adhan/azan2.mp3'
-  };
+  // قائمة مبدئية مضمونة لأصوات الأذان (تُدمج مع مكتبة 200+ أذان من GitHub/jsDelivr)
+  const BASE_ADHAN_TRACKS = [
+    {
+      name: 'علي بن أحمد ملا — الحرم المكي',
+      url: 'https://cdn.jsdelivr.net/gh/Kiwifu/adhan-mp3@main/' + encodeURIComponent('Ali_Ibn_Ahmad_Mala_1_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3')
+    },
+    { name: 'أذان الدوحة — الفجر (قطر)', url: 'https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_01_Fajr_Adhan.mp3' },
+    { name: 'أذان الدوحة — العصر (قطر)', url: 'https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_03_Asr_Adhan.mp3' },
+    { name: 'أذان الدوحة — المغرب (قطر)', url: 'https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_04_Maghrib_Adhan.mp3' },
+    { name: 'أذان الدوحة — العشاء (قطر)', url: 'https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_05_Isha_Adhan.mp3' },
+    ...Array.from({ length: 21 }, (_, idx) => ({
+      name: `أذان مختار رقم ${idx + 1} (IslamCan)`,
+      url: `https://www.islamcan.com/audio/adhan/azan${idx + 1}.mp3`
+    }))
+  ];
+
+  let adhanLibrary = [...BASE_ADHAN_TRACKS];
 
   // حالة القسم المحفوظة
   const defaultState = {
@@ -54,6 +67,7 @@
     lng: 39.8262,
     method: 4,
     school: 0,
+    selectedAdhanUrl: BASE_ADHAN_TRACKS[0].url,
     offsets: { Fajr: 0, Sunrise: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 }
   };
 
@@ -92,7 +106,7 @@
     <div class="prayer-page-header">
       <div class="prayer-page-title">
         <h2>🕌 مواقيت الصلاة والأذان والقبلة</h2>
-        <p>13 طريقة حساب فلكية معتمدة، تعديل يدوي دقيق، الثلث الأخير من الليل، وبوصلة القبلة</p>
+        <p>13 طريقة حساب فلكية معتمدة، تعديل يدوي دقيق، الثلث الأخير من الليل، مكتبة +200 صوت أذان، وبوصلة القبلة</p>
       </div>
       <button type="button" class="back-home-btn" id="prayerBackHomeBtn">🏠 العودة للرئيسية</button>
     </div>
@@ -171,13 +185,15 @@
       </section>
 
       <section class="extra-card" aria-label="فاحص صوت الأذان">
-        <h3>🔔 فاحص صوت الأذان والتنبيهات</h3>
+        <h3>🔔 مكتبة وفاحص صوت الأذان</h3>
+        <div class="adhan-library-meta">
+          <span>ابحث باسم المؤذن أو المسجد أو البلد:</span>
+          <span id="adhanCountPill" class="adhan-count-pill">جارٍ التحميل...</span>
+        </div>
+        <input type="text" id="adhanSearchInput" class="prayer-input" placeholder="ابحث: العفاسي، الحرم، المنشاوي، مصر..." />
         <div class="field-group">
           <label for="adhanVoiceSelect">اختر صوت الأذان للاختبار:</label>
-          <select id="adhanVoiceSelect" class="prayer-select">
-            <option value="makkah">أذان الحرم المكي</option>
-            <option value="madinah">أذان المسجد النبوي</option>
-          </select>
+          <select id="adhanVoiceSelect" class="prayer-select"></select>
         </div>
         <div class="troubleshooter-checks">
           <div class="check-row">
@@ -247,6 +263,8 @@
   const testAdhanBtn = document.getElementById('testAdhanBtn');
   const enableNotifBtn = document.getElementById('enableNotifBtn');
   const adhanVoiceSelect = document.getElementById('adhanVoiceSelect');
+  const adhanSearchInput = document.getElementById('adhanSearchInput');
+  const adhanCountPill = document.getElementById('adhanCountPill');
   const notifPermStatus = document.getElementById('notifPermStatus');
   const qiblaNeedleGroup = document.getElementById('qiblaNeedleGroup');
   const qiblaAnglePill = document.getElementById('qiblaAnglePill');
@@ -288,6 +306,96 @@
       updateQiblaStatic();
     });
     quickCitiesBar.appendChild(btn);
+  });
+
+  // تنسيق اسم المؤذن من اسم الملف
+  function formatAdhanLabel(filename) {
+    const noExt = filename.replace(/\.mp3$/i, '');
+    const arabicMatch = noExt.match(/\(([^)]+)\)/);
+    const englishPart = noExt.replace(/\([^)]*\)/g, '').replace(/_/g, ' ').replace(/\s*-\s*/g, ' - ').trim();
+    if (arabicMatch && /[\u0600-\u06FF]/.test(arabicMatch[1])) {
+      const arName = arabicMatch[1].replace(/_/g, ' ').replace(/\s*-\s*/g, ' — ').trim();
+      return englishPart ? `${arName} (${englishPart})` : arName;
+    }
+    return englishPart || noExt;
+  }
+
+  function renderAdhanSelect(filterText = '') {
+    const q = filterText.trim().toLowerCase();
+    const filtered = q
+      ? adhanLibrary.filter((item) => item.name.toLowerCase().includes(q))
+      : adhanLibrary;
+
+    adhanVoiceSelect.innerHTML = '';
+    if (filtered.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'لا توجد نتائج مطابقة للبحث';
+      adhanVoiceSelect.appendChild(opt);
+    } else {
+      filtered.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.url;
+        opt.textContent = item.name;
+        adhanVoiceSelect.appendChild(opt);
+      });
+      if (filtered.some((i) => i.url === state.selectedAdhanUrl)) {
+        adhanVoiceSelect.value = state.selectedAdhanUrl;
+      }
+    }
+
+    adhanCountPill.textContent = `${filtered.length} صوت أذان`;
+  }
+
+  async function loadExpandedAdhanLibrary() {
+    renderAdhanSelect();
+    const CACHE_KEY = 'kon_adhan_library_v1';
+    const CACHE_TS_KEY = 'kon_adhan_library_ts';
+    const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      const ts = Number(localStorage.getItem(CACHE_TS_KEY) || 0);
+      if (cached && Date.now() - ts < SEVEN_DAYS) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          adhanLibrary = [...parsed, ...BASE_ADHAN_TRACKS.slice(1)];
+          renderAdhanSelect(adhanSearchInput.value);
+          return;
+        }
+      }
+
+      const res = await fetch('https://api.github.com/repos/Kiwifu/adhan-mp3/contents');
+      if (!res.ok) throw new Error('GitHub API limit');
+      const files = await res.json();
+      const mp3List = files
+        .filter((f) => f.type === 'file' && /\.mp3$/i.test(f.name))
+        .map((f) => ({
+          name: formatAdhanLabel(f.name),
+          url: `https://cdn.jsdelivr.net/gh/Kiwifu/adhan-mp3@main/${encodeURIComponent(f.name)}`
+        }));
+
+      if (mp3List.length > 0) {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(mp3List));
+        localStorage.setItem(CACHE_TS_KEY, String(Date.now()));
+        adhanLibrary = [...mp3List, ...BASE_ADHAN_TRACKS.slice(1)];
+        renderAdhanSelect(adhanSearchInput.value);
+      }
+    } catch {
+      // في حال عدم توفر GitHub API تبقى القائمة الأساسية شغالة بسلاسة
+      renderAdhanSelect(adhanSearchInput.value);
+    }
+  }
+
+  adhanSearchInput.addEventListener('input', () => {
+    renderAdhanSelect(adhanSearchInput.value);
+  });
+
+  adhanVoiceSelect.addEventListener('change', () => {
+    if (adhanVoiceSelect.value) {
+      state.selectedAdhanUrl = adhanVoiceSelect.value;
+      saveState();
+    }
   });
 
   function syncControlsFromState() {
@@ -576,13 +684,13 @@
       testAdhanBtn.textContent = '🔊 اختبار صوت الأذان';
       return;
     }
-    const trackUrl = ADHAN_TRACKS[adhanVoiceSelect.value] || ADHAN_TRACKS.makkah;
+    const trackUrl = adhanVoiceSelect.value || BASE_ADHAN_TRACKS[0].url;
     adhanAudio = new Audio(trackUrl);
     testAdhanBtn.textContent = '⏹️ إيقاف الاختبار';
     adhanAudio.play().catch(() => {
       playFallbackChime();
       testAdhanBtn.textContent = '🔊 اختبار صوت الأذان';
-      toast('تم تشغيل نغمة اختبار محلية (تعذّر تحميل ملف الأذان الخارجي)');
+      toast('تعذّر تحميل هذا الملف الآن — جرب صوتاً آخر أو تأكد من الإنترنت');
     });
     adhanAudio.onended = () => {
       testAdhanBtn.textContent = '🔊 اختبار صوت الأذان';
@@ -681,6 +789,7 @@
 
   // التهيئة الأولية
   syncControlsFromState();
+  loadExpandedAdhanLibrary();
   updateNotifStatusUI();
   updateQiblaStatic();
   fetchTimingsByCity();
