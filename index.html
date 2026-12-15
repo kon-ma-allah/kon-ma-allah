@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="prayer.css" />
+  <link rel="stylesheet" href="tarteel.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -297,11 +298,11 @@
               <span class="status-pill">قريباً</span>
             </article>
 
-            <article id="tarteel" class="module-card">
+            <article id="tarteel" class="module-card module-card-ready" data-nav="tarteel" role="button" tabindex="0">
               <div class="module-icon">🎙️</div>
               <h3>التلاوة الذكية (أسلوب ترتيل)</h3>
               <p>إخفاء الآيات والكشف التدريجي بالصوت، التلميح، ورصد الأخطاء وسجلها التاريخي.</p>
-              <span class="status-pill">قريباً</span>
+              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
             </article>
 
             <article id="prayer" class="module-card module-card-ready" data-nav="prayer" role="button" tabindex="0">
@@ -351,6 +352,7 @@
 
       <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
       <section id="view-prayer" class="main-content app-view" data-view="prayer" hidden></section>
+      <section id="view-tarteel" class="main-content app-view" data-view="tarteel" hidden></section>
 
       <footer class="footer">
         <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
@@ -480,5 +482,6 @@
 
   <script src="app.js"></script>
   <script src="prayer.js"></script>
+  <script src="tarteel.js"></script>
 </body>
 </html>

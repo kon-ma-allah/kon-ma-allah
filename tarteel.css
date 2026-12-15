@@ -1,0 +1,334 @@
+/* تنسيقات قسم التلاوة الذكية - أسلوب ترتيل (ملف مستقل tarteel.css) */
+
+.tarteel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.tarteel-header h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.tarteel-header p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* شريط التحكم بالسورة ووضع الإخفاء */
+.tarteel-toolbar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.2rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.tarteel-select-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.tarteel-toggles-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tarteel-stats-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.tarteel-stat-pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tarteel-stat-pill.good {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+/* شريط الميكروفون والتلميح */
+.tarteel-mic-bar {
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-surface) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 20px;
+  padding: 1.1rem 1.3rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.mic-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.mic-btn.listening {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.22);
+  animation: pulseMic 1.4s infinite;
+}
+
+@keyframes pulseMic {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22); }
+  50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.08); }
+}
+
+.tarteel-transcript-box {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.45rem 0.85rem;
+  min-width: 220px;
+  flex: 1;
+}
+
+/* لوحة المصحف التفاعلية للتسميع */
+.tarteel-mushaf-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
+  padding: 1.75rem 1.5rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1.35rem;
+}
+
+.mushaf-surah-banner {
+  text-align: center;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.mushaf-surah-banner h3 {
+  font-family: 'Amiri', serif;
+  font-size: 1.65rem;
+  color: var(--accent);
+}
+
+.mushaf-basmalah {
+  font-family: 'Amiri', serif;
+  font-size: 1.55rem;
+  text-align: center;
+  margin-bottom: 1.15rem;
+  color: var(--text-main);
+}
+
+.tarteel-ayahs-flow {
+  font-family: 'Amiri', serif;
+  font-size: 1.85rem;
+  line-height: 2.35;
+  text-align: justify;
+  direction: rtl;
+}
+
+.t-word {
+  display: inline-block;
+  padding: 0.05rem 0.32rem;
+  margin: 0.12rem 0.1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, filter 0.2s ease;
+  user-select: none;
+}
+
+.t-word.hidden-word {
+  background: color-mix(in srgb, var(--text-muted) 18%, var(--bg-card));
+  color: transparent;
+  border: 1px dashed color-mix(in srgb, var(--text-muted) 35%, transparent);
+}
+
+.t-word.hidden-word:hover {
+  border-color: var(--accent);
+}
+
+.t-word.current-target {
+  border-bottom: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-card));
+}
+
+.t-word.revealed-word {
+  color: var(--text-main);
+}
+
+.t-word.mistake-now {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.6);
+}
+
+/* تلاشي لون الخطأ التاريخي تدريجياً */
+.t-word.hist-level-3 {
+  text-decoration: underline wavy rgba(239, 68, 68, 0.85);
+  text-underline-offset: 6px;
+}
+
+.t-word.hist-level-2 {
+  text-decoration: underline wavy rgba(245, 158, 11, 0.75);
+  text-underline-offset: 6px;
+}
+
+.t-word.hist-level-1 {
+  text-decoration: underline dotted rgba(245, 158, 11, 0.45);
+  text-underline-offset: 6px;
+}
+
+.t-ayah-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  margin: 0 0.35rem;
+  vertical-align: middle;
+}
+
+.t-ayah-num.hidden-num {
+  opacity: 0.15;
+}
+
+/* سجل الأخطاء التاريخي */
+.tarteel-history-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.history-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 0.88rem;
+}
+
+.history-chip .word-ar {
+  font-family: 'Amiri', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.history-chip .mistake-type {
+  font-size: 0.74rem;
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* نافذة الخطأ بـ 4 أزرار */
+.error-modal-word {
+  font-family: 'Amiri', serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--accent);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.error-modal-meta {
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+.error-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+@media (max-width: 900px) {
+  .tarteel-select-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .tarteel-ayahs-flow {
+    font-size: 1.5rem;
+    line-height: 2.15;
+  }
+  .error-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}

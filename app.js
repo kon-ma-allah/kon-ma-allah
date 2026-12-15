@@ -64,6 +64,9 @@
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
+    if (target !== 'tarteel' && window.KonTarteelModule && typeof window.KonTarteelModule.onHide === 'function') {
+      window.KonTarteelModule.onHide();
+    }
     if (target === 'prayer' && window.KonPrayerModule && typeof window.KonPrayerModule.onShow === 'function') {
       window.KonPrayerModule.onShow();
     }
