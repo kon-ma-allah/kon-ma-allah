@@ -1,7 +1,36 @@
 (function () {
   const DEFAULT_ACCENT = '#e0b04b';
 
-  // 1. الساعة والتاريخ الهجري والميلادي
+  // 1. طي وفتح القائمة الجانبية على اللاب وحفظ الاختيار
+  const sidebar = document.getElementById('sidebar');
+  const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+
+  function applySidebarState(collapsed) {
+    if (!sidebar) return;
+    sidebar.classList.toggle('collapsed', collapsed);
+    sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    localStorage.setItem('kon_sidebar_collapsed', collapsed ? '1' : '0');
+  }
+
+  applySidebarState(localStorage.getItem('kon_sidebar_collapsed') === '1');
+  if (sidebarToggleBtn) {
+    sidebarToggleBtn.addEventListener('click', () => {
+      applySidebarState(!sidebar.classList.contains('collapsed'));
+    });
+  }
+
+  // تمييز العنصر النشط في القائمة الجانبية والشريط السفلي
+  const allNavLinks = document.querySelectorAll('[data-nav]');
+  allNavLinks.forEach((link) => {
+    link.addEventListener('click', () => {
+      const target = link.dataset.nav;
+      allNavLinks.forEach((el) => {
+        el.classList.toggle('active', el.dataset.nav === target);
+      });
+    });
+  });
+
+  // 2. الساعة والتاريخ الهجري والميلادي
   const liveClockEl = document.getElementById('liveClock');
   const hijriDateEl = document.getElementById('hijriDate');
   const gregorianDateEl = document.getElementById('gregorianDate');
@@ -35,7 +64,7 @@
   updateDateTime();
   setInterval(updateDateTime, 1000);
 
-  // 2. بطاقة إشراقة اليوم (ذكر أو سُنّة)
+  // 3. بطاقة إشراقة اليوم (ذكر أو سُنّة)
   const dailyQuotes = [
     '«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»',
     'سُنّة اليوم: الدعاء بين الأذان والإقامة لا يُردّ.',
@@ -51,7 +80,7 @@
     dailyTextEl.textContent = dailyQuotes[dailyIndex];
   });
 
-  // 3. وضع كبار السن وضِعاف البصر
+  // 4. وضع كبار السن وضِعاف البصر
   const seniorModeBtn = document.getElementById('seniorModeBtn');
   function applySeniorMode(enabled) {
     document.documentElement.classList.toggle('senior-mode', enabled);
@@ -65,7 +94,7 @@
     applySeniorMode(isNow);
   });
 
-  // 4. مغيّر الألوان والمظهر (Theme Customizer)
+  // 5. مغيّر الألوان والمظهر (Theme Customizer)
   const themeModal = document.getElementById('themeModal');
   const themeBtn = document.getElementById('themeBtn');
   const closeModalBtn = document.getElementById('closeModalBtn');

@@ -12,127 +12,222 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- الشريط العلوي -->
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="شعار كن مع اللَّه">
-          <rect class="logo-bg" x="6" y="6" width="108" height="108" rx="22" stroke-width="3.5"/>
-          <rect class="logo-stroke" x="22" y="22" width="76" height="76" rx="12" fill="none" stroke-width="2.5" opacity="0.95"/>
-          <rect class="logo-stroke" x="22" y="22" width="76" height="76" rx="12" fill="none" stroke-width="2.5" transform="rotate(45 60 60)" opacity="0.95"/>
-          <circle class="logo-bg" cx="60" cy="60" r="28" stroke-width="2.5"/>
-          <text class="logo-text" x="60" y="67" text-anchor="middle" font-family="'Amiri', 'Traditional Arabic', serif" font-size="30" font-weight="700">كن</text>
-        </svg>
-        <div class="brand-text">
-          <h1 class="brand-title">كن مع اللَّه</h1>
-          <p class="brand-slogan">ترَ اللَّه معك</p>
+  <div class="app-shell">
+    <!-- القائمة الجانبية على اليمين (للكمبيوتر واللاب) -->
+    <aside id="sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+      <div class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="شعار كن مع اللَّه">
+            <rect class="logo-bg" x="6" y="6" width="108" height="108" rx="22" stroke-width="3.5"/>
+            <rect class="logo-stroke" x="22" y="22" width="76" height="76" rx="12" fill="none" stroke-width="2.5" opacity="0.95"/>
+            <rect class="logo-stroke" x="22" y="22" width="76" height="76" rx="12" fill="none" stroke-width="2.5" transform="rotate(45 60 60)" opacity="0.95"/>
+            <circle class="logo-bg" cx="60" cy="60" r="28" stroke-width="2.5"/>
+            <text class="logo-text" x="60" y="67" text-anchor="middle" font-family="'Amiri', 'Traditional Arabic', serif" font-size="30" font-weight="700">كن</text>
+          </svg>
+          <div class="brand-text">
+            <span class="brand-title">كن مع اللَّه</span>
+            <span class="brand-slogan">ترَ اللَّه معك</span>
+          </div>
         </div>
+        <button id="sidebarToggleBtn" class="collapse-btn" type="button" title="طي أو فتح القائمة" aria-label="طي أو فتح القائمة" aria-expanded="true">
+          ☰
+        </button>
       </div>
 
-      <div class="topbar-actions">
-        <button id="seniorModeBtn" class="action-btn" type="button" aria-pressed="false" title="تفعيل وضع كبار السن وضِعاف البصر">
-          <span class="btn-icon">👁️</span>
-          <span class="btn-label">وضع كبار السن</span>
-        </button>
-        <button id="themeBtn" class="action-btn action-btn-accent" type="button" title="تخصيص ألوان ومظهر التطبيق">
-          <span class="btn-icon">🎨</span>
-          <span class="btn-label">تغيير المظهر</span>
-        </button>
+      <nav class="sidebar-nav">
+        <a href="#home" class="nav-item active" data-nav="home">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">الرئيسية</span>
+        </a>
+        <a href="#quran" class="nav-item" data-nav="quran">
+          <span class="nav-icon">📖</span>
+          <span class="nav-label">المصحف والختمة</span>
+        </a>
+        <a href="#tarteel" class="nav-item" data-nav="tarteel">
+          <span class="nav-icon">🎙️</span>
+          <span class="nav-label">التلاوة الذكية</span>
+        </a>
+        <a href="#prayer" class="nav-item" data-nav="prayer">
+          <span class="nav-icon">🕌</span>
+          <span class="nav-label">الصلاة والقبلة</span>
+        </a>
+        <a href="#adhkar" class="nav-item" data-nav="adhkar">
+          <span class="nav-icon">📿</span>
+          <span class="nav-label">الأذكار والمسبحة</span>
+        </a>
+        <a href="#traveler" class="nav-item" data-nav="traveler">
+          <span class="nav-icon">✈️</span>
+          <span class="nav-label">قسم المسافر</span>
+        </a>
+        <a href="#reels" class="nav-item" data-nav="reels">
+          <span class="nav-icon">🎬</span>
+          <span class="nav-label">صانع الفيديوهات</span>
+        </a>
+        <a href="#kids" class="nav-item" data-nav="kids">
+          <span class="nav-icon">🌱</span>
+          <span class="nav-label">المسلم الصغير</span>
+        </a>
+        <a href="#library" class="nav-item" data-nav="library">
+          <span class="nav-icon">📚</span>
+          <span class="nav-label">المكتبة والمساعد</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="nav-label">كن مع اللَّه | ترَ اللَّه معك</span>
       </div>
+    </aside>
+
+    <!-- منطقة المحتوى الرئيسية على الشمال (وتاخد كامل الشاشة في الموبايل والآيباد) -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-brand-mobile">
+          <svg class="brand-logo brand-logo-sm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="شعار كن مع اللَّه">
+            <rect class="logo-bg" x="6" y="6" width="108" height="108" rx="22" stroke-width="3.5"/>
+            <rect class="logo-stroke" x="22" y="22" width="76" height="76" rx="12" fill="none" stroke-width="2.5" opacity="0.95"/>
+            <rect class="logo-stroke" x="22" y="22" width="76" height="76" rx="12" fill="none" stroke-width="2.5" transform="rotate(45 60 60)" opacity="0.95"/>
+            <circle class="logo-bg" cx="60" cy="60" r="28" stroke-width="2.5"/>
+            <text class="logo-text" x="60" y="67" text-anchor="middle" font-family="'Amiri', 'Traditional Arabic', serif" font-size="30" font-weight="700">كن</text>
+          </svg>
+          <div class="brand-text">
+            <span class="brand-title">كن مع اللَّه</span>
+            <span class="brand-slogan">ترَ اللَّه معك</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="seniorModeBtn" class="action-btn" type="button" aria-pressed="false" title="تفعيل وضع كبار السن وضِعاف البصر">
+            <span class="btn-icon">👁️</span>
+            <span class="btn-label">وضع كبار السن</span>
+          </button>
+          <button id="themeBtn" class="action-btn action-btn-accent" type="button" title="تخصيص ألوان ومظهر التطبيق">
+            <span class="btn-icon">🎨</span>
+            <span class="btn-label">تغيير المظهر</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="home" class="main-content">
+        <!-- بطاقة الترحيب والتاريخ -->
+        <section class="hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="badge">رفيق المسلم اليومي</span>
+              <h1 class="hero-heading">أهلاً بك في <span class="gold-text">كن مع اللَّه</span></h1>
+              <p class="hero-sub">رفيقك اليومي للعبادة، القرآن، الأذكار، وتنظيم يومك مع الله في مكان واحد.</p>
+            </div>
+            <div class="datetime-box">
+              <div id="liveClock" class="live-clock">--:--</div>
+              <div id="hijriDate" class="hijri-date">جاري تحميل التاريخ الهجري...</div>
+              <div id="gregorianDate" class="greg-date"></div>
+            </div>
+          </div>
+
+          <!-- بطاقة ذكر اليوم التفاعلية -->
+          <div class="daily-card">
+            <div class="daily-label">✨ إشراقة اليوم</div>
+            <p id="dailyText" class="daily-text">«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p>
+            <button id="nextDailyBtn" class="small-btn" type="button">ذكر أو سُنّة أخرى ↻</button>
+          </div>
+        </section>
+
+        <!-- شبكة أقسام التطبيق -->
+        <section id="all-sections" class="sections-area">
+          <div class="section-header">
+            <h2>أقسام التطبيق</h2>
+            <p>كل ما تحتاجه في يومك من عبادة وعلم وذكر في مكان واحد</p>
+          </div>
+
+          <div class="modules-grid">
+            <article id="quran" class="module-card">
+              <div class="module-icon">📖</div>
+              <h3>المصحف الشريف والختمة</h3>
+              <p>قراءة، نطق وتفسير أي كلمة بالضغط عليها، أكثر من 1000 قارئ، خطط ختم وإحصاءات شهرية.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="tarteel" class="module-card">
+              <div class="module-icon">🎙️</div>
+              <h3>التلاوة الذكية (أسلوب ترتيل)</h3>
+              <p>إخفاء الآيات والكشف التدريجي بالصوت، التلميح، ورصد الأخطاء وسجلها التاريخي.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="prayer" class="module-card">
+              <div class="module-icon">🕌</div>
+              <h3>مواقيت الصلاة والأذان والقبلة</h3>
+              <p>13 طريقة حساب بزوايا ظاهرة، تعديل يدوي لكل صلاة، فاحص الصوت، الثلث الأخير، والقبلة.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="adhkar" class="module-card">
+              <div class="module-icon">📿</div>
+              <h3>المسبحة والأذكار والمحاسبة</h3>
+              <p>أكثر من 100 ذكر، مسبحة إلكترونية، قائمة محاسبة يومية، سلاسل الاستمرارية، وزكاة المال.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="traveler" class="module-card">
+              <div class="module-icon">✈️</div>
+              <h3>قسم المسافر</h3>
+              <p>مواقيت الصلاة في الطائرة، حاسبة «تلحق الصلاة؟»، المساجد والمطاعم الحلال، وأذكار الطريق.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="reels" class="module-card">
+              <div class="module-icon">🎬</div>
+              <h3>صانع الفيديوهات الدينية</h3>
+              <p>اختر صورة من أكثر من مليون صورة مع الآيات والقارئ والخط لإنشاء فيديو تلاوة مجاناً.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="kids" class="module-card">
+              <div class="module-icon">🌱</div>
+              <h3>المسلم الصغير</h3>
+              <p>واجهة ومشغّل آمن للأطفال بلا اقتراحات، أسئلة بعد المشاهدة، نقاط وشجرة الحسنات.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+
+            <article id="library" class="module-card">
+              <div class="module-icon">📚</div>
+              <h3>المكتبة والبودكاست والذكاء الاصطناعي</h3>
+              <p>أشهر الكتب الإسلامية، بودكاست يوتيوب، مساعد ذكي للأسئلة الدينية، وصحبة الفجر.</p>
+              <span class="status-pill">قريباً</span>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
+        <p class="footer-note">رفيق المسلم اليومي • متاح للجميع مجاناً</p>
+      </footer>
     </div>
-  </header>
+  </div>
 
-  <!-- المحتوى الرئيسي -->
-  <main class="container main-content">
-    <!-- بطاقة الترحيب والتاريخ -->
-    <section class="hero-card">
-      <div class="hero-top">
-        <div>
-          <span class="badge">رفيق المسلم اليومي</span>
-          <h2 class="hero-heading">أهلاً بك في <span class="gold-text">كن مع اللَّه</span></h2>
-          <p class="hero-sub">رفيقك اليومي للعبادة، القرآن، الأذكار، وتنظيم يومك مع الله في مكان واحد.</p>
-        </div>
-        <div class="datetime-box">
-          <div id="liveClock" class="live-clock">--:--</div>
-          <div id="hijriDate" class="hijri-date">جاري تحميل التاريخ الهجري...</div>
-          <div id="gregorianDate" class="greg-date"></div>
-        </div>
-      </div>
-
-      <!-- بطاقة ذكر اليوم التفاعلية -->
-      <div class="daily-card">
-        <div class="daily-label">✨ إشراقة اليوم</div>
-        <p id="dailyText" class="daily-text">«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p>
-        <button id="nextDailyBtn" class="small-btn" type="button">ذكر أو سُنّة أخرى ↻</button>
-      </div>
-    </section>
-
-    <!-- شبكة أقسام التطبيق -->
-    <section class="sections-area">
-      <div class="section-header">
-        <h3>أقسام التطبيق</h3>
-        <p>كل ما تحتاجه في يومك من عبادة وعلم وذكر في مكان واحد</p>
-      </div>
-
-      <div class="modules-grid">
-        <article class="module-card">
-          <div class="module-icon">📖</div>
-          <h4>المصحف الشريف والختمة</h4>
-          <p>قراءة، نطق وتفسير أي كلمة بالضغط عليها، أكثر من 1000 قارئ، خطط ختم وإحصاءات شهرية.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">🎙️</div>
-          <h4>التلاوة الذكية (أسلوب ترتيل)</h4>
-          <p>إخفاء الآيات والكشف التدريجي بالصوت، التلميح، ورصد الأخطاء وسجلها التاريخي.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">🕌</div>
-          <h4>مواقيت الصلاة والأذان والقبلة</h4>
-          <p>13 طريقة حساب بزوايا ظاهرة، تعديل يدوي لكل صلاة، فاحص الصوت، الثلث الأخير، والقبلة.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">📿</div>
-          <h4>المسبحة والأذكار والمحاسبة</h4>
-          <p>أكثر من 100 ذكر، مسبحة إلكترونية، قائمة محاسبة يومية، سلاسل الاستمرارية، وزكاة المال.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">✈️</div>
-          <h4>قسم المسافر</h4>
-          <p>مواقيت الصلاة في الطائرة، حاسبة «تلحق الصلاة؟»، المساجد والمطاعم الحلال، وأذكار الطريق.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">🎬</div>
-          <h4>صانع الفيديوهات الدينية</h4>
-          <p>اختر صورة من أكثر من مليون صورة مع الآيات والقارئ والخط لإنشاء فيديو تلاوة مجاناً.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">🌱</div>
-          <h4>المسلم الصغير</h4>
-          <p>واجهة ومشغّل آمن للأطفال بلا اقتراحات، أسئلة بعد المشاهدة، نقاط وشجرة الحسنات.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-
-        <article class="module-card">
-          <div class="module-icon">📚</div>
-          <h4>المكتبة والبودكاست والذكاء الاصطناعي</h4>
-          <p>أشهر الكتب الإسلامية، بودكاست يوتيوب، مساعد ذكي للأسئلة الدينية، وصحبة الفجر.</p>
-          <span class="status-pill">قريباً</span>
-        </article>
-      </div>
-    </section>
-  </main>
+  <!-- شريط الاختصارات السفلي (للموبايل والآيباد فقط) -->
+  <nav class="bottom-nav" aria-label="اختصارات الموبايل">
+    <a href="#home" class="bottom-item active" data-nav="home">
+      <span class="bottom-icon">🏠</span>
+      <span class="bottom-label">الرئيسية</span>
+    </a>
+    <a href="#quran" class="bottom-item" data-nav="quran">
+      <span class="bottom-icon">📖</span>
+      <span class="bottom-label">المصحف</span>
+    </a>
+    <a href="#prayer" class="bottom-item" data-nav="prayer">
+      <span class="bottom-icon">🕌</span>
+      <span class="bottom-label">الصلاة</span>
+    </a>
+    <a href="#adhkar" class="bottom-item" data-nav="adhkar">
+      <span class="bottom-icon">📿</span>
+      <span class="bottom-label">الأذكار</span>
+    </a>
+    <a href="#all-sections" class="bottom-item" data-nav="library">
+      <span class="bottom-icon">☰</span>
+      <span class="bottom-label">الأقسام</span>
+    </a>
+  </nav>
 
   <!-- نافذة تخصيص المظهر والألوان -->
   <div id="themeModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="themeModalTitle">
@@ -175,14 +270,6 @@
       </div>
     </div>
   </div>
-
-  <!-- التذييل -->
-  <footer class="footer">
-    <div class="container">
-      <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
-      <p class="footer-note">رفيق المسلم اليومي • متاح للجميع مجاناً</p>
-    </div>
-  </footer>
 
   <script src="app.js"></script>
 </body>
