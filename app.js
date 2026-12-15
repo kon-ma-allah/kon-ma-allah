@@ -107,8 +107,10 @@
   function openModal() {
     themeModal.hidden = false;
     themeModal.setAttribute('aria-hidden', 'false');
+    closeModalBtn.focus();
   }
   function closeModal() {
+    themeBtn.focus();
     themeModal.hidden = true;
     themeModal.setAttribute('aria-hidden', 'true');
   }
