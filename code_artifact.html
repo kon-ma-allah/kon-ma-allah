@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="كن مع اللَّه — كن مع اللَّه ترَ اللَّه معك. تطبيق إسلامي شامل للقرآن الكريم، مواقيت الصلاة، الأذكار، المسافر، والمسلم الصغير." />
+  <title>كن مع اللَّه | كن مع اللَّه ترَ اللَّه معك</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- الشريط العلوي -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="logo.svg" alt="شعار كن مع اللَّه" class="brand-logo" />
+        <div class="brand-text">
+          <h1 class="brand-title">كن مع اللَّه</h1>
+          <p class="brand-slogan">كن مع اللَّه ترَ اللَّه معك</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="seniorModeBtn" class="action-btn" type="button" aria-pressed="false" title="تفعيل وضع كبار السن وضِعاف البصر">
+          <span class="btn-icon">👁️</span>
+          <span class="btn-label">وضع كبار السن</span>
+        </button>
+        <button id="themeBtn" class="action-btn action-btn-accent" type="button" title="تخصيص ألوان ومظهر التطبيق">
+          <span class="btn-icon">🎨</span>
+          <span class="btn-label">تغيير المظهر</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="container main-content">
+    <!-- بطاقة الترحيب والتاريخ -->
+    <section class="hero-card">
+      <div class="hero-top">
+        <div>
+          <span class="badge">المرحلة 1 — النسخة التأسيسية</span>
+          <h2 class="hero-heading">أهلاً بك في <span class="gold-text">كن مع اللَّه</span></h2>
+          <p class="hero-sub">رفيقك اليومي للعبادة، القرآن، الأذكار، وتنظيم يومك مع الله في مكان واحد.</p>
+        </div>
+        <div class="datetime-box">
+          <div id="liveClock" class="live-clock">--:--</div>
+          <div id="hijriDate" class="hijri-date">جاري تحميل التاريخ الهجري...</div>
+          <div id="gregorianDate" class="greg-date"></div>
+        </div>
+      </div>
+
+      <!-- بطاقة ذكر اليوم التفاعلية -->
+      <div class="daily-card">
+        <div class="daily-label">✨ إشراقة اليوم</div>
+        <p id="dailyText" class="daily-text">«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p>
+        <button id="nextDailyBtn" class="small-btn" type="button">ذكر أو سُنّة أخرى ↻</button>
+      </div>
+    </section>
+
+    <!-- شبكة أقسام التطبيق -->
+    <section class="sections-area">
+      <div class="section-header">
+        <h3>أقسام التطبيق</h3>
+        <p>جميع المميزات تُبنى تباعاً وفق خطتنا — جرّب حالياً مغيّر الألوان ووضع كبار السن من الأعلى</p>
+      </div>
+
+      <div class="modules-grid">
+        <article class="module-card">
+          <div class="module-icon">📖</div>
+          <h4>المصحف الشريف والختمة</h4>
+          <p>قراءة، نطق وتفسير أي كلمة بالضغط عليها، أكثر من 1000 قارئ، خطط ختم وإحصاءات شهرية.</p>
+          <span class="status-pill">المرحلة 3</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">🎙️</div>
+          <h4>التلاوة الذكية (أسلوب ترتيل)</h4>
+          <p>إخفاء الآيات والكشف التدريجي بالصوت، التلميح، ورصد الأخطاء وسجلها التاريخي.</p>
+          <span class="status-pill">المرحلة 4</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">🕌</div>
+          <h4>مواقيت الصلاة والأذان والقبلة</h4>
+          <p>13 طريقة حساب بزوايا ظاهرة، تعديل يدوي لكل صلاة، فاحص الصوت، الثلث الأخير، والقبلة.</p>
+          <span class="status-pill">المرحلة 2</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">📿</div>
+          <h4>المسبحة والأذكار والمحاسبة</h4>
+          <p>أكثر من 100 ذكر، مسبحة إلكترونية، قائمة محاسبة يومية، سلاسل الاستمرارية، وزكاة المال.</p>
+          <span class="status-pill">المرحلة 2</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">✈️</div>
+          <h4>قسم المسافر</h4>
+          <p>مواقيت الصلاة في الطائرة، حاسبة «تلحق الصلاة؟»، المساجد والمطاعم الحلال، وأذكار الطريق.</p>
+          <span class="status-pill">المرحلة 2</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">🎬</div>
+          <h4>صانع الفيديوهات الدينية</h4>
+          <p>اختر صورة من أكثر من مليون صورة مع الآيات والقارئ والخط لإنشاء فيديو تلاوة مجاناً.</p>
+          <span class="status-pill">المرحلة 4</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">🌱</div>
+          <h4>المسلم الصغير</h4>
+          <p>واجهة ومشغّل آمن للأطفال بلا اقتراحات، أسئلة بعد المشاهدة، نقاط وشجرة الحسنات.</p>
+          <span class="status-pill">المرحلة 5</span>
+        </article>
+
+        <article class="module-card">
+          <div class="module-icon">📚</div>
+          <h4>المكتبة والبودكاست والذكاء الاصطناعي</h4>
+          <p>أشهر الكتب الإسلامية، بودكاست يوتيوب، مساعد ذكي للأسئلة الدينية، وصحبة الفجر.</p>
+          <span class="status-pill">المرحلة 5</span>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- نافذة تخصيص المظهر والألوان -->
+  <div id="themeModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="themeModalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="themeModalTitle">🎨 تخصيص مظهر التطبيق</h3>
+        <button id="closeModalBtn" class="close-btn" type="button" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="theme-group">
+          <label class="group-label">الوضع العام:</label>
+          <div class="mode-buttons">
+            <button type="button" class="mode-btn active" data-mode="dark">🌙 داكن (الهوية الرسمية)</button>
+            <button type="button" class="mode-btn" data-mode="light">☀️ فاتح هادئ</button>
+          </div>
+        </div>
+
+        <div class="theme-group">
+          <label class="group-label">اختر لوناً جاهزاً:</label>
+          <div class="preset-colors">
+            <button type="button" class="swatch" data-accent="#e0b04b" style="background:#e0b04b" title="ذهبي رسمي"></button>
+            <button type="button" class="swatch" data-accent="#10b981" style="background:#10b981" title="أخضر زمردي"></button>
+            <button type="button" class="swatch" data-accent="#3b82f6" style="background:#3b82f6" title="أزرق ملكي"></button>
+            <button type="button" class="swatch" data-accent="#14b8a6" style="background:#14b8a6" title="فيروزي"></button>
+            <button type="button" class="swatch" data-accent="#a855f7" style="background:#a855f7" title="بنفسجي"></button>
+            <button type="button" class="swatch" data-accent="#e11d48" style="background:#e11d48" title="عنابي"></button>
+          </div>
+        </div>
+
+        <div class="theme-group">
+          <label for="customColorPicker" class="group-label">أو اختر أي لون تريده بنفسك:</label>
+          <div class="picker-row">
+            <input type="color" id="customColorPicker" value="#e0b04b" />
+            <span id="colorHexLabel">#e0b04b</span>
+            <button type="button" id="resetThemeBtn" class="small-btn">استعادة الهوية الأصلية</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- التذييل -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">كن مع اللَّه — كن مع اللَّه ترَ اللَّه معك</p>
+      <p class="footer-note">نسخة تأسيسية على GitHub Pages • قابلة للتخصيص بالكامل</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

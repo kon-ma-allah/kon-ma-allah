@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="شعار كن مع اللَّه">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3cf7a"/>
+      <stop offset="50%" stop-color="#e0b04b"/>
+      <stop offset="100%" stop-color="#b88424"/>
+    </linearGradient>
+    <linearGradient id="navyBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b2b48"/>
+      <stop offset="100%" stop-color="#111d33"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded outer card -->
+  <rect x="6" y="6" width="108" height="108" rx="22" fill="url(#navyBg)" stroke="url(#goldGrad)" stroke-width="3.5"/>
+  <!-- Geometric Islamic 8-point star (Rub el Hizb) -->
+  <rect x="22" y="22" width="76" height="76" rx="12" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" opacity="0.9"/>
+  <rect x="22" y="22" width="76" height="76" rx="12" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" transform="rotate(45 60 60)" opacity="0.9"/>
+  <!-- Inner circle -->
+  <circle cx="60" cy="60" r="28" fill="url(#navyBg)" stroke="url(#goldGrad)" stroke-width="2.5"/>
+  <!-- Arabic calligraphy text: كن -->
+  <text x="60" y="67" text-anchor="middle" font-family="'Amiri', 'Traditional Arabic', serif" font-size="30" font-weight="700" fill="url(#goldGrad)">كن</text>
+</svg>
