@@ -54,14 +54,14 @@
   // 3. وضع كبار السن وضِعاف البصر
   const seniorModeBtn = document.getElementById('seniorModeBtn');
   function applySeniorMode(enabled) {
-    document.body.classList.toggle('senior-mode', enabled);
+    document.documentElement.classList.toggle('senior-mode', enabled);
     seniorModeBtn.setAttribute('aria-pressed', String(enabled));
     localStorage.setItem('kon_senior_mode', enabled ? '1' : '0');
   }
 
   applySeniorMode(localStorage.getItem('kon_senior_mode') === '1');
   seniorModeBtn.addEventListener('click', () => {
-    const isNow = !document.body.classList.contains('senior-mode');
+    const isNow = !document.documentElement.classList.contains('senior-mode');
     applySeniorMode(isNow);
   });
 

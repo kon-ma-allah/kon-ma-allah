@@ -12,6 +12,10 @@
   --base-font-size: 16px;
 }
 
+html.senior-mode {
+  --base-font-size: 22px;
+}
+
 body.light-mode {
   --bg-main: #f4f6f9;
   --bg-surface: #ffffff;
@@ -20,10 +24,6 @@ body.light-mode {
   --text-main: #152238;
   --text-muted: #475569;
   --shadow: 0 8px 24px rgba(21, 34, 56, 0.08);
-}
-
-body.senior-mode {
-  --base-font-size: 22px;
 }
 
 * {
@@ -468,10 +468,30 @@ body {
   margin-top: 0.2rem;
 }
 
-/* وضع كبار السن: تبسيط إضافي */
-body.senior-mode .brand-slogan,
-body.senior-mode .footer-note {
+/* وضع كبار السن: تكبير شامل للخطوط والأزرار وتبسيط الشاشة */
+html.senior-mode .brand-slogan,
+html.senior-mode .footer-note,
+html.senior-mode .badge,
+html.senior-mode .status-pill {
   display: none;
+}
+
+html.senior-mode .action-btn,
+html.senior-mode .small-btn {
+  padding: 0.75rem 1.2rem;
+  font-size: 1rem;
+  border-width: 2px;
+}
+
+html.senior-mode .modules-grid {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.4rem;
+}
+
+html.senior-mode .module-card,
+html.senior-mode .hero-card {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 @media (max-width: 600px) {
