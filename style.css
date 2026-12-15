@@ -47,13 +47,12 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* هيكل التطبيق الاحترافي: قائمة يمنى على اللاب + محتوى على الشمال */
+/* هيكل التطبيق الاحترافي */
 .app-shell {
   display: flex;
   min-height: 100vh;
 }
 
-/* القائمة الجانبية اليمنى (للكمبيوتر واللاب) */
 .sidebar {
   width: var(--sidebar-width);
   background-color: var(--bg-surface);
@@ -64,7 +63,7 @@ body {
   top: 0;
   height: 100vh;
   flex-shrink: 0;
-  transition: width 0.25s ease, padding 0.25s ease;
+  transition: width 0.25s ease;
   z-index: 40;
 }
 
@@ -217,7 +216,7 @@ body {
   text-align: center;
 }
 
-/* مساحة العمل (على الشمال في اللاب، وكامل الشاشة في الموبايل والآيباد) */
+/* مساحة العمل */
 .workspace {
   flex: 1;
   min-width: 0;
@@ -228,10 +227,10 @@ body {
 .topbar {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
-  padding: 0.75rem 1.5rem;
+  padding: 0.7rem 1.5rem;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 1rem;
   position: sticky;
   top: 0;
@@ -242,6 +241,28 @@ body {
   display: none;
   align-items: center;
   gap: 0.65rem;
+}
+
+.topbar-datetime-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+#liveClock {
+  color: var(--accent);
+  font-weight: 800;
+  direction: ltr;
+}
+
+.dot-sep {
+  opacity: 0.5;
 }
 
 .topbar-actions {
@@ -287,123 +308,388 @@ body {
 /* المحتوى الرئيسي */
 .main-content {
   flex: 1;
-  padding: 1.5rem;
-  max-width: 1200px;
+  padding: 1.35rem 1.5rem 2.5rem;
+  max-width: 1180px;
   width: 100%;
   margin: 0 auto;
 }
 
-.hero-card {
+/* لوحة آية اليوم البصرية */
+.ayah-banner-wrap {
+  margin-bottom: 1.5rem;
+}
+
+.ayah-banner {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: var(--shadow);
+  min-height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.75rem;
+  text-align: center;
+  color: #ffffff;
+  transition: background 0.5s ease;
+}
+
+/* خلفيات فنية متنوعة تتغير مع كل آية */
+.ayah-banner.theme-mountains {
+  background:
+    radial-gradient(circle at 80% 25%, rgba(224, 176, 75, 0.28), transparent 45%),
+    linear-gradient(160deg, #1b2d48 0%, #2b4464 55%, #122036 100%);
+}
+
+.ayah-banner.theme-sea {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(251, 191, 36, 0.3), transparent 45%),
+    linear-gradient(170deg, #13314a 0%, #1d5575 55%, #0c2336 100%);
+}
+
+.ayah-banner.theme-lightbeam {
+  background:
+    linear-gradient(125deg, #273248 0%, #273248 48%, #090d16 48.2%, #090d16 100%);
+}
+
+.ayah-banner.theme-night {
+  background:
+    radial-gradient(circle at 75% 22%, rgba(224, 176, 75, 0.35), transparent 40%),
+    linear-gradient(145deg, #0b162c 0%, #152b52 55%, #0a1224 100%);
+}
+
+.ayah-banner.theme-dawn {
+  background:
+    radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.25), transparent 55%),
+    linear-gradient(180deg, #172845 0%, #253b5e 65%, #19263d 100%);
+}
+
+.banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(10, 18, 34, 0.18) 0%, rgba(10, 18, 34, 0.55) 100%);
+  pointer-events: none;
+}
+
+.banner-ornament {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.banner-content {
+  position: relative;
+  z-index: 2;
+  max-width: 780px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.banner-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 360px;
+}
+
+.banner-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+.banner-pill {
+  padding: 0.25rem 1rem;
+  border-radius: 999px;
+  background: rgba(15, 25, 45, 0.75);
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.banner-ayah {
+  font-family: 'Amiri', serif;
+  font-size: 2.15rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+}
+
+.banner-ref {
+  font-size: 0.92rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.banner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 25, 45, 0.68);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.pill-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.pill-btn-gold {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.pill-btn.saved {
+  background: #10b981;
+  color: #ffffff;
+  border-color: #10b981;
+}
+
+.banner-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.dot-btn {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(148, 163, 184, 0.35);
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.dot-btn.active {
+  width: 24px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* بطاقة رحلتك اليوم مع الله */
+.journey-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 22px;
-  padding: 1.75rem;
+  padding: 1.5rem;
   box-shadow: var(--shadow);
   margin-bottom: 2rem;
-}
-
-.hero-top {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
   gap: 1.5rem;
   flex-wrap: wrap;
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
+.journey-right {
+  flex: 1;
+  min-width: 260px;
+}
+
+.journey-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.journey-head h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.count-pill {
+  padding: 0.15rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  font-size: 0.8rem;
   font-weight: 700;
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  margin-bottom: 0.75rem;
-}
-
-.hero-heading {
-  font-size: 1.65rem;
-  font-weight: 800;
-  margin-bottom: 0.4rem;
-}
-
-.gold-text {
-  color: var(--accent);
-  font-family: 'Amiri', serif;
-  font-size: 1.9rem;
-}
-
-.hero-sub {
-  color: var(--text-muted);
-  max-width: 580px;
-}
-
-.datetime-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 0.9rem 1.25rem;
-  text-align: center;
-  min-width: 210px;
-}
-
-.live-clock {
-  font-size: 1.55rem;
-  font-weight: 800;
-  color: var(--accent);
   direction: ltr;
 }
 
-.hijri-date {
-  font-size: 0.95rem;
-  font-weight: 700;
-  margin-top: 0.2rem;
-}
-
-.greg-date {
-  font-size: 0.82rem;
+.journey-sub {
   color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
 }
 
-.daily-card {
-  margin-top: 1.5rem;
-  padding: 1.15rem 1.35rem;
-  border-radius: 16px;
+.habits-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.habit-chip {
   background: var(--bg-card);
-  border-right: 4px solid var(--accent);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 0.75rem 0.6rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  align-items: flex-start;
-}
-
-.daily-label {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.daily-text {
-  font-family: 'Amiri', serif;
-  font-size: 1.35rem;
-  line-height: 1.8;
-}
-
-.small-btn {
-  padding: 0.4rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  background: transparent;
-  color: var(--accent);
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-main);
   font-family: inherit;
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.small-btn:hover {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+.habit-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.habit-icon {
+  font-size: 1.35rem;
+}
+
+.habit-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.habit-chip.done {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-card));
+}
+
+.habit-chip.done .habit-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.habit-chip.done .habit-check::after {
+  content: '✓';
+  font-weight: 800;
+}
+
+.journey-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.journey-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.journey-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.journey-motivation {
+  font-size: 0.84rem;
+  color: #34d399;
+  font-weight: 700;
+}
+
+.journey-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress-ring-wrap {
+  position: relative;
+  width: 136px;
+  height: 136px;
+}
+
+.progress-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-bg {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.18);
+  stroke-width: 10;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 314.16;
+  stroke-dashoffset: 314.16;
+  transition: stroke-dashoffset 0.4s ease, stroke 0.25s ease;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ring-percent {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ring-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.ring-star {
+  font-size: 0.85rem;
+  margin-top: 0.1rem;
 }
 
 /* شبكة الأقسام */
@@ -488,7 +774,23 @@ body {
   margin-top: 0.2rem;
 }
 
-/* شريط الاختصارات السفلي (مخفي على اللاب، ظاهر على الموبايل والآيباد) */
+/* إشعار خفيف */
+.toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--accent);
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  z-index: 120;
+}
+
 .bottom-nav {
   display: none;
 }
@@ -617,18 +919,29 @@ body {
   color: var(--text-muted);
 }
 
-/* وضع كبار السن: تكبير شامل للخطوط والأزرار وتبسيط الشاشة */
+.small-btn {
+  padding: 0.4rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* وضع كبار السن */
 html.senior-mode .brand-slogan,
 html.senior-mode .footer-note,
-html.senior-mode .badge,
 html.senior-mode .status-pill {
   display: none;
 }
 
 html.senior-mode .action-btn,
-html.senior-mode .small-btn {
-  padding: 0.75rem 1.2rem;
-  font-size: 1rem;
+html.senior-mode .pill-btn {
+  padding: 0.7rem 1.15rem;
+  font-size: 0.98rem;
   border-width: 2px;
 }
 
@@ -638,24 +951,27 @@ html.senior-mode .modules-grid {
 }
 
 html.senior-mode .module-card,
-html.senior-mode .hero-card {
+html.senior-mode .journey-card {
   border-width: 2px;
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-/* التجاوب للموبايل والآيباد: إخفاء القائمة الجانبية + محتوى كامل الشاشة + اختصارات بالأسفل */
+/* التجاوب للموبايل والآيباد */
 @media (max-width: 1024px) {
   .sidebar {
     display: none;
   }
 
   .topbar {
-    justify-content: space-between;
     padding: 0.7rem 1rem;
   }
 
   .topbar-brand-mobile {
     display: flex;
+  }
+
+  .topbar-datetime-pill {
+    display: none;
   }
 
   .main-content {
@@ -665,6 +981,14 @@ html.senior-mode .hero-card {
 
   .workspace {
     padding-bottom: 72px;
+  }
+
+  .banner-ayah {
+    font-size: 1.65rem;
+  }
+
+  .journey-card {
+    justify-content: center;
   }
 
   .bottom-nav {
@@ -711,7 +1035,7 @@ html.senior-mode .hero-card {
   .topbar-actions .btn-label {
     display: none;
   }
-  .datetime-box {
-    width: 100%;
+  .banner-ayah {
+    font-size: 1.45rem;
   }
 }

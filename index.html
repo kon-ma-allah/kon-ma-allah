@@ -78,7 +78,7 @@
       </div>
     </aside>
 
-    <!-- منطقة المحتوى الرئيسية على الشمال (وتاخد كامل الشاشة في الموبايل والآيباد) -->
+    <!-- منطقة المحتوى الرئيسية -->
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-brand-mobile">
@@ -95,6 +95,12 @@
           </div>
         </div>
 
+        <div class="topbar-datetime-pill" id="topDatetimePill">
+          <span id="liveClock">--:--</span>
+          <span class="dot-sep">•</span>
+          <span id="hijriDate">...</span>
+        </div>
+
         <div class="topbar-actions">
           <button id="seniorModeBtn" class="action-btn" type="button" aria-pressed="false" title="تفعيل وضع كبار السن وضِعاف البصر">
             <span class="btn-icon">👁️</span>
@@ -108,26 +114,100 @@
       </header>
 
       <main id="home" class="main-content">
-        <!-- بطاقة الترحيب والتاريخ -->
-        <section class="hero-card">
-          <div class="hero-top">
-            <div>
-              <span class="badge">رفيق المسلم اليومي</span>
-              <h1 class="hero-heading">أهلاً بك في <span class="gold-text">كن مع اللَّه</span></h1>
-              <p class="hero-sub">رفيقك اليومي للعبادة، القرآن، الأذكار، وتنظيم يومك مع الله في مكان واحد.</p>
-            </div>
-            <div class="datetime-box">
-              <div id="liveClock" class="live-clock">--:--</div>
-              <div id="hijriDate" class="hijri-date">جاري تحميل التاريخ الهجري...</div>
-              <div id="gregorianDate" class="greg-date"></div>
+        <!-- لوحة آية اليوم البصرية المتغيرة (إشراقة اليوم) -->
+        <section class="ayah-banner-wrap" aria-label="آية اليوم">
+          <div id="ayahBanner" class="ayah-banner theme-mountains">
+            <div class="banner-scrim"></div>
+            <div class="banner-ornament" aria-hidden="true"></div>
+
+            <div class="banner-content">
+              <div class="banner-badge">
+                <span class="banner-line"></span>
+                <span class="banner-pill">📖 آية اليوم</span>
+                <span class="banner-line"></span>
+              </div>
+
+              <blockquote id="bannerAyahText" class="banner-ayah">
+                ﴿ وَاصْبِرْ لِحُكْمِ رَبِّكَ فَإِنَّكَ بِأَعْيُنِنَا ﴾
+              </blockquote>
+              <p id="bannerAyahRef" class="banner-ref">(سورة الطور : 48)</p>
+
+              <div class="banner-actions">
+                <button id="saveAyahBtn" class="pill-btn pill-btn-gold" type="button">
+                  <span>⭐</span>
+                  <span id="saveAyahLabel">حفظ</span>
+                </button>
+                <button id="shareAyahBtn" class="pill-btn" type="button">
+                  <span>🔗</span>
+                  <span>مشاركة</span>
+                </button>
+                <button id="listenAyahBtn" class="pill-btn" type="button">
+                  <span>🔊</span>
+                  <span id="listenAyahLabel">استماع</span>
+                </button>
+                <button id="nextBannerBtn" class="pill-btn" type="button" title="آية أخرى">
+                  <span>↻</span>
+                  <span>آية أخرى</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- بطاقة ذكر اليوم التفاعلية -->
-          <div class="daily-card">
-            <div class="daily-label">✨ إشراقة اليوم</div>
-            <p id="dailyText" class="daily-text">«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p>
-            <button id="nextDailyBtn" class="small-btn" type="button">ذكر أو سُنّة أخرى ↻</button>
+          <div id="bannerDots" class="banner-dots" aria-label="التنقل بين الآيات"></div>
+        </section>
+
+        <!-- بطاقة رحلتك اليوم مع الله (تفاعلية بالكامل) -->
+        <section class="journey-card" aria-label="رحلتك اليوم مع اللَّه">
+          <div class="journey-right">
+            <div class="journey-head">
+              <h3>🌅 رحلتك اليوم مع اللَّه</h3>
+              <span id="habitsCountBadge" class="count-pill">0 / 4</span>
+            </div>
+            <p class="journey-sub">أكمل وردك اليومي — خطوات صغيرة تجعل يومك مليئاً بالذكر والطاعة.</p>
+
+            <div class="habits-row" id="habitsRow">
+              <button type="button" class="habit-chip" data-habit="morning">
+                <span class="habit-icon">☀️</span>
+                <span class="habit-name">أذكار الصباح</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="quran">
+                <span class="habit-icon">📖</span>
+                <span class="habit-name">قراءة القرآن</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="evening">
+                <span class="habit-icon">🌇</span>
+                <span class="habit-name">أذكار المساء</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="tasbih">
+                <span class="habit-icon">📿</span>
+                <span class="habit-name">التسبيح</span>
+                <span class="habit-check"></span>
+              </button>
+            </div>
+
+            <div class="journey-bar-wrap">
+              <div class="journey-bar-track">
+                <div id="journeyBarFill" class="journey-bar-fill" style="width: 0%"></div>
+              </div>
+              <span id="journeyMotivation" class="journey-motivation">ابدأ يومك بأول خطوة في وردك اليومي</span>
+            </div>
+          </div>
+
+          <div class="journey-left">
+            <div class="progress-ring-wrap">
+              <svg class="progress-ring" viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="50" />
+                <circle id="ringProgress" class="ring-fg" cx="60" cy="60" r="50" />
+              </svg>
+              <div class="ring-center">
+                <span id="ringPercent" class="ring-percent">0%</span>
+                <span class="ring-label">إنجاز اليوم</span>
+                <span class="ring-star">⭐</span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -228,6 +308,9 @@
       <span class="bottom-label">الأقسام</span>
     </a>
   </nav>
+
+  <!-- إشعار خفيف (Toast) -->
+  <div id="toast" class="toast" hidden></div>
 
   <!-- نافذة تخصيص المظهر والألوان -->
   <div id="themeModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="themeModalTitle">
