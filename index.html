@@ -138,6 +138,10 @@
                   <span>⭐</span>
                   <span id="saveAyahLabel">حفظ</span>
                 </button>
+                <button id="openFavsBtn" class="pill-btn" type="button" title="عرض آياتك المحفوظة">
+                  <span>📚</span>
+                  <span>المحفوظة (<span id="favCountBadge">0</span>)</span>
+                </button>
                 <button id="shareAyahBtn" class="pill-btn" type="button">
                   <span>🔗</span>
                   <span>مشاركة</span>
@@ -155,12 +159,48 @@
           </div>
         </section>
 
-        <!-- بطاقة رحلتك اليوم مع الله (تضم الصلوات الخمس والورد اليومي) -->
+        <!-- شريط ماذا تشعر الآن؟ -->
+        <section class="mood-card" aria-label="ماذا تشعر الآن؟">
+          <div class="mood-head">
+            <h3>💛 ماذا تشعر الآن؟</h3>
+            <span class="mood-sub">اختر ما يمر به قلبك الآن لتجد آية ودعاء يطمئنانك</span>
+          </div>
+
+          <div class="mood-chips" role="group" aria-label="المشاعر">
+            <button type="button" class="mood-chip" data-mood="sad">😔 حزين / مهموم</button>
+            <button type="button" class="mood-chip" data-mood="anxious">😰 قلق / متوتر</button>
+            <button type="button" class="mood-chip" data-mood="happy">😊 سعيد / شاكر</button>
+            <button type="button" class="mood-chip" data-mood="repent">🤲 تائب / مستغفر</button>
+            <button type="button" class="mood-chip" data-mood="confused">🤔 محتار / يستخير</button>
+            <button type="button" class="mood-chip" data-mood="tired">✨ محتاج همة</button>
+          </div>
+
+          <div id="moodResult" class="mood-result" hidden>
+            <div class="mood-result-top">
+              <span id="moodResultTitle" class="mood-result-badge">رسالة لقلبك</span>
+              <button id="closeMoodBtn" type="button" class="mood-close-btn" aria-label="إغلاق">✕</button>
+            </div>
+            <p id="moodAyahText" class="mood-ayah"></p>
+            <p id="moodAyahRef" class="mood-ref"></p>
+            <div class="mood-dua-box">
+              <strong>🤲 دعاء مأثور:</strong>
+              <p id="moodDuaText"></p>
+            </div>
+            <p id="moodTipText" class="mood-tip"></p>
+            <div class="mood-result-actions">
+              <button id="moodListenBtn" type="button" class="small-btn">🔊 استماع للآية</button>
+              <button id="moodCopyBtn" type="button" class="small-btn">📋 نسخ الآية والدعاء</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- بطاقة رحلتك اليوم مع الله (تضم الصلوات الخمس والورد اليومي + عداد الأيام المتتالية) -->
         <section class="journey-card" aria-label="رحلتك اليوم مع اللَّه">
           <div class="journey-right">
             <div class="journey-head">
               <h3>🌅 رحلتك اليوم مع اللَّه</h3>
               <span id="habitsCountBadge" class="count-pill">0 / 9</span>
+              <span id="streakBadge" class="streak-pill" title="عدد الأيام المتتالية لإتمام وردك اليومي">🔥 0 يوم</span>
             </div>
             <p class="journey-sub">حافظ على الصلوات الخمس ووردك اليومي — خطوات صغيرة تصنع فرقاً عظيماً.</p>
 
@@ -342,6 +382,20 @@
 
   <!-- إشعار خفيف (Toast) -->
   <div id="toast" class="toast" hidden></div>
+
+  <!-- نافذة آياتي المحفوظة -->
+  <div id="favoritesModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="favoritesModalTitle">
+    <div class="modal-backdrop" id="favoritesBackdrop"></div>
+    <div class="modal-panel modal-panel-lg">
+      <div class="modal-head">
+        <h3 id="favoritesModalTitle">⭐ آياتي المحفوظة</h3>
+        <button id="closeFavoritesBtn" class="close-btn" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="favoritesList" class="favorites-list"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة خيارات المشاركة -->
   <div id="shareModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="shareModalTitle">

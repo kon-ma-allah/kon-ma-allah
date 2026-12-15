@@ -2,6 +2,14 @@
   const DEFAULT_ACCENT = '#e0b04b';
   const TOTAL_QURAN_AYAHS = 6236;
 
+  // دالة مساعدة لتنسيق التاريخ المحلي YYYY-MM-DD
+  function getLocalDateStr(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
   // إشعار خفيف
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
@@ -112,6 +120,7 @@
   ];
 
   let currentAyah = { ...fallbackAyahs[0] };
+  let activeShareAyah = null;
   let currentAudio = null;
 
   const bannerBgImg = document.getElementById('bannerBgImg');
@@ -119,6 +128,8 @@
   const bannerAyahRef = document.getElementById('bannerAyahRef');
   const saveAyahBtn = document.getElementById('saveAyahBtn');
   const saveAyahLabel = document.getElementById('saveAyahLabel');
+  const openFavsBtn = document.getElementById('openFavsBtn');
+  const favCountBadge = document.getElementById('favCountBadge');
   const shareAyahBtn = document.getElementById('shareAyahBtn');
   const listenAyahBtn = document.getElementById('listenAyahBtn');
   const listenAyahLabel = document.getElementById('listenAyahLabel');
@@ -132,6 +143,18 @@
     if (listenAyahLabel) listenAyahLabel.textContent = 'استماع';
   }
 
+  function playAyahAudio(url, onEndCallback) {
+    stopAudio();
+    currentAudio = new Audio(url);
+    currentAudio.play().catch(() => {
+      showToast('تعذّر تشغيل الصوت — تأكد من الاتصال بالإنترنت');
+      if (onEndCallback) onEndCallback();
+    });
+    currentAudio.onended = () => {
+      if (onEndCallback) onEndCallback();
+    };
+  }
+
   function getSavedAyahs() {
     try {
       return JSON.parse(localStorage.getItem('kon_saved_ayahs') || '[]');
@@ -141,9 +164,11 @@
   }
 
   function updateSaveButtonUI() {
-    const saved = getSavedAyahs().some((item) => item.id === currentAyah.id);
+    const list = getSavedAyahs();
+    const saved = list.some((item) => item.id === currentAyah.id);
     saveAyahBtn.classList.toggle('saved', saved);
     saveAyahLabel.textContent = saved ? 'محفوظة ✓' : 'حفظ';
+    if (favCountBadge) favCountBadge.textContent = String(list.length);
   }
 
   function loadRandomBackground() {
@@ -192,7 +217,6 @@
     updateSaveButtonUI();
   }
 
-  // تحميل آية وخلفية جديدة عند كل فتح للموقع
   loadRandomQuranAyah();
   nextBannerBtn.addEventListener('click', loadRandomQuranAyah);
 
@@ -212,19 +236,205 @@
       stopAudio();
       return;
     }
-    stopAudio();
-    currentAudio = new Audio(currentAyah.audioUrl);
     listenAyahLabel.textContent = 'إيقاف ⏸';
-    currentAudio.play().catch(() => {
+    playAyahAudio(currentAyah.audioUrl, () => {
       listenAyahLabel.textContent = 'استماع';
-      showToast('تعذّر تشغيل الصوت — تأكد من الاتصال بالإنترنت');
     });
-    currentAudio.onended = () => {
-      listenAyahLabel.textContent = 'استماع';
-    };
   });
 
-  // 4. نافذة خيارات المشاركة (واتساب، تيليجرام، إكس، نسخ، تحميل كصورة)
+  // 4. نافذة آياتي المحفوظة ⭐
+  const favoritesModal = document.getElementById('favoritesModal');
+  const favoritesBackdrop = document.getElementById('favoritesBackdrop');
+  const closeFavoritesBtn = document.getElementById('closeFavoritesBtn');
+  const favoritesListEl = document.getElementById('favoritesList');
+
+  function renderFavoritesList() {
+    const list = getSavedAyahs();
+    favoritesListEl.innerHTML = '';
+
+    if (list.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'fav-empty';
+      empty.textContent = 'لم تحفظ أي آية بعد. اضغط على زر «⭐ حفظ» في لوحة آية اليوم لتجميع آياتك المفضلة هنا.';
+      favoritesListEl.appendChild(empty);
+      return;
+    }
+
+    list.slice().reverse().forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'fav-item';
+
+      const textEl = document.createElement('p');
+      textEl.className = 'fav-text';
+      textEl.textContent = item.text;
+
+      const refEl = document.createElement('p');
+      refEl.className = 'fav-ref';
+      refEl.textContent = item.ref;
+
+      const actions = document.createElement('div');
+      actions.className = 'fav-actions';
+
+      const listenBtn = document.createElement('button');
+      listenBtn.type = 'button';
+      listenBtn.className = 'small-btn';
+      listenBtn.textContent = '🔊 استماع';
+      listenBtn.addEventListener('click', () => {
+        playAyahAudio(item.audioUrl);
+      });
+
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'small-btn';
+      shareBtn.textContent = '🔗 مشاركة';
+      shareBtn.addEventListener('click', () => {
+        closeFavoritesModal();
+        openShareModal(item);
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'small-btn';
+      removeBtn.textContent = '🗑️ حذف';
+      removeBtn.addEventListener('click', () => {
+        const updated = getSavedAyahs().filter((a) => a.id !== item.id);
+        localStorage.setItem('kon_saved_ayahs', JSON.stringify(updated));
+        updateSaveButtonUI();
+        renderFavoritesList();
+        showToast('تمت إزالة الآية من المحفوظات');
+      });
+
+      actions.appendChild(listenBtn);
+      actions.appendChild(shareBtn);
+      actions.appendChild(removeBtn);
+
+      card.appendChild(textEl);
+      card.appendChild(refEl);
+      card.appendChild(actions);
+      favoritesListEl.appendChild(card);
+    });
+  }
+
+  function openFavoritesModal() {
+    renderFavoritesList();
+    favoritesModal.hidden = false;
+    favoritesModal.setAttribute('aria-hidden', 'false');
+    closeFavoritesBtn.focus();
+  }
+
+  function closeFavoritesModal() {
+    openFavsBtn.focus();
+    favoritesModal.hidden = true;
+    favoritesModal.setAttribute('aria-hidden', 'true');
+  }
+
+  openFavsBtn.addEventListener('click', openFavoritesModal);
+  closeFavoritesBtn.addEventListener('click', closeFavoritesModal);
+  favoritesBackdrop.addEventListener('click', closeFavoritesModal);
+
+  // 5. شريط ماذا تشعر الآن؟
+  const moodDatabase = {
+    sad: {
+      title: '😔 عند الحزن والهم',
+      text: '﴿ لَا تَحْزَنْ إِنَّ اللَّهَ مَعَنَا ﴾',
+      ref: '(سورة التوبة : 40)',
+      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/009040.mp3',
+      dua: 'اللَّهُمَّ إِنِّي عَبْدُكَ، ابْنُ عَبْدِكَ، ابْنُ أَمَتِكَ، نَاصِيَتِي بِيَدِكَ، مَاضٍ فِيَّ حُكْمُكَ، عَدْلٌ فِيَّ قَضَاؤُكَ، أَسْأَلُكَ أَنْ تَجْعَلَ الْقُرْآنَ رَبِيعَ قَلْبِي وَنُورَ صَدْرِي وَجَلَاءَ حُزْنِي وَذَهَابَ هَمِّي.',
+      tip: '💡 تذكّر: معيّة اللَّه لا تتركك أبداً، وتوضأ وصلِّ ركعتين تبثّ فيهما شكواك إلى اللَّه.'
+    },
+    anxious: {
+      title: '😰 عند القلق والتوتر',
+      text: '﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾',
+      ref: '(سورة الرعد : 28)',
+      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/013028.mp3',
+      dua: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ — اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ.',
+      tip: '💡 خذ نفساً عميقاً وردد «لا إله إلا أنت سبحانك إني كنت من الظالمين» 10 مرات.'
+    },
+    happy: {
+      title: '😊 عند السعادة والنعمة',
+      text: '﴿ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ﴾',
+      ref: '(سورة إبراهيم : 7)',
+      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/014007.mp3',
+      dua: 'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ، اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ.',
+      tip: '💡 قيّد النعمة بالشكر؛ اسجد سجدة شكر أو تصدّق اليوم ولو بالقليل.'
+    },
+    repent: {
+      title: '🤲 عند التوبة وطلب المغفرة',
+      text: '﴿ قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ﴾',
+      ref: '(سورة الزمر : 53)',
+      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/039053.mp3',
+      dua: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.',
+      tip: '💡 باب التوبة مفتوح الآن؛ إن الحسنات يذهبن السيئات، فأتبع الذنب بعمل صالح فوراً.'
+    },
+    confused: {
+      title: '🤔 عند الحيرة وطلب الخيرة',
+      text: '﴿ وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ ﴾',
+      ref: '(سورة الطلاق : 3)',
+      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/065003.mp3',
+      dua: 'اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ.',
+      tip: '💡 صلِّ ركعتي الاستخارة وخذ بالأسباب، ثم فوّض أمرك كله إلى اللَّه.'
+    },
+    tired: {
+      title: '✨ عند الفتور وطلب الهمة',
+      text: '﴿ وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ اللَّهَ لَمَعَ الْمُحْسِنِينَ ﴾',
+      ref: '(سورة العنكبوت : 69)',
+      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/029069.mp3',
+      dua: 'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ، اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلاً، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلاً.',
+      tip: '💡 لا تنتظر الحماس لتبدأ؛ ابدأ بصفحة واحدة أو تسبيحة، فالقليل الدائم خير من كثير منقطع.'
+    }
+  };
+
+  const moodChips = document.querySelectorAll('.mood-chip');
+  const moodResult = document.getElementById('moodResult');
+  const moodResultTitle = document.getElementById('moodResultTitle');
+  const moodAyahText = document.getElementById('moodAyahText');
+  const moodAyahRef = document.getElementById('moodAyahRef');
+  const moodDuaText = document.getElementById('moodDuaText');
+  const moodTipText = document.getElementById('moodTipText');
+  const closeMoodBtn = document.getElementById('closeMoodBtn');
+  const moodListenBtn = document.getElementById('moodListenBtn');
+  const moodCopyBtn = document.getElementById('moodCopyBtn');
+  let selectedMoodData = null;
+
+  moodChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.mood;
+      const data = moodDatabase[key];
+      if (!data) return;
+
+      moodChips.forEach((c) => c.classList.toggle('active', c === chip));
+      selectedMoodData = data;
+      moodResultTitle.textContent = data.title;
+      moodAyahText.textContent = data.text;
+      moodAyahRef.textContent = data.ref;
+      moodDuaText.textContent = data.dua;
+      moodTipText.textContent = data.tip;
+      moodResult.hidden = false;
+    });
+  });
+
+  closeMoodBtn.addEventListener('click', () => {
+    moodResult.hidden = true;
+    moodChips.forEach((c) => c.classList.remove('active'));
+  });
+
+  moodListenBtn.addEventListener('click', () => {
+    if (!selectedMoodData) return;
+    playAyahAudio(selectedMoodData.audioUrl);
+  });
+
+  moodCopyBtn.addEventListener('click', async () => {
+    if (!selectedMoodData) return;
+    const text = `${selectedMoodData.text}\n${selectedMoodData.ref}\n\n${selectedMoodData.dua}\n— تطبيق كن مع اللَّه`;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('تم نسخ الآية والدعاء 📋');
+    } catch {
+      showToast('تعذّر النسخ التلقائي');
+    }
+  });
+
+  // 6. نافذة خيارات المشاركة (واتساب، تيليجرام، إكس، نسخ، تحميل كصورة)
   const shareModal = document.getElementById('shareModal');
   const shareBackdrop = document.getElementById('shareBackdrop');
   const closeShareBtn = document.getElementById('closeShareBtn');
@@ -235,13 +445,14 @@
   const copyAyahBtn = document.getElementById('copyAyahBtn');
   const downloadAyahImgBtn = document.getElementById('downloadAyahImgBtn');
 
-  function openShareModal() {
-    const fullText = `${currentAyah.text}\n${currentAyah.ref}\n— تطبيق كن مع اللَّه\nhttps://kon-ma-allah.github.io/kon-ma-allah/`;
+  function openShareModal(ayahToShare) {
+    activeShareAyah = ayahToShare || currentAyah;
+    const fullText = `${activeShareAyah.text}\n${activeShareAyah.ref}\n— تطبيق كن مع اللَّه\nhttps://kon-ma-allah.github.io/kon-ma-allah/`;
     const encoded = encodeURIComponent(fullText);
 
-    sharePreviewText.textContent = `${currentAyah.text} — ${currentAyah.ref}`;
+    sharePreviewText.textContent = `${activeShareAyah.text} — ${activeShareAyah.ref}`;
     shareWhatsApp.href = `https://wa.me/?text=${encoded}`;
-    shareTelegram.href = `https://t.me/share/url?url=${encodeURIComponent('https://kon-ma-allah.github.io/kon-ma-allah/')}&text=${encodeURIComponent(currentAyah.text + '\n' + currentAyah.ref)}`;
+    shareTelegram.href = `https://t.me/share/url?url=${encodeURIComponent('https://kon-ma-allah.github.io/kon-ma-allah/')}&text=${encodeURIComponent(activeShareAyah.text + '\n' + activeShareAyah.ref)}`;
     shareX.href = `https://twitter.com/intent/tweet?text=${encoded}`;
 
     shareModal.hidden = false;
@@ -255,12 +466,13 @@
     shareModal.setAttribute('aria-hidden', 'true');
   }
 
-  shareAyahBtn.addEventListener('click', openShareModal);
+  shareAyahBtn.addEventListener('click', () => openShareModal(currentAyah));
   closeShareBtn.addEventListener('click', closeShareModal);
   shareBackdrop.addEventListener('click', closeShareModal);
 
   copyAyahBtn.addEventListener('click', async () => {
-    const text = `${currentAyah.text}\n${currentAyah.ref}\n— تطبيق كن مع اللَّه`;
+    const target = activeShareAyah || currentAyah;
+    const text = `${target.text}\n${target.ref}\n— تطبيق كن مع اللَّه`;
     try {
       await navigator.clipboard.writeText(text);
       showToast('تم نسخ الآية بنجاح 📋');
@@ -271,6 +483,7 @@
   });
 
   downloadAyahImgBtn.addEventListener('click', () => {
+    const target = activeShareAyah || currentAyah;
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 1080;
@@ -292,10 +505,9 @@
     ctx.textAlign = 'center';
     ctx.fillText('كن مع اللَّه | ترَ اللَّه معك', 540, 130);
 
-    // تقسيم نص الآية على أسطر
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 54px Amiri, serif';
-    const words = currentAyah.text.split(' ');
+    const words = target.text.split(' ');
     const lines = [];
     let line = '';
     for (const w of words) {
@@ -316,20 +528,23 @@
 
     ctx.fillStyle = '#e0b04b';
     ctx.font = 'bold 36px Cairo, sans-serif';
-    ctx.fillText(currentAyah.ref, 540, startY + lines.length * 84 + 30);
+    ctx.fillText(target.ref, 540, startY + lines.length * 84 + 30);
 
     const link = document.createElement('a');
-    link.download = `kon-ma-allah-${currentAyah.id}.png`;
+    link.download = `kon-ma-allah-${target.id}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
     showToast('تم تحميل بطاقة الآية 🖼️');
     closeShareModal();
   });
 
-  // 5. بطاقة رحلتك اليوم مع الله (الصلوات الخمس + الورد اليومي)
-  const todayKey = 'kon_habits_' + new Date().toISOString().slice(0, 10);
+  // 7. بطاقة رحلتك اليوم مع الله (الصلوات الخمس + الورد اليومي + عداد الأيام المتتالية)
+  const todayStr = getLocalDateStr();
+  const todayKey = 'kon_habits_' + todayStr;
+  const COMPLETED_DAYS_KEY = 'kon_completed_days';
   const habitButtons = document.querySelectorAll('.habit-chip');
   const habitsCountBadge = document.getElementById('habitsCountBadge');
+  const streakBadge = document.getElementById('streakBadge');
   const journeyBarFill = document.getElementById('journeyBarFill');
   const journeyMotivation = document.getElementById('journeyMotivation');
   const ringProgress = document.getElementById('ringProgress');
@@ -344,17 +559,57 @@
     }
   }
 
-  function renderHabits() {
+  function getCompletedDays() {
+    try {
+      return JSON.parse(localStorage.getItem(COMPLETED_DAYS_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function syncTodayCompletion(isComplete) {
+    const days = new Set(getCompletedDays());
+    if (isComplete) {
+      days.add(todayStr);
+    } else {
+      days.delete(todayStr);
+    }
+    localStorage.setItem(COMPLETED_DAYS_KEY, JSON.stringify([...days]));
+  }
+
+  function calculateStreak() {
+    const days = new Set(getCompletedDays());
+    let streak = 0;
+    const cursor = new Date();
+
+    // إذا لم يكتمل اليوم بعد، نتحقق من استمرارية الأيام حتى الأمس
+    if (!days.has(getLocalDateStr(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    while (days.has(getLocalDateStr(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function renderHabits(justCompleted = false) {
     const doneList = getTodayHabits();
     const total = habitButtons.length;
     const count = doneList.length;
     const pct = Math.round((count / total) * 100);
+    const isAllDone = count === total;
+
+    syncTodayCompletion(isAllDone);
+    const streak = calculateStreak();
 
     habitButtons.forEach((btn) => {
       btn.classList.toggle('done', doneList.includes(btn.dataset.habit));
     });
 
     habitsCountBadge.textContent = `${count} / ${total}`;
+    streakBadge.textContent = `🔥 ${streak} ${streak === 1 || streak === 2 || streak > 10 ? 'يوم' : 'أيام'} متتالية`;
     journeyBarFill.style.width = `${pct}%`;
     ringPercent.textContent = `${pct}%`;
     ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
@@ -365,6 +620,9 @@
       journeyMotivation.textContent = 'أحسنت! استمر، خطواتك اليوم في ميزان حسناتك 🌿';
     } else {
       journeyMotivation.textContent = 'ما شاء اللَّه! أكملت صلواتك ووردك اليومي كاملاً 🌷';
+      if (justCompleted) {
+        showToast(`ما شاء اللَّه! 🔥 سلسلتك الآن ${streak} يوم`);
+      }
     }
   }
 
@@ -372,17 +630,19 @@
     btn.addEventListener('click', () => {
       const id = btn.dataset.habit;
       const doneList = getTodayHabits();
+      const wasAllDone = doneList.length === habitButtons.length;
       const updated = doneList.includes(id)
         ? doneList.filter((item) => item !== id)
         : [...doneList, id];
       localStorage.setItem(todayKey, JSON.stringify(updated));
-      renderHabits();
+      const nowAllDone = updated.length === habitButtons.length;
+      renderHabits(!wasAllDone && nowAllDone);
     });
   });
 
-  renderHabits();
+  renderHabits(false);
 
-  // 6. وضع كبار السن
+  // 8. وضع كبار السن
   const seniorModeBtn = document.getElementById('seniorModeBtn');
   function applySeniorMode(enabled) {
     document.documentElement.classList.toggle('senior-mode', enabled);
@@ -394,7 +654,7 @@
     applySeniorMode(!document.documentElement.classList.contains('senior-mode'));
   });
 
-  // 7. مغيّر الألوان والمظهر
+  // 9. مغيّر الألوان والمظهر
   const themeModal = document.getElementById('themeModal');
   const themeBtn = document.getElementById('themeBtn');
   const closeModalBtn = document.getElementById('closeModalBtn');
