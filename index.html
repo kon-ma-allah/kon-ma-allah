@@ -114,9 +114,10 @@
       </header>
 
       <main id="home" class="main-content">
-        <!-- لوحة آية اليوم البصرية المتغيرة (إشراقة اليوم) -->
+        <!-- لوحة آية اليوم البصرية المتغيرة (من كامل المصحف + خلفيات طبيعية ومقدسة) -->
         <section class="ayah-banner-wrap" aria-label="آية اليوم">
-          <div id="ayahBanner" class="ayah-banner theme-mountains">
+          <div id="ayahBanner" class="ayah-banner">
+            <img id="bannerBgImg" class="banner-bg-img" alt="" aria-hidden="true" />
             <div class="banner-scrim"></div>
             <div class="banner-ornament" aria-hidden="true"></div>
 
@@ -145,29 +146,59 @@
                   <span>🔊</span>
                   <span id="listenAyahLabel">استماع</span>
                 </button>
-                <button id="nextBannerBtn" class="pill-btn" type="button" title="آية أخرى">
+                <button id="nextBannerBtn" class="pill-btn" type="button" title="آية وخلفية جديدة">
                   <span>↻</span>
                   <span>آية أخرى</span>
                 </button>
               </div>
             </div>
           </div>
-
-          <div id="bannerDots" class="banner-dots" aria-label="التنقل بين الآيات"></div>
         </section>
 
-        <!-- بطاقة رحلتك اليوم مع الله (تفاعلية بالكامل) -->
+        <!-- بطاقة رحلتك اليوم مع الله (تضم الصلوات الخمس والورد اليومي) -->
         <section class="journey-card" aria-label="رحلتك اليوم مع اللَّه">
           <div class="journey-right">
             <div class="journey-head">
               <h3>🌅 رحلتك اليوم مع اللَّه</h3>
-              <span id="habitsCountBadge" class="count-pill">0 / 4</span>
+              <span id="habitsCountBadge" class="count-pill">0 / 9</span>
             </div>
-            <p class="journey-sub">أكمل وردك اليومي — خطوات صغيرة تجعل يومك مليئاً بالذكر والطاعة.</p>
+            <p class="journey-sub">حافظ على الصلوات الخمس ووردك اليومي — خطوات صغيرة تصنع فرقاً عظيماً.</p>
 
-            <div class="habits-row" id="habitsRow">
-              <button type="button" class="habit-chip" data-habit="morning">
+            <!-- الصلوات الخمس -->
+            <div class="habits-group-label">الصلوات الخمس</div>
+            <div class="habits-row prayers-row">
+              <button type="button" class="habit-chip" data-habit="fajr">
+                <span class="habit-icon">🌄</span>
+                <span class="habit-name">الفجر</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="dhuhr">
                 <span class="habit-icon">☀️</span>
+                <span class="habit-name">الظهر</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="asr">
+                <span class="habit-icon">🌤️</span>
+                <span class="habit-name">العصر</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="maghrib">
+                <span class="habit-icon">🌅</span>
+                <span class="habit-name">المغرب</span>
+                <span class="habit-check"></span>
+              </button>
+              <button type="button" class="habit-chip" data-habit="isha">
+                <span class="habit-icon">🌙</span>
+                <span class="habit-name">العشاء</span>
+                <span class="habit-check"></span>
+              </button>
+            </div>
+
+            <!-- الأذكار والورد اليومي -->
+            <div class="habits-group-label">الورد والأذكار اليومية</div>
+            <div class="habits-row">
+              <button type="button" class="habit-chip" data-habit="morning">
+                <span class="habit-icon">🔆</span>
                 <span class="habit-name">أذكار الصباح</span>
                 <span class="habit-check"></span>
               </button>
@@ -192,7 +223,7 @@
               <div class="journey-bar-track">
                 <div id="journeyBarFill" class="journey-bar-fill" style="width: 0%"></div>
               </div>
-              <span id="journeyMotivation" class="journey-motivation">ابدأ يومك بأول خطوة في وردك اليومي</span>
+              <span id="journeyMotivation" class="journey-motivation">ابدأ يومك بأول صلاة وذكر في وردك اليومي</span>
             </div>
           </div>
 
@@ -311,6 +342,42 @@
 
   <!-- إشعار خفيف (Toast) -->
   <div id="toast" class="toast" hidden></div>
+
+  <!-- نافذة خيارات المشاركة -->
+  <div id="shareModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="shareModalTitle">
+    <div class="modal-backdrop" id="shareBackdrop"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="shareModalTitle">🔗 مشاركة الآية</h3>
+        <button id="closeShareBtn" class="close-btn" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="sharePreviewText" class="share-preview"></p>
+        <div class="share-grid">
+          <a id="shareWhatsApp" class="share-option" target="_blank" rel="noopener noreferrer">
+            <span>💬</span>
+            <span>واتساب</span>
+          </a>
+          <a id="shareTelegram" class="share-option" target="_blank" rel="noopener noreferrer">
+            <span>✈️</span>
+            <span>تيليجرام</span>
+          </a>
+          <a id="shareX" class="share-option" target="_blank" rel="noopener noreferrer">
+            <span>𝕏</span>
+            <span>منصة إكس</span>
+          </a>
+          <button id="copyAyahBtn" type="button" class="share-option">
+            <span>📋</span>
+            <span>نسخ النص</span>
+          </button>
+          <button id="downloadAyahImgBtn" type="button" class="share-option share-option-wide">
+            <span>🖼️</span>
+            <span>تحميل كصورة جاهزة للنشر</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة تخصيص المظهر والألوان -->
   <div id="themeModal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="themeModalTitle">

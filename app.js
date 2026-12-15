@@ -1,5 +1,6 @@
 (function () {
   const DEFAULT_ACCENT = '#e0b04b';
+  const TOTAL_QURAN_AYAHS = 6236;
 
   // إشعار خفيف
   const toastEl = document.getElementById('toast');
@@ -11,7 +12,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.hidden = true;
-    }, 2400);
+    }, 2600);
   }
 
   // 1. طي وفتح القائمة الجانبية
@@ -66,62 +67,62 @@
   updateDateTime();
   setInterval(updateDateTime, 30000);
 
-  // 3. لوحة آية اليوم البصرية المتغيرة عند كل فتح
-  const ayahSlides = [
+  // 3. خلفيات طبيعية ومقدسة متنوعة + سحب آية عشوائية من كامل المصحف (6236 آية)
+  const scenicBackgrounds = [
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Masjid_al-Haram.JPG?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Al-Masjid_an_Nabawi.jpg?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Al-Masjid_an-Nabawi2021_31.jpg?width=1200',
+    'https://picsum.photos/seed/mountains-dawn/1200/520',
+    'https://picsum.photos/seed/calm-ocean-sunset/1200/520',
+    'https://picsum.photos/seed/starry-night-sky/1200/520',
+    'https://picsum.photos/seed/desert-dunes-gold/1200/520',
+    'https://picsum.photos/seed/misty-green-valley/1200/520',
+    'https://picsum.photos/seed/peaceful-lake-clouds/1200/520',
+    'https://picsum.photos/seed/forest-sunbeams/1200/520',
+    'https://picsum.photos/seed/alpine-snow-peaks/1200/520',
+    'https://picsum.photos/seed/sea-waves-blue/1200/520',
+    'https://picsum.photos/seed/sunrise-horizon/1200/520'
+  ];
+
+  const fallbackAyahs = [
     {
       id: 'tur-48',
       text: '﴿ وَاصْبِرْ لِحُكْمِ رَبِّكَ فَإِنَّكَ بِأَعْيُنِنَا ﴾',
       ref: '(سورة الطور : 48)',
-      theme: 'theme-mountains',
       audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/052048.mp3'
     },
     {
       id: 'sharh-6',
       text: '﴿ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴾',
       ref: '(سورة الشرح : 6)',
-      theme: 'theme-night',
       audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/094006.mp3'
     },
     {
       id: 'talaq-2',
       text: '﴿ وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ﴾',
       ref: '(سورة الطلاق : 2)',
-      theme: 'theme-lightbeam',
       audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/065002.mp3'
-    },
-    {
-      id: 'shuara-83',
-      text: '﴿ رَبِّ هَبْ لِي حُكْمًا وَأَلْحِقْنِي بِالصَّالِحِينَ ﴾',
-      ref: '(سورة الشعراء : 83)',
-      theme: 'theme-sea',
-      audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/026083.mp3'
     },
     {
       id: 'rad-28',
       text: '﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾',
       ref: '(سورة الرعد : 28)',
-      theme: 'theme-dawn',
       audioUrl: 'https://everyayah.com/data/Alafasy_128kbps/013028.mp3'
     }
   ];
 
-  // اختيار آية مختلفة في كل مرة يفتح فيها المستخدم التطبيق
-  const lastIndex = parseInt(localStorage.getItem('kon_last_ayah_idx') || '-1', 10);
-  let currentSlideIdx = (lastIndex + 1) % ayahSlides.length;
-  localStorage.setItem('kon_last_ayah_idx', String(currentSlideIdx));
+  let currentAyah = { ...fallbackAyahs[0] };
+  let currentAudio = null;
 
-  const ayahBanner = document.getElementById('ayahBanner');
+  const bannerBgImg = document.getElementById('bannerBgImg');
   const bannerAyahText = document.getElementById('bannerAyahText');
   const bannerAyahRef = document.getElementById('bannerAyahRef');
-  const bannerDots = document.getElementById('bannerDots');
   const saveAyahBtn = document.getElementById('saveAyahBtn');
   const saveAyahLabel = document.getElementById('saveAyahLabel');
   const shareAyahBtn = document.getElementById('shareAyahBtn');
   const listenAyahBtn = document.getElementById('listenAyahBtn');
   const listenAyahLabel = document.getElementById('listenAyahLabel');
   const nextBannerBtn = document.getElementById('nextBannerBtn');
-
-  let currentAudio = null;
 
   function stopAudio() {
     if (currentAudio) {
@@ -139,74 +140,80 @@
     }
   }
 
-  function renderSlide(idx) {
-    stopAudio();
-    currentSlideIdx = idx;
-    const slide = ayahSlides[idx];
-    ayahBanner.className = 'ayah-banner ' + slide.theme;
-    bannerAyahText.textContent = slide.text;
-    bannerAyahRef.textContent = slide.ref;
-
-    const saved = getSavedAyahs().includes(slide.id);
+  function updateSaveButtonUI() {
+    const saved = getSavedAyahs().some((item) => item.id === currentAyah.id);
     saveAyahBtn.classList.toggle('saved', saved);
     saveAyahLabel.textContent = saved ? 'محفوظة ✓' : 'حفظ';
-
-    const dots = bannerDots.querySelectorAll('.dot-btn');
-    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
   }
 
-  ayahSlides.forEach((_, i) => {
-    const dot = document.createElement('button');
-    dot.type = 'button';
-    dot.className = 'dot-btn';
-    dot.setAttribute('aria-label', 'آية ' + (i + 1));
-    dot.addEventListener('click', () => renderSlide(i));
-    bannerDots.appendChild(dot);
-  });
+  function loadRandomBackground() {
+    const randomSeed = Math.floor(Math.random() * 100000);
+    const useCurated = Math.random() < 0.7;
+    const imgUrl = useCurated
+      ? scenicBackgrounds[Math.floor(Math.random() * scenicBackgrounds.length)]
+      : `https://picsum.photos/seed/nature-${randomSeed}/1200/520`;
 
-  renderSlide(currentSlideIdx);
+    bannerBgImg.classList.remove('loaded');
+    const preloader = new Image();
+    preloader.onload = () => {
+      bannerBgImg.src = imgUrl;
+      bannerBgImg.classList.add('loaded');
+    };
+    preloader.onerror = () => {
+      bannerBgImg.src = `https://picsum.photos/seed/sky-${randomSeed}/1200/520`;
+      bannerBgImg.classList.add('loaded');
+    };
+    preloader.src = imgUrl;
+  }
 
-  nextBannerBtn.addEventListener('click', () => {
-    renderSlide((currentSlideIdx + 1) % ayahSlides.length);
-  });
+  async function loadRandomQuranAyah() {
+    stopAudio();
+    loadRandomBackground();
+    const randomNum = Math.floor(Math.random() * TOTAL_QURAN_AYAHS) + 1;
+
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${randomNum}/ar.alafasy`);
+      if (!res.ok) throw new Error('Network error');
+      const json = await res.json();
+      const data = json.data;
+      currentAyah = {
+        id: `${data.surah.number}-${data.numberInSurah}`,
+        text: `﴿ ${data.text} ﴾`,
+        ref: `(${data.surah.name} : ${data.numberInSurah})`,
+        audioUrl: data.audio
+      };
+    } catch {
+      const fb = fallbackAyahs[Math.floor(Math.random() * fallbackAyahs.length)];
+      currentAyah = { ...fb };
+    }
+
+    bannerAyahText.textContent = currentAyah.text;
+    bannerAyahRef.textContent = currentAyah.ref;
+    updateSaveButtonUI();
+  }
+
+  // تحميل آية وخلفية جديدة عند كل فتح للموقع
+  loadRandomQuranAyah();
+  nextBannerBtn.addEventListener('click', loadRandomQuranAyah);
 
   saveAyahBtn.addEventListener('click', () => {
-    const slide = ayahSlides[currentSlideIdx];
     const list = getSavedAyahs();
-    const exists = list.includes(slide.id);
-    const updated = exists ? list.filter((id) => id !== slide.id) : [...list, slide.id];
+    const exists = list.some((item) => item.id === currentAyah.id);
+    const updated = exists
+      ? list.filter((item) => item.id !== currentAyah.id)
+      : [...list, currentAyah];
     localStorage.setItem('kon_saved_ayahs', JSON.stringify(updated));
-    renderSlide(currentSlideIdx);
+    updateSaveButtonUI();
     showToast(exists ? 'تمت إزالة الآية من المحفوظات' : 'تم حفظ الآية في المفضلة ⭐');
   });
 
-  shareAyahBtn.addEventListener('click', async () => {
-    const slide = ayahSlides[currentSlideIdx];
-    const shareText = `${slide.text}\n${slide.ref}\n— تطبيق كن مع اللَّه`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'كن مع اللَّه', text: shareText });
-        return;
-      } catch {
-        // fallback to clipboard
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareText);
-      showToast('تم نسخ الآية للمشاركة 🔗');
-    } catch {
-      showToast('انسخ الآية وشاركها مع من تحب');
-    }
-  });
-
   listenAyahBtn.addEventListener('click', () => {
-    const slide = ayahSlides[currentSlideIdx];
     if (currentAudio && !currentAudio.paused) {
       stopAudio();
       return;
     }
     stopAudio();
-    currentAudio = new Audio(slide.audioUrl);
+    currentAudio = new Audio(currentAyah.audioUrl);
     listenAyahLabel.textContent = 'إيقاف ⏸';
     currentAudio.play().catch(() => {
       listenAyahLabel.textContent = 'استماع';
@@ -217,7 +224,109 @@
     };
   });
 
-  // 4. بطاقة رحلتك اليوم مع الله (المحاسبة التفاعلية)
+  // 4. نافذة خيارات المشاركة (واتساب، تيليجرام، إكس، نسخ، تحميل كصورة)
+  const shareModal = document.getElementById('shareModal');
+  const shareBackdrop = document.getElementById('shareBackdrop');
+  const closeShareBtn = document.getElementById('closeShareBtn');
+  const sharePreviewText = document.getElementById('sharePreviewText');
+  const shareWhatsApp = document.getElementById('shareWhatsApp');
+  const shareTelegram = document.getElementById('shareTelegram');
+  const shareX = document.getElementById('shareX');
+  const copyAyahBtn = document.getElementById('copyAyahBtn');
+  const downloadAyahImgBtn = document.getElementById('downloadAyahImgBtn');
+
+  function openShareModal() {
+    const fullText = `${currentAyah.text}\n${currentAyah.ref}\n— تطبيق كن مع اللَّه\nhttps://kon-ma-allah.github.io/kon-ma-allah/`;
+    const encoded = encodeURIComponent(fullText);
+
+    sharePreviewText.textContent = `${currentAyah.text} — ${currentAyah.ref}`;
+    shareWhatsApp.href = `https://wa.me/?text=${encoded}`;
+    shareTelegram.href = `https://t.me/share/url?url=${encodeURIComponent('https://kon-ma-allah.github.io/kon-ma-allah/')}&text=${encodeURIComponent(currentAyah.text + '\n' + currentAyah.ref)}`;
+    shareX.href = `https://twitter.com/intent/tweet?text=${encoded}`;
+
+    shareModal.hidden = false;
+    shareModal.setAttribute('aria-hidden', 'false');
+    closeShareBtn.focus();
+  }
+
+  function closeShareModal() {
+    shareAyahBtn.focus();
+    shareModal.hidden = true;
+    shareModal.setAttribute('aria-hidden', 'true');
+  }
+
+  shareAyahBtn.addEventListener('click', openShareModal);
+  closeShareBtn.addEventListener('click', closeShareModal);
+  shareBackdrop.addEventListener('click', closeShareModal);
+
+  copyAyahBtn.addEventListener('click', async () => {
+    const text = `${currentAyah.text}\n${currentAyah.ref}\n— تطبيق كن مع اللَّه`;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('تم نسخ الآية بنجاح 📋');
+      closeShareModal();
+    } catch {
+      showToast('تعذّر النسخ التلقائي');
+    }
+  });
+
+  downloadAyahImgBtn.addEventListener('click', () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, '#0f192d');
+    grad.addColorStop(0.5, '#1b2c4d');
+    grad.addColorStop(1, '#0d1628');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    ctx.strokeStyle = '#e0b04b';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(42, 42, 996, 996);
+
+    ctx.fillStyle = '#e0b04b';
+    ctx.font = 'bold 34px Cairo, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('كن مع اللَّه | ترَ اللَّه معك', 540, 130);
+
+    // تقسيم نص الآية على أسطر
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 54px Amiri, serif';
+    const words = currentAyah.text.split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 860) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+
+    const startY = 540 - ((lines.length - 1) * 42);
+    lines.forEach((l, i) => {
+      ctx.fillText(l, 540, startY + i * 84);
+    });
+
+    ctx.fillStyle = '#e0b04b';
+    ctx.font = 'bold 36px Cairo, sans-serif';
+    ctx.fillText(currentAyah.ref, 540, startY + lines.length * 84 + 30);
+
+    const link = document.createElement('a');
+    link.download = `kon-ma-allah-${currentAyah.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('تم تحميل بطاقة الآية 🖼️');
+    closeShareModal();
+  });
+
+  // 5. بطاقة رحلتك اليوم مع الله (الصلوات الخمس + الورد اليومي)
   const todayKey = 'kon_habits_' + new Date().toISOString().slice(0, 10);
   const habitButtons = document.querySelectorAll('.habit-chip');
   const habitsCountBadge = document.getElementById('habitsCountBadge');
@@ -251,11 +360,11 @@
     ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
 
     if (count === 0) {
-      journeyMotivation.textContent = 'ابدأ يومك بأول خطوة في وردك اليومي';
+      journeyMotivation.textContent = 'ابدأ يومك بأول صلاة وذكر في وردك اليومي';
     } else if (count < total) {
       journeyMotivation.textContent = 'أحسنت! استمر، خطواتك اليوم في ميزان حسناتك 🌿';
     } else {
-      journeyMotivation.textContent = 'ما شاء اللَّه! أكملت وردك اليومي كاملاً 🌷';
+      journeyMotivation.textContent = 'ما شاء اللَّه! أكملت صلواتك ووردك اليومي كاملاً 🌷';
     }
   }
 
@@ -273,7 +382,7 @@
 
   renderHabits();
 
-  // 5. وضع كبار السن
+  // 6. وضع كبار السن
   const seniorModeBtn = document.getElementById('seniorModeBtn');
   function applySeniorMode(enabled) {
     document.documentElement.classList.toggle('senior-mode', enabled);
@@ -285,7 +394,7 @@
     applySeniorMode(!document.documentElement.classList.contains('senior-mode'));
   });
 
-  // 6. مغيّر الألوان والمظهر
+  // 7. مغيّر الألوان والمظهر
   const themeModal = document.getElementById('themeModal');
   const themeBtn = document.getElementById('themeBtn');
   const closeModalBtn = document.getElementById('closeModalBtn');
