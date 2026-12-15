@@ -1,9 +1,10 @@
-/* قسم التلاوة الذكية (أسلوب ترتيل) — ملف مستقل (tarteel.js) */
+/* قسم التلاوة الذكية (أسلوب ترتيل - مصحف كامل 604 صفحة قابل للتقليب) — ملف مستقل (tarteel.js) */
 (function () {
   const container = document.getElementById('view-tarteel');
   if (!container) return;
 
-  // قائمة مختصرة مدمجة لبداية فورية + تحميل الـ 114 سورة من api.alquran.cloud
+  const TOTAL_MUSHAF_PAGES = 604;
+
   const FALLBACK_SURAHS = [
     { number: 1, name: 'سورة الفاتحة', numberOfAyahs: 7 },
     { number: 112, name: 'سورة الإخلاص', numberOfAyahs: 4 },
@@ -11,24 +12,24 @@
     { number: 114, name: 'سورة الناس', numberOfAyahs: 6 }
   ];
 
-  const FALLBACK_FATIHA = [
-    { numberInSurah: 1, text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
-    { numberInSurah: 2, text: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ' },
-    { numberInSurah: 3, text: 'الرَّحْمَٰنِ الرَّحِيمِ' },
-    { numberInSurah: 4, text: 'مَالِكِ يَوْمِ الدِّينِ' },
-    { numberInSurah: 5, text: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ' },
-    { numberInSurah: 6, text: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ' },
-    { numberInSurah: 7, text: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ' }
+  const FALLBACK_PAGE_1 = [
+    { numberInSurah: 1, text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', surah: { number: 1, name: 'سورة الفاتحة' } },
+    { numberInSurah: 2, text: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', surah: { number: 1, name: 'سورة الفاتحة' } },
+    { numberInSurah: 3, text: 'الرَّحْمَٰنِ الرَّحِيمِ', surah: { number: 1, name: 'سورة الفاتحة' } },
+    { numberInSurah: 4, text: 'مَالِكِ يَوْمِ الدِّينِ', surah: { number: 1, name: 'سورة الفاتحة' } },
+    { numberInSurah: 5, text: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', surah: { number: 1, name: 'سورة الفاتحة' } },
+    { numberInSurah: 6, text: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', surah: { number: 1, name: 'سورة الفاتحة' } },
+    { numberInSurah: 7, text: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', surah: { number: 1, name: 'سورة الفاتحة' } }
   ];
 
   const MISTAKES_KEY = 'kon_tarteel_mistakes_v1';
-  const SETTINGS_KEY = 'kon_tarteel_settings_v1';
+  const SETTINGS_KEY = 'kon_tarteel_settings_v2';
 
   let settings = loadSettings();
   let mistakesMap = loadMistakes();
   let surahsList = [...FALLBACK_SURAHS];
   let ayahsData = [];
-  let flatWords = []; // [{ id, raw, norm, ayahIndex, ayahNum, revealed, mistakeNow }]
+  let flatWords = [];
   let cursorIndex = 0;
   let sessionCorrect = 0;
   let sessionMistakes = 0;
@@ -40,13 +41,14 @@
   function loadSettings() {
     try {
       return {
-        surah: 1,
+        page: 1,
         hideMode: 'all', // all | first | none
         hideNumbers: false,
+        autoTurn: true,
         ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'))
       };
     } catch {
-      return { surah: 1, hideMode: 'all', hideNumbers: false };
+      return { page: 1, hideMode: 'all', hideNumbers: false, autoTurn: true };
     }
   }
 
@@ -72,7 +74,6 @@
     }
   }
 
-  // تطبيع الكلمة العربية للمقارنة (إزالة التشكيل وتوحيد الألف والهاء)
   function normalizeArabic(str) {
     return String(str || '')
       .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
@@ -88,15 +89,15 @@
     <div class="tarteel-header">
       <div>
         <h2>🎙️ التلاوة الذكية (أسلوب ترتيل)</h2>
-        <p>إخفاء الكلمات، الكشف التدريجي بالصوت، التلميح، ورصد أخطاء الحفظ والتشكيل وسجلها التاريخي</p>
+        <p>مصحف كامل قابل للتقليب (604 صفحة) بكلمات مخفية تتكشف بالصوت، التلميح، ورصد الأخطاء</p>
       </div>
       <button type="button" class="back-home-btn" id="tarteelBackHomeBtn">🏠 العودة للرئيسية</button>
     </div>
 
-    <section class="tarteel-toolbar" aria-label="إعدادات السورة والتسميع">
+    <section class="tarteel-toolbar" aria-label="إعدادات المصحف والتسميع">
       <div class="tarteel-select-row">
         <div class="field-group">
-          <label for="tarteelSurahSelect">اختر السورة للتسميع:</label>
+          <label for="tarteelSurahSelect">الانتقال السريع إلى سورة:</label>
           <select id="tarteelSurahSelect" class="prayer-select"></select>
         </div>
         <div class="field-group">
@@ -120,12 +121,16 @@
         <div class="tarteel-stats-pills">
           <span id="tarteelProgressPill" class="tarteel-stat-pill">الكلمات: 0 / 0</span>
           <span id="tarteelAccuracyPill" class="tarteel-stat-pill good">الدقة: 100%</span>
+          <label class="auto-turn-label">
+            <input type="checkbox" id="autoTurnCheckbox" checked />
+            <span>تقليب الصفحة تلقائياً عند إتمامها</span>
+          </label>
         </div>
         <div class="mic-controls">
           <button type="button" id="hintWordBtn" class="small-btn">💡 تلميح كلمة</button>
-          <button type="button" id="hintAyahBtn" class="small-btn">📖 كشف الآية الحالية</button>
-          <button type="button" id="reportTashkeelBtn" class="small-btn">⚠️ تسجيل خطأ تشكيل</button>
-          <button type="button" id="resetTarteelBtn" class="small-btn">↻ إعادة التسميع</button>
+          <button type="button" id="hintAyahBtn" class="small-btn">📖 كشف الآية</button>
+          <button type="button" id="reportTashkeelBtn" class="small-btn">⚠️ خطأ تشكيل</button>
+          <button type="button" id="resetTarteelBtn" class="small-btn">↻ إعادة الصفحة</button>
         </div>
       </div>
     </section>
@@ -135,16 +140,33 @@
         <button type="button" id="tarteelMicBtn" class="mic-btn">🎙️ ابدأ التسميع بالصوت</button>
       </div>
       <div id="tarteelTranscriptBox" class="tarteel-transcript-box">
-        اضغط «ابدأ التسميع بالصوت» واقرأ بصوت واضح — أو اضغط على أي كلمة مخفية لكشفها يدوياً.
+        اضغط «ابدأ التسميع بالصوت» واقرأ — أو اسحب الصفحة للتقليب، أو اضغط على أي كلمة مخفية لكشفها.
       </div>
     </section>
 
-    <section class="tarteel-mushaf-card" aria-label="لوحة التلاوة">
-      <div class="mushaf-surah-banner">
-        <h3 id="tarteelSurahTitle">سورة الفاتحة</h3>
+    <section id="tarteelMushafCard" class="tarteel-mushaf-card" aria-label="صفحة المصحف القابلة للتقليب">
+      <div class="mushaf-page-nav">
+        <div class="page-nav-group">
+          <button type="button" id="prevPageBtn" class="prayer-btn">➡️ الصفحة السابقة</button>
+          <button type="button" id="nextPageBtn" class="prayer-btn prayer-btn-accent">الصفحة التالية ⬅️</button>
+        </div>
+        <span id="pageMetaBadge" class="page-meta-badge">صفحة 1 من 604 • الجزء 1</span>
+        <div class="page-nav-group">
+          <label for="pageJumpInput" style="font-size:0.82rem;font-weight:700;">صفحة:</label>
+          <input type="number" id="pageJumpInput" class="page-jump-input" min="1" max="604" value="1" />
+          <button type="button" id="pageJumpBtn" class="small-btn">انتقال</button>
+        </div>
       </div>
-      <p id="tarteelBasmalah" class="mushaf-basmalah" hidden>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-      <div id="tarteelAyahsFlow" class="tarteel-ayahs-flow"></div>
+
+      <div id="mushafPageContent">
+        <div id="tarteelAyahsFlow" class="tarteel-ayahs-flow"></div>
+      </div>
+
+      <div class="mushaf-bottom-pager">
+        <button type="button" id="prevPageBottomBtn" class="small-btn">➡️ السابقة</button>
+        <span id="bottomPageIndicator" style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">صفحة 1 / 604</span>
+        <button type="button" id="nextPageBottomBtn" class="small-btn">التالية ⬅️</button>
+      </div>
     </section>
 
     <section class="tarteel-history-card" aria-label="سجل الأخطاء التاريخي">
@@ -182,6 +204,7 @@
   const surahSelect = document.getElementById('tarteelSurahSelect');
   const hideSelect = document.getElementById('tarteelHideSelect');
   const numToggle = document.getElementById('tarteelNumToggle');
+  const autoTurnCheckbox = document.getElementById('autoTurnCheckbox');
   const progressPill = document.getElementById('tarteelProgressPill');
   const accuracyPill = document.getElementById('tarteelAccuracyPill');
   const hintWordBtn = document.getElementById('hintWordBtn');
@@ -190,9 +213,17 @@
   const resetTarteelBtn = document.getElementById('resetTarteelBtn');
   const micBtn = document.getElementById('tarteelMicBtn');
   const transcriptBox = document.getElementById('tarteelTranscriptBox');
-  const surahTitleEl = document.getElementById('tarteelSurahTitle');
-  const basmalahEl = document.getElementById('tarteelBasmalah');
+  const mushafCard = document.getElementById('tarteelMushafCard');
+  const mushafPageContent = document.getElementById('mushafPageContent');
   const ayahsFlowEl = document.getElementById('tarteelAyahsFlow');
+  const pageMetaBadge = document.getElementById('pageMetaBadge');
+  const bottomPageIndicator = document.getElementById('bottomPageIndicator');
+  const pageJumpInput = document.getElementById('pageJumpInput');
+  const pageJumpBtn = document.getElementById('pageJumpBtn');
+  const prevPageBtn = document.getElementById('prevPageBtn');
+  const nextPageBtn = document.getElementById('nextPageBtn');
+  const prevPageBottomBtn = document.getElementById('prevPageBottomBtn');
+  const nextPageBottomBtn = document.getElementById('nextPageBottomBtn');
   const historyListEl = document.getElementById('tarteelHistoryList');
   const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
@@ -214,7 +245,7 @@
     }
   });
 
-  // تحميل قائمة الـ 114 سورة
+  // تحميل قائمة الـ 114 سورة للانتقال السريع
   async function loadSurahsList() {
     try {
       const res = await fetch('https://api.alquran.cloud/v1/surah');
@@ -231,36 +262,63 @@
     surahsList.forEach((s) => {
       const opt = document.createElement('option');
       opt.value = String(s.number);
-      opt.textContent = `${s.number}. ${s.name} (${s.numberOfAyahs} آية)`;
+      opt.textContent = `${s.number}. ${s.name}`;
       surahSelect.appendChild(opt);
     });
-    surahSelect.value = String(settings.surah);
   }
 
-  // تحميل آيات السورة المختارة
-  async function loadSurah(surahNum) {
-    stopListening();
-    settings.surah = Number(surahNum);
+  // الانتقال لأول صفحة في السورة المختارة
+  async function jumpToSurahPage(surahNum) {
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNum}:1`);
+      if (!res.ok) throw new Error('Network');
+      const json = await res.json();
+      if (json.data && json.data.page) {
+        loadPage(json.data.page);
+      }
+    } catch {
+      toast('تعذّر تحديد صفحة السورة — تأكد من الإنترنت');
+    }
+  }
+
+  // تحميل صفحة المصحف (1 إلى 604)
+  async function loadPage(pageNum, keepMic = false) {
+    if (!keepMic) stopListening();
+    const clamped = Math.max(1, Math.min(TOTAL_MUSHAF_PAGES, Number(pageNum) || 1));
+    settings.page = clamped;
     saveSettings();
 
-    const meta = surahsList.find((s) => s.number === settings.surah);
-    surahTitleEl.textContent = meta ? meta.name : `سورة رقم ${settings.surah}`;
-    basmalahEl.hidden = settings.surah === 1 || settings.surah === 9;
+    pageJumpInput.value = String(clamped);
+    bottomPageIndicator.textContent = `صفحة ${clamped} / ${TOTAL_MUSHAF_PAGES}`;
+    prevPageBtn.disabled = clamped <= 1;
+    prevPageBottomBtn.disabled = clamped <= 1;
+    nextPageBtn.disabled = clamped >= TOTAL_MUSHAF_PAGES;
+    nextPageBottomBtn.disabled = clamped >= TOTAL_MUSHAF_PAGES;
 
-    ayahsFlowEl.innerHTML = '<p style="text-align:center;color:var(--text-muted)">جارٍ تحميل الآيات...</p>';
+    // حركة تقليب الصفحة
+    mushafPageContent.classList.remove('mushaf-page-flip');
+    void mushafPageContent.offsetWidth;
+    mushafPageContent.classList.add('mushaf-page-flip');
+
+    ayahsFlowEl.innerHTML = '<p style="text-align:center;color:var(--text-muted)">جارٍ فتح صفحة المصحف...</p>';
 
     try {
-      const res = await fetch(`https://api.alquran.cloud/v1/surah/${settings.surah}/ar.alafasy`);
+      const res = await fetch(`https://api.alquran.cloud/v1/page/${clamped}/ar.alafasy`);
       if (!res.ok) throw new Error('Network');
       const json = await res.json();
       ayahsData = json.data.ayahs;
+      const juzNum = ayahsData[0] ? ayahsData[0].juz : 1;
+      const firstSurah = ayahsData[0] ? ayahsData[0].surah : null;
+      if (firstSurah) surahSelect.value = String(firstSurah.number);
+      pageMetaBadge.textContent = `صفحة ${clamped} من ${TOTAL_MUSHAF_PAGES} • الجزء ${juzNum}`;
     } catch {
-      ayahsData = settings.surah === 1 ? [...FALLBACK_FATIHA] : [...FALLBACK_FATIHA];
-      toast('تعذّر الاتصال — تم عرض سورة الفاتحة للتجربة');
+      ayahsData = [...FALLBACK_PAGE_1];
+      pageMetaBadge.textContent = `صفحة ${clamped} من ${TOTAL_MUSHAF_PAGES} (وضع عدم الاتصال)`;
+      toast('تعذّر تحميل الصفحة من الخادم — تم عرض الصفحة الأولى للتجربة');
     }
 
     buildWordsModel();
-    renderAyahs();
+    renderPageAyahs();
     renderMistakesHistory();
   }
 
@@ -271,13 +329,14 @@
     sessionMistakes = 0;
 
     ayahsData.forEach((ayah, aIdx) => {
+      const surahNum = ayah.surah ? ayah.surah.number : 1;
       let text = ayah.text.trim();
-      if (settings.surah !== 1 && settings.surah !== 9 && aIdx === 0) {
+      if (surahNum !== 1 && surahNum !== 9 && ayah.numberInSurah === 1) {
         text = text.replace(/^بِسْمِ\s+اللَّهِ\s+الرَّحْمَٰنِ\s+الرَّحِيمِ\s*/u, '');
       }
       const tokens = text.split(/\s+/).filter(Boolean);
       tokens.forEach((w, wIdx) => {
-        const key = `${settings.surah}-${ayah.numberInSurah}-${wIdx}`;
+        const key = `${surahNum}-${ayah.numberInSurah}-${wIdx}`;
         const shouldShowInitially =
           settings.hideMode === 'none' || (settings.hideMode === 'first' && wIdx === 0);
 
@@ -285,9 +344,11 @@
           id: key,
           raw: w,
           norm: normalizeArabic(w),
+          surahNum,
+          surahName: ayah.surah ? ayah.surah.name : '',
           ayahIndex: aIdx,
           ayahNum: ayah.numberInSurah,
-          audioUrl: ayah.audio || `https://everyayah.com/data/Alafasy_128kbps/${String(settings.surah).padStart(3, '0')}${String(ayah.numberInSurah).padStart(3, '0')}.mp3`,
+          audioUrl: ayah.audio || `https://everyayah.com/data/Alafasy_128kbps/${String(surahNum).padStart(3, '0')}${String(ayah.numberInSurah).padStart(3, '0')}.mp3`,
           revealed: shouldShowInitially,
           mistakeNow: false
         });
@@ -312,7 +373,13 @@
   }
 
   function recordMistake(wordObj, typeLabel) {
-    const prev = mistakesMap[wordObj.id] || { word: wordObj.raw, surah: settings.surah, ayah: wordObj.ayahNum, score: 0, type: typeLabel };
+    const prev = mistakesMap[wordObj.id] || {
+      word: wordObj.raw,
+      surah: wordObj.surahNum,
+      ayah: wordObj.ayahNum,
+      score: 0,
+      type: typeLabel
+    };
     mistakesMap[wordObj.id] = {
       ...prev,
       score: Math.min(5, (prev.score || 0) + 1),
@@ -327,26 +394,50 @@
     const rec = mistakesMap[wordObj.id];
     if (!rec) return;
     rec.score = Math.max(0, rec.score - 1);
-    if (rec.score === 0) {
-      delete mistakesMap[wordObj.id];
-    }
+    if (rec.score === 0) delete mistakesMap[wordObj.id];
     saveMistakes();
     renderMistakesHistory();
   }
 
-  function renderAyahs() {
+  function renderPageAyahs() {
     ayahsFlowEl.innerHTML = '';
     let lastAyahIndex = -1;
+    let lastSurahNum = -1;
 
     flatWords.forEach((wordObj, idx) => {
-      if (wordObj.ayahIndex !== lastAyahIndex && lastAyahIndex !== -1) {
+      // لو بدأت سورة جديدة داخل نفس الصفحة
+      if (wordObj.surahNum !== lastSurahNum) {
+        if (lastAyahIndex !== -1) {
+          const prevAyahNum = flatWords[idx - 1].ayahNum;
+          const endNumSpan = document.createElement('span');
+          endNumSpan.className = `t-ayah-num ${settings.hideNumbers ? 'hidden-num' : ''}`;
+          endNumSpan.textContent = String(prevAyahNum);
+          ayahsFlowEl.appendChild(endNumSpan);
+        }
+
+        const banner = document.createElement('div');
+        banner.className = 'mushaf-surah-banner';
+        banner.style.marginTop = lastSurahNum === -1 ? '0' : '1.25rem';
+        banner.innerHTML = `<h3>${wordObj.surahName}</h3>`;
+        ayahsFlowEl.appendChild(banner);
+
+        if (wordObj.ayahNum === 1 && wordObj.surahNum !== 1 && wordObj.surahNum !== 9) {
+          const basmalah = document.createElement('p');
+          basmalah.className = 'mushaf-basmalah';
+          basmalah.textContent = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+          ayahsFlowEl.appendChild(basmalah);
+        }
+
+        lastSurahNum = wordObj.surahNum;
+        lastAyahIndex = wordObj.ayahIndex;
+      } else if (wordObj.ayahIndex !== lastAyahIndex && lastAyahIndex !== -1) {
         const prevAyahNum = flatWords[idx - 1].ayahNum;
         const numSpan = document.createElement('span');
         numSpan.className = `t-ayah-num ${settings.hideNumbers ? 'hidden-num' : ''}`;
         numSpan.textContent = String(prevAyahNum);
         ayahsFlowEl.appendChild(numSpan);
+        lastAyahIndex = wordObj.ayahIndex;
       }
-      lastAyahIndex = wordObj.ayahIndex;
 
       const span = document.createElement('span');
       const histCls = getHistoricalClass(wordObj.id);
@@ -367,7 +458,8 @@
           sessionCorrect += 1;
           fadeHistoricalMistake(wordObj);
           advanceCursorToNextHidden();
-          renderAyahs();
+          renderPageAyahs();
+          checkPageCompletion();
         } else {
           openErrorModal(wordObj, 'مراجعة كلمة أو تشكيل');
         }
@@ -395,6 +487,19 @@
     accuracyPill.textContent = `الدقة: ${acc}%`;
   }
 
+  function checkPageCompletion() {
+    if (flatWords.length === 0 || cursorIndex < flatWords.length) return;
+    if (settings.autoTurn && settings.page < TOTAL_MUSHAF_PAGES) {
+      toast(`ما شاء اللَّه! أتممت صفحة ${settings.page} — جارٍ تقليب المصحف للصفحة التالية 📖`);
+      setTimeout(() => {
+        loadPage(settings.page + 1, isListening);
+      }, 950);
+    } else {
+      stopListening();
+      toast('ما شاء اللَّه! أتممت هذه الصفحة بنجاح 🌟');
+    }
+  }
+
   function renderMistakesHistory() {
     const entries = Object.values(mistakesMap);
     historyListEl.innerHTML = '';
@@ -419,10 +524,10 @@
     activeErrorWord = wordObj;
     wordObj.mistakeNow = true;
     recordMistake(wordObj, typeLabel);
-    renderAyahs();
+    renderPageAyahs();
 
     errorModalWord.textContent = wordObj.raw;
-    errorModalMeta.textContent = `النوع: ${typeLabel} — الآية رقم ${wordObj.ayahNum}`;
+    errorModalMeta.textContent = `النوع: ${typeLabel} — ${wordObj.surahName} (آية ${wordObj.ayahNum})`;
     errorModal.hidden = false;
     errorModal.setAttribute('aria-hidden', 'false');
     closeErrorBtn.focus();
@@ -455,7 +560,7 @@
     });
     cursorIndex = flatWords.findIndex((w) => w.ayahIndex === targetAyah);
     closeErrorModal();
-    renderAyahs();
+    renderPageAyahs();
     toast(`أعد قراءة الآية ${activeErrorWord.ayahNum} الآن 🎙️`);
   });
 
@@ -465,7 +570,8 @@
     activeErrorWord.mistakeNow = false;
     advanceCursorToNextHidden();
     closeErrorModal();
-    renderAyahs();
+    renderPageAyahs();
+    checkPageCompletion();
   });
 
   errSkipBtn.addEventListener('click', () => {
@@ -474,7 +580,7 @@
     cursorIndex = Math.min(flatWords.length - 1, cursorIndex + 1);
     advanceCursorToNextHidden();
     closeErrorModal();
-    renderAyahs();
+    renderPageAyahs();
   });
 
   // التعرّف الصوتي باللغة العربية
@@ -486,7 +592,6 @@
       if (cursorIndex >= flatWords.length) return;
       const expected = flatWords[cursorIndex];
 
-      // مطابقة الكلمة الحالية أو الكلمة التالية مباشرة
       if (expected.norm === token || (expected.norm.length > 2 && token.includes(expected.norm))) {
         expected.revealed = true;
         expected.mistakeNow = false;
@@ -495,16 +600,12 @@
         cursorIndex += 1;
         advanceCursorToNextHidden();
       } else if (cursorIndex + 1 < flatWords.length && flatWords[cursorIndex + 1].norm === token) {
-        // تخطى كلمة سهواً -> ننبّهه عليها
         openErrorModal(expected, 'نسيان / تجاوز كلمة');
       }
     });
 
-    renderAyahs();
-    if (cursorIndex >= flatWords.length) {
-      stopListening();
-      toast('ما شاء اللَّه! أتممت تسميع السورة بنجاح 🌟');
-    }
+    renderPageAyahs();
+    checkPageCompletion();
   }
 
   function startListening() {
@@ -542,7 +643,7 @@
     isListening = true;
     micBtn.classList.add('listening');
     micBtn.textContent = '⏹️ إيقاف الميكروفون';
-    transcriptBox.textContent = '🎙️ أستمع إليك الآن... اقرأ بتأنٍّ';
+    transcriptBox.textContent = '🎙️ أستمع إليك الآن... اقرأ لتظهر الكلمات وتتقلب الصفحة تلقائياً';
   }
 
   function stopListening() {
@@ -560,13 +661,45 @@
     else startListening();
   });
 
+  // تقليب الصفحات (أزرار + أرقام + سحب باللمس)
+  function goPrevPage() {
+    if (settings.page > 1) loadPage(settings.page - 1);
+  }
+  function goNextPage() {
+    if (settings.page < TOTAL_MUSHAF_PAGES) loadPage(settings.page + 1);
+  }
+
+  prevPageBtn.addEventListener('click', goPrevPage);
+  prevPageBottomBtn.addEventListener('click', goPrevPage);
+  nextPageBtn.addEventListener('click', goNextPage);
+  nextPageBottomBtn.addEventListener('click', goNextPage);
+
+  pageJumpBtn.addEventListener('click', () => loadPage(pageJumpInput.value));
+  pageJumpInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loadPage(pageJumpInput.value);
+  });
+
+  // دعم السحب باللمس (Swipe) لقلب صفحات المصحف على الموبايل
+  let touchStartX = 0;
+  mushafCard.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+  mushafCard.addEventListener('touchend', (e) => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 65) {
+      if (diff > 0) goNextPage();
+      else goPrevPage();
+    }
+  }, { passive: true });
+
   // أزرار التلميح والتحكم
   hintWordBtn.addEventListener('click', () => {
     if (cursorIndex >= flatWords.length) return;
     flatWords[cursorIndex].revealed = true;
     cursorIndex += 1;
     advanceCursorToNextHidden();
-    renderAyahs();
+    renderPageAyahs();
+    checkPageCompletion();
   });
 
   hintAyahBtn.addEventListener('click', () => {
@@ -576,7 +709,8 @@
       if (w.ayahIndex === currentAyahIdx) w.revealed = true;
     });
     advanceCursorToNextHidden();
-    renderAyahs();
+    renderPageAyahs();
+    checkPageCompletion();
   });
 
   reportTashkeelBtn.addEventListener('click', () => {
@@ -586,35 +720,40 @@
 
   resetTarteelBtn.addEventListener('click', () => {
     buildWordsModel();
-    renderAyahs();
-    toast('تمت إعادة ضبط التسميع');
+    renderPageAyahs();
+    toast('تمت إعادة ضبط الصفحة');
   });
 
   clearHistoryBtn.addEventListener('click', () => {
     mistakesMap = {};
     saveMistakes();
-    renderAyahs();
+    renderPageAyahs();
     renderMistakesHistory();
     toast('تم مسح سجل الأخطاء التاريخي');
   });
 
-  surahSelect.addEventListener('change', () => loadSurah(surahSelect.value));
+  surahSelect.addEventListener('change', () => jumpToSurahPage(surahSelect.value));
   hideSelect.addEventListener('change', () => {
     settings.hideMode = hideSelect.value;
     saveSettings();
     buildWordsModel();
-    renderAyahs();
+    renderPageAyahs();
   });
   numToggle.addEventListener('change', () => {
     settings.hideNumbers = numToggle.value === 'hide';
     saveSettings();
-    renderAyahs();
+    renderPageAyahs();
+  });
+  autoTurnCheckbox.addEventListener('change', () => {
+    settings.autoTurn = autoTurnCheckbox.checked;
+    saveSettings();
   });
 
   // التهيئة الأولية
   hideSelect.value = settings.hideMode;
   numToggle.value = settings.hideNumbers ? 'hide' : 'show';
-  loadSurahsList().then(() => loadSurah(settings.surah));
+  autoTurnCheckbox.checked = settings.autoTurn;
+  loadSurahsList().then(() => loadPage(settings.page));
 
   window.KonTarteelModule = {
     onHide: () => stopListening()
