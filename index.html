@@ -9,9 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=4" />
-  <link rel="stylesheet" href="prayer.css?v=4" />
-  <link rel="stylesheet" href="tarteel.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="prayer.css?v=5" />
+  <link rel="stylesheet" href="tarteel.css?v=5" />
+  <link rel="stylesheet" href="traveler.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -319,11 +320,11 @@
               <span class="status-pill">قريباً</span>
             </article>
 
-            <article id="traveler" class="module-card">
+            <article id="traveler" class="module-card module-card-ready" data-nav="traveler" role="button" tabindex="0">
               <div class="module-icon">✈️</div>
               <h3>قسم المسافر</h3>
               <p>مواقيت الصلاة في الطائرة، حاسبة «تلحق الصلاة؟»، المساجد والمطاعم الحلال، وأذكار الطريق.</p>
-              <span class="status-pill">قريباً</span>
+              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
             </article>
 
             <article id="reels" class="module-card">
@@ -353,6 +354,7 @@
       <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
       <section id="view-prayer" class="main-content app-view" data-view="prayer" hidden></section>
       <section id="view-tarteel" class="main-content app-view" data-view="tarteel" hidden></section>
+      <section id="view-traveler" class="main-content app-view" data-view="traveler" hidden></section>
 
       <footer class="footer">
         <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
@@ -480,8 +482,9 @@
     </div>
   </div>
 
-  <script src="app.js?v=4"></script>
-  <script src="prayer.js?v=4"></script>
-  <script src="tarteel.js?v=4"></script>
+  <script src="app.js?v=5"></script>
+  <script src="prayer.js?v=5"></script>
+  <script src="tarteel.js?v=5"></script>
+  <script src="traveler.js?v=5"></script>
 </body>
 </html>
