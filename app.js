@@ -212,9 +212,9 @@
   function updateSaveButtonUI() {
     const list = getSavedAyahs();
     const saved = list.some((item) => item.id === currentAyah.id);
-    saveAyahBtn.classList.toggle('saved', saved);
-    saveAyahLabel.textContent = saved ? 'محفوظة ✓' : 'حفظ';
-    if (favCountBadge) favCountBadge.textContent = String(list.length);
+    if (saveAyahBtn) saveAyahBtn.classList.toggle('saved', saved);
+    if (saveAyahLabel) saveAyahLabel.textContent = saved ? 'محفوظة ✓' : 'حفظ';
+    if (favCountBadge) if (favCountBadge) favCountBadge.textContent = String(list.length);
   }
 
   function loadRandomBackground() {
@@ -266,7 +266,7 @@
   loadRandomQuranAyah();
   nextBannerBtn.addEventListener('click', loadRandomQuranAyah);
 
-  saveAyahBtn.addEventListener('click', () => {
+  if (saveAyahBtn) saveAyahBtn.addEventListener('click', () => {
     const list = getSavedAyahs();
     const exists = list.some((item) => item.id === currentAyah.id);
     const updated = exists
@@ -369,12 +369,12 @@
   }
 
   function closeFavoritesModal() {
-    openFavsBtn.focus();
+    if (openFavsBtn) openFavsBtn.focus();
     favoritesModal.hidden = true;
     favoritesModal.setAttribute('aria-hidden', 'true');
   }
 
-  openFavsBtn.addEventListener('click', openFavoritesModal);
+  if (openFavsBtn) openFavsBtn.addEventListener('click', openFavoritesModal);
   closeFavoritesBtn.addEventListener('click', closeFavoritesModal);
   favoritesBackdrop.addEventListener('click', closeFavoritesModal);
 
