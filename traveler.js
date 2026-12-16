@@ -1,40 +1,45 @@
-/* قسم المسافر — ملف مستقل (traveler.js) */
+/* قسم المسافر: مساعد السفر الإسلامي العالمي الذكي — ملف مستقل (traveler.js) */
 (function () {
   const container = document.getElementById('view-traveler');
   if (!container) return;
 
-  const AIRPORTS = [
-    { code: 'JED', name: 'جدة (JED)', lat: 21.6796, lng: 39.1565 },
-    { code: 'RUH', name: 'الرياض (RUH)', lat: 24.9576, lng: 46.6988 },
-    { code: 'CAI', name: 'القاهرة (CAI)', lat: 30.1219, lng: 31.4056 },
-    { code: 'DXB', name: 'دبي (DXB)', lat: 25.2532, lng: 55.3657 },
-    { code: 'DOH', name: 'الدوحة (DOH)', lat: 25.2731, lng: 51.6081 },
-    { code: 'IST', name: 'إسطنبول (IST)', lat: 41.2753, lng: 28.7519 },
-    { code: 'LHR', name: 'لندن (LHR)', lat: 51.4700, lng: -0.4543 },
-    { code: 'CDG', name: 'باريس (CDG)', lat: 49.0097, lng: 2.5479 },
-    { code: 'JFK', name: 'نيويورك (JFK)', lat: 40.6413, lng: -73.7781 },
-    { code: 'KUL', name: 'كوالالمبور (KUL)', lat: 2.7456, lng: 101.7072 }
+  const TRAVEL_MODE_KEY = 'kon_travel_mode_v1';
+  const LOC_CACHE_KEY = 'kon_traveler_loc_v1';
+  const BAG_KEY = 'kon_traveler_bag_v1';
+  const TRIPS_KEY = 'kon_traveler_trips_v1';
+
+  let state = {
+    lat: 21.4225,
+    lon: 39.8262,
+    city: 'مكة المكرمة',
+    countryCode: 'SA',
+    timings: null,
+    qiblaDeg: 0,
+    nearestMosqueText: 'اضغط للبحث عن أقرب مسجد',
+    travelMode: localStorage.getItem(TRAVEL_MODE_KEY) === '1'
+  };
+
+  try {
+    const savedLoc = JSON.parse(localStorage.getItem(LOC_CACHE_KEY) || 'null');
+    if (savedLoc && savedLoc.lat) state = { ...state, ...savedLoc };
+  } catch {}
+
+  const DEFAULT_BAG = [
+    { id: 'passport', label: '🛂 جواز السفر / التأشيرة', checked: false },
+    { id: 'tickets', label: '🎫 التذاكر وبطاقة الصعود', checked: false },
+    { id: 'idcard', label: '🪪 الهوية الوطنية', checked: false },
+    { id: 'charger', label: '🔌 الشاحن والباوربانك', checked: false },
+    { id: 'mat', label: '🧎 سجادة صلاة محمولة', checked: false },
+    { id: 'mushaf', label: '📖 المصحف الشريف', checked: false },
+    { id: 'meds', label: '🎒 مستلزمات السفر والأدوية', checked: false }
   ];
 
-  const MUSLIM_COUNTRY_CODES = new Set([
-    'SA', 'EG', 'AE', 'KW', 'QA', 'BH', 'OM', 'JO', 'PS', 'LB', 'SY', 'IQ',
-    'YE', 'MA', 'DZ', 'TN', 'LY', 'SD', 'MR', 'SO', 'DJ', 'KM', 'TR', 'ID',
-    'MY', 'BN', 'PK', 'BD', 'AF', 'UZ', 'KZ', 'AZ'
-  ]);
-
   const TRAVEL_ADHKAR = [
-    {
-      title: 'دعاء الركوب والسفر',
-      text: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، ﴿ سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ ﴾. اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَٰذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَٰذَا وَاطْوِ عَنَّا بُعْدَهُ.'
-    },
-    {
-      title: 'دعاء دخول القرية أو المدينة',
-      text: 'اللَّهُمَّ رَبَّ السَّمَاوَاتِ السَّبْعِ وَمَا أَظْلَلْنَ، وَرَبَّ الْأَرَضِينَ السَّبْعِ وَمَا أَقْلَلْنَ، وَرَبَّ الشَّيَاطِينِ وَمَا أَضْلَلْنَ، وَرَبَّ الرِّيَاحِ وَمَا ذَرَيْنَ، أَسْأَلُكَ خَيْرَ هَٰذِهِ الْقَرْيَةِ وَخَيْرَ أَهْلِهَا، وَأَعُوذُ بِكَ مِنْ شَرِّهَا وَشَرِّ أَهْلِهَا وَشَرِّ مَا فِيهَا.'
-    },
-    {
-      title: 'دعاء الرجوع من السفر',
-      text: 'آيِبُونَ تَائِبُونَ عَابِدُونَ لِرَبِّنَا حَامِدُونَ.'
-    }
+    { cat: 'أذكار قبل السفر', text: 'أَسْتَوْدِعُ اللَّهَ دِينَكَ وَأَمَانَتَكَ وَخَوَاتِيمَ عَمَلِكَ (يُقال للمسافر)، وأَسْتَوْدِعُكُمُ اللَّهَ الَّذِي لَا تَضِيعُ وَدَائِعُهُ.', count: 1 },
+    { cat: 'دعاء الركوب', text: 'بِسْمِ اللَّهِ، الْحَمْدُ لِلَّهِ، ﴿ سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ ۝ وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ ﴾.', count: 1 },
+    { cat: 'دعاء السفر', text: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ وَالْخَلِيفَةُ فِي الْأَهْلِ.', count: 1 },
+    { cat: 'دعاء دخول المدينة', text: 'اللَّهُمَّ رَبَّ السَّمَوَاتِ السَّبْعِ وَمَا أَظْلَلْنَ، وَرَبَّ الْأَرَضِينَ السَّبْعِ وَمَا أَقْلَلْنَ، أَسْأَلُكَ خَيْرَ هَذِهِ الْقَرْيَةِ وَخَيْرَ أَهْلِهَا، وَأَعُوذُ بِكَ مِنْ شَرِّهَا وَشَرِّ أَهْلِهَا.', count: 1 },
+    { cat: 'أذكار الرجوع', text: 'آيِبُونَ تَائِبُونَ عَابِدُونَ لِرَبِّنَا حَامِدُونَ.', count: 3 }
   ];
 
   function toast(msg) {
@@ -43,326 +48,618 @@
     }
   }
 
+  function calcQibla(lat, lon) {
+    const kaabaLat = (21.4225 * Math.PI) / 180;
+    const kaabaLon = (39.8262 * Math.PI) / 180;
+    const uLat = (lat * Math.PI) / 180;
+    const dLon = kaabaLon - (lon * Math.PI) / 180;
+    const y = Math.sin(dLon);
+    const x = Math.cos(uLat) * Math.tan(kaabaLat) - Math.sin(uLat) * Math.cos(dLon);
+    let deg = (Math.atan2(y, x) * 180) / Math.PI;
+    return Math.round((deg + 360) % 360);
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
   container.innerHTML = `
-    <div class="traveler-header">
+    <div class="traveler-hero">
       <div>
-        <h2>✈️ قسم المسافر</h2>
-        <p>مواقيت الصلاة في الطائرة، حاسبة «تلحق الصلاة؟»، المساجد والمطاعم الحلال، وأذكار السفر</p>
+        <span class="traveler-hero-kicker">🌍 عالمي • يعمل في كل دول العالم</span>
+        <h2>✈️ رفيقك في السفر — أينما كنت، عبادتك معك</h2>
+        <p>مساعد سفر إسلامي ذكي: مواقيت الصلاة، الطائرة، القصر والجمع، المساجد، الحلال، القبلة، الحقيبة، وسجل رحلاتك.</p>
       </div>
-      <button type="button" class="back-home-btn" id="travelerBackHomeBtn">🏠 العودة للرئيسية</button>
+      <div class="traveler-hero-actions">
+        <button type="button" id="travelModeToggleBtn" class="travel-mode-btn ${state.travelMode ? 'active' : ''}">
+          ${state.travelMode ? '✈️ وضع السفر: مفعّل ✓' : '✈️ تفعيل وضع السفر'}
+        </button>
+        <button type="button" class="back-home-btn" id="travelerBackHomeBtn">🏠 الرئيسية</button>
+      </div>
     </div>
 
-    <div class="traveler-grid">
-      <!-- 1. مواقيت الصلاة في الطائرة -->
-      <section class="traveler-card" aria-label="مواقيت الصلاة في الطائرة">
-        <h3>🛫 مواقيت الصلاة في الطائرة</h3>
-        <p class="traveler-card-sub">أدخل رقم رحلتك أو مسار الإقلاع والوصول لحساب أوقات الصلاة أثناء التحليق.</p>
-
-        <input type="text" id="flightNumberInput" class="prayer-input" placeholder="رقم الرحلة (اختياري، مثال: SV115 أو MS985)" />
-        <div class="flight-form-grid">
-          <div class="field-group">
-            <label for="depAirportSelect">مطار الإقلاع:</label>
-            <select id="depAirportSelect" class="prayer-select"></select>
-          </div>
-          <div class="field-group">
-            <label for="arrAirportSelect">مطار الوصول:</label>
-            <select id="arrAirportSelect" class="prayer-select"></select>
-          </div>
-          <div class="field-group">
-            <label for="depTimeInput">وقت الإقلاع:</label>
-            <input type="time" id="depTimeInput" class="prayer-input" value="14:00" />
-          </div>
-          <div class="field-group">
-            <label for="flightHoursInput">مدة الرحلة (ساعات):</label>
-            <input type="number" id="flightHoursInput" class="prayer-input" min="1" max="20" step="0.5" value="5" />
-          </div>
-        </div>
-
-        <button type="button" id="calcFlightPrayersBtn" class="prayer-btn prayer-btn-accent">✈️ احسب صلوات الرحلة</button>
-        <div id="flightPrayersResults" class="flight-results-list"></div>
-      </section>
-
-      <!-- 2. حاسبة تلحق الصلاة؟ -->
-      <section class="traveler-card" aria-label="تلحق الصلاة؟">
-        <h3>⏱️ حاسبة «تلحق الصلاة؟»</h3>
-        <p class="traveler-card-sub">نحدد أقرب مسجد لموقعك ونحسب وقت المشي مقارنةً بالوقت المتبقي على الإقامة.</p>
-
-        <button type="button" id="checkCatchPrayerBtn" class="prayer-btn prayer-btn-accent">📍 افحص موقعي الآن</button>
-        <div id="catchPrayerResult" class="catch-result-box" hidden></div>
-      </section>
-
-      <!-- 3. أقرب المساجد والمطاعم الحلال -->
-      <section class="traveler-card" aria-label="المساجد والمطاعم الحلال">
-        <h3>🕌 المساجد والمطاعم الحلال</h3>
-        <p id="halalCountryNote" class="traveler-card-sub">
-          تظهر المطاعم الحلال تلقائياً عند سفرك لدولة غير إسلامية، وتُخفى في الدول الإسلامية لعدم الحاجة.
-        </p>
-
-        <div class="adhan-actions">
-          <button type="button" id="findNearbyPlacesBtn" class="prayer-btn prayer-btn-accent">📍 استكشف حولي</button>
-        </div>
-        <div id="nearbyPlacesList" class="places-list"></div>
-      </section>
+    <!-- تحديد الموقع (تلقائي أو بحث يدوي عن أي مدينة في العالم) -->
+    <div class="traveler-loc-bar">
+      <div class="traveler-loc-search">
+        <input id="trvCityInput" type="text" class="trv-input" placeholder="ابحث عن أي مدينة في العالم (مثال: London, Tokyo, Istanbul, Cairo)..." />
+        <button type="button" id="trvCitySearchBtn" class="trv-btn trv-btn-primary">🔍 بحث</button>
+      </div>
+      <button type="button" id="trvGpsBtn" class="trv-btn">📍 تحديد موقعي تلقائياً</button>
+      <span id="trvCurrentLocBadge" style="font-size:0.84rem; color:var(--accent); font-weight:700;">📍 ${state.city}</span>
     </div>
 
-    <!-- 4. أذكار السفر -->
-    <section class="travel-adhkar-card" aria-label="أذكار السفر">
-      <h3>🤲 أذكار السفر والطريق</h3>
-      <div id="travelAdhkarGrid" class="travel-dhikr-grid"></div>
+    <!-- لوحة المسافر الذكية -->
+    <div class="traveler-smart-board">
+      <div class="trv-dash-tile">
+        <span class="trv-dash-lbl">🕌 الصلاة القادمة</span>
+        <span class="trv-dash-val" id="dashNextPrayer">--</span>
+        <span class="trv-dash-sub" id="dashCountdown">00:00:00</span>
+      </div>
+      <div class="trv-dash-tile">
+        <span class="trv-dash-lbl">🧭 اتجاه القبلة</span>
+        <span class="trv-dash-val" id="dashQiblaDeg">--°</span>
+        <span class="trv-dash-sub" id="dashKaabaDist">-- كم عن مكة</span>
+      </div>
+      <div class="trv-dash-tile">
+        <span class="trv-dash-lbl">⚖️ حالة الصلاة</span>
+        <span class="trv-dash-val" id="dashTravelStatus">${state.travelMode ? 'مسافر (قصر وجمع)' : 'مقيم'}</span>
+        <span class="trv-dash-sub">حسب وضع السفر</span>
+      </div>
+      <div class="trv-dash-tile">
+        <span class="trv-dash-lbl">📍 أقرب مسجد</span>
+        <span class="trv-dash-val" id="dashNearestMosque" style="font-size:0.9rem;">اضغط «المساجد»</span>
+        <span class="trv-dash-sub" id="dashTripStatus">رحلتك جاهزة</span>
+      </div>
+    </div>
+
+    <!-- تبويبات خدمات السفر -->
+    <div class="traveler-tabs" role="tablist">
+      <button type="button" class="traveler-tab-btn active" data-tpanel="flight">🛫 صلاة الطائرة</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="fiqh">⚖️ قصر وجمع الصلاة</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="mosques">🕌 المساجد والمصليات</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="halal">🍽️ المطاعم الحلال</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="qibla">🧭 بوصلة القبلة</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="bag">🎒 حقيبة المسافر</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="adhkar">🤲 أذكار السفر</button>
+      <button type="button" class="traveler-tab-btn" data-tpanel="trips">🗺️ سجل رحلاتي</button>
+    </div>
+
+    <!-- 1. صلاة الطائرة -->
+    <section class="traveler-panel" id="tpanel-flight">
+      <h3 style="margin-top:0;">🛫 مواقيت الصلاة في الطائرة (تقديرية حسب المسار)</h3>
+      <div class="trv-grid">
+        <div class="trv-field">
+          <label for="fltDepInput">مدينة/مطار الإقلاع</label>
+          <input id="fltDepInput" type="text" class="trv-input" value="Jeddah" />
+        </div>
+        <div class="trv-field">
+          <label for="fltArrInput">مدينة/مطار الوصول</label>
+          <input id="fltArrInput" type="text" class="trv-input" value="London" />
+        </div>
+        <div class="trv-field">
+          <label for="fltDurInput">مدة الرحلة (بالساعات)</label>
+          <input id="fltDurInput" type="number" min="1" max="20" value="6" class="trv-input" />
+        </div>
+        <div class="trv-field">
+          <label>الحساب التقديري</label>
+          <button type="button" id="calcFlightBtn" class="trv-btn trv-btn-primary">🧮 احسب مواقيت الرحلة</button>
+        </div>
+      </div>
+      <div id="flightResultBox" class="trv-result-box" hidden></div>
+    </section>
+
+    <!-- 2. حاسبة قصر وجمع الصلاة -->
+    <section class="traveler-panel" id="tpanel-fiqh" hidden>
+      <h3 style="margin-top:0;">⚖️ حاسبة قصر وجمع الصلاة</h3>
+      <div class="trv-grid">
+        <div class="trv-field">
+          <label for="fiqhDistInput">مسافة السفر (كم)</label>
+          <input id="fiqhDistInput" type="number" min="0" value="120" class="trv-input" />
+        </div>
+        <div class="trv-field">
+          <label for="fiqhDaysInput">مدة الإقامة في الوجهة (أيام)</label>
+          <input id="fiqhDaysInput" type="number" min="0" value="3" class="trv-input" />
+        </div>
+        <div class="trv-field">
+          <label for="fiqhMadhhabSelect">المرجعية الفقهية</label>
+          <select id="fiqhMadhhabSelect" class="trv-select">
+            <option value="jumhur">الجمهور (الشافعية/الحنابلة/المالكية: ~80 كم وأقل من 4 أيام)</option>
+            <option value="hanafi">الحنفية (~77 كم وأقل من 15 يوماً)</option>
+          </select>
+        </div>
+        <div class="trv-field">
+          <label>عرض الحكم</label>
+          <button type="button" id="calcFiqhBtn" class="trv-btn trv-btn-primary">📖 اعرض الأحكام</button>
+        </div>
+      </div>
+      <div id="fiqhResultBox" class="trv-result-box"></div>
+    </section>
+
+    <!-- 3. دليل المساجد والمصليات -->
+    <section class="traveler-panel" id="tpanel-mosques" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
+        <h3 style="margin:0;">🕌 أقرب المساجد ومصليات المطارات</h3>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" id="findMosquesBtn" class="trv-btn trv-btn-primary">🔍 ابحث عن المساجد القريبة</button>
+          <button type="button" id="catchPrayerBtn" class="trv-btn">⏱️ هل تلحق الصلاة؟</button>
+        </div>
+      </div>
+      <div id="catchPrayerResult" class="trv-result-box" hidden></div>
+      <div id="mosquesList" class="trv-places-list"></div>
+    </section>
+
+    <!-- 4. دليل المطاعم الحلال -->
+    <section class="traveler-panel" id="tpanel-halal" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
+        <div>
+          <h3 style="margin:0;">🍽️ دليل المطاعم الحلال القريبة</h3>
+          <p style="margin:0.2rem 0 0; font-size:0.82rem; color:var(--text-muted);">نوضح مصدر التأكيد لكل مطعم، ولا يُعد غياب المعلومة دليلاً على أن الطعام حلال.</p>
+        </div>
+        <button type="button" id="findHalalBtn" class="trv-btn trv-btn-primary">🔍 بحث عن مطاعم حلال</button>
+      </div>
+      <div id="halalList" class="trv-places-list"></div>
+    </section>
+
+    <!-- 5. بوصلة القبلة الذكية -->
+    <section class="traveler-panel" id="tpanel-qibla" hidden>
+      <h3 style="margin-top:0;">🧭 بوصلة القبلة الذكية</h3>
+      <div class="trv-compass-wrap">
+        <svg class="trv-compass-svg" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="var(--border)" stroke-width="4" />
+          <text x="100" y="25" text-anchor="middle" fill="var(--text-muted)" font-size="14" font-weight="700">ش N</text>
+          <g id="trvCompassNeedle" transform="rotate(0 100 100)">
+            <polygon points="100,26 110,100 90,100" fill="var(--accent)" />
+            <polygon points="100,174 108,100 92,100" fill="rgba(148,163,184,0.45)" />
+          </g>
+          <circle cx="100" cy="100" r="8" fill="var(--accent)" />
+        </svg>
+        <div id="trvQiblaDetails" style="font-weight:700;">زاوية القبلة: --°</div>
+        <button type="button" id="enableLiveCompassBtn" class="trv-btn trv-btn-primary">📱 تفعيل البوصلة الحية (معايرة بحركة ∞)</button>
+      </div>
+    </section>
+
+    <!-- 6. حقيبة المسافر -->
+    <section class="traveler-panel" id="tpanel-bag" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h3 style="margin:0;">🎒 حقيبة المسافر</h3>
+        <span id="bagProgressBadge" style="color:var(--accent); font-weight:800;">0% جاهز</span>
+      </div>
+      <div id="trvBagList" class="trv-bag-list"></div>
+      <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+        <input id="newBagItemInput" type="text" class="trv-input" placeholder="أضف غرضاً جديداً..." style="max-width:250px;" />
+        <button type="button" id="addBagItemBtn" class="trv-btn trv-btn-primary">+ إضافة</button>
+      </div>
+    </section>
+
+    <!-- 7. أذكار السفر التفاعلية -->
+    <section class="traveler-panel" id="tpanel-adhkar" hidden>
+      <h3 style="margin-top:0;">🤲 أذكار السفر التفاعلية</h3>
+      <div id="trvAdhkarList"></div>
+    </section>
+
+    <!-- 8. سجل رحلاتي -->
+    <section class="traveler-panel" id="tpanel-trips" hidden>
+      <h3 style="margin-top:0;">🗺️ سجل رحلاتي (يعمل بدون إنترنت)</h3>
+      <div class="trv-grid" style="margin-bottom:0.8rem;">
+        <div class="trv-field">
+          <label for="tripDestInput">الوجهة</label>
+          <input id="tripDestInput" type="text" class="trv-input" placeholder="مثال: المدينة المنورة / إسطنبول" />
+        </div>
+        <div class="trv-field">
+          <label for="tripDateInput">تاريخ الرحلة</label>
+          <input id="tripDateInput" type="date" class="trv-input" />
+        </div>
+        <div class="trv-field">
+          <label for="tripNoteInput">ملاحظاتك</label>
+          <input id="tripNoteInput" type="text" class="trv-input" placeholder="اسم الفندق أو المسجد القريب..." />
+        </div>
+        <div class="trv-field">
+          <label>حفظ الرحلة</label>
+          <button type="button" id="saveTripBtn" class="trv-btn trv-btn-primary">💾 حفظ في سجلي</button>
+        </div>
+      </div>
+      <div id="tripsListContainer"></div>
     </section>
   `;
 
-  const backHomeBtn = document.getElementById('travelerBackHomeBtn');
-  const depAirportSelect = document.getElementById('depAirportSelect');
-  const arrAirportSelect = document.getElementById('arrAirportSelect');
-  const flightNumberInput = document.getElementById('flightNumberInput');
-  const depTimeInput = document.getElementById('depTimeInput');
-  const flightHoursInput = document.getElementById('flightHoursInput');
-  const calcFlightBtn = document.getElementById('calcFlightPrayersBtn');
-  const flightResultsEl = document.getElementById('flightPrayersResults');
-  const checkCatchBtn = document.getElementById('checkCatchPrayerBtn');
-  const catchResultEl = document.getElementById('catchPrayerResult');
-  const findNearbyBtn = document.getElementById('findNearbyPlacesBtn');
-  const halalCountryNote = document.getElementById('halalCountryNote');
-  const nearbyPlacesList = document.getElementById('nearbyPlacesList');
-  const travelAdhkarGrid = document.getElementById('travelAdhkarGrid');
-
-  backHomeBtn.addEventListener('click', () => {
-    if (window.KonApp && typeof window.KonApp.switchView === 'function') {
-      window.KonApp.switchView('home');
-    }
+  document.getElementById('travelerBackHomeBtn').addEventListener('click', () => {
+    if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('home');
   });
 
-  // تعبئة المطارات
-  AIRPORTS.forEach((a) => {
-    const opt1 = document.createElement('option');
-    opt1.value = a.code;
-    opt1.textContent = a.name;
-    depAirportSelect.appendChild(opt1);
-
-    const opt2 = document.createElement('option');
-    opt2.value = a.code;
-    opt2.textContent = a.name;
-    arrAirportSelect.appendChild(opt2);
+  // وضع السفر
+  document.getElementById('travelModeToggleBtn').addEventListener('click', (e) => {
+    state.travelMode = !state.travelMode;
+    localStorage.setItem(TRAVEL_MODE_KEY, state.travelMode ? '1' : '0');
+    e.currentTarget.classList.toggle('active', state.travelMode);
+    e.currentTarget.textContent = state.travelMode ? '✈️ وضع السفر: مفعّل ✓' : '✈️ تفعيل وضع السفر';
+    document.getElementById('dashTravelStatus').textContent = state.travelMode ? 'مسافر (قصر وجمع)' : 'مقيم';
+    toast(state.travelMode ? 'تم تفعيل وضع السفر ✈️' : 'تم إيقاف وضع السفر');
   });
-  depAirportSelect.value = 'JED';
-  arrAirportSelect.value = 'LHR';
 
-  // تعبئة أذكار السفر
-  TRAVEL_ADHKAR.forEach((d) => {
-    const box = document.createElement('div');
-    box.className = 'travel-dhikr-box';
-    box.innerHTML = `
-      <span class="travel-dhikr-title">${d.title}</span>
-      <p class="travel-dhikr-text">${d.text}</p>
-      <button type="button" class="small-btn">📋 نسخ الذكر</button>
-    `;
-    box.querySelector('button').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(`${d.title}:\n${d.text}\n— تطبيق كن مع اللَّه`);
-        toast('تم نسخ الذكر 📋');
-      } catch {
-        toast('تعذّر النسخ');
-      }
+  // التبويبات
+  container.querySelectorAll('.traveler-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.traveler-tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.tpanel;
+      container.querySelectorAll('.traveler-panel').forEach((p) => {
+        p.hidden = p.id !== `tpanel-${target}`;
+      });
     });
-    travelAdhkarGrid.appendChild(box);
   });
 
-  // حساب مواقيت الصلاة في الطائرة بناءً على نقطة المنتصف ومسار الرحلة
-  calcFlightBtn.addEventListener('click', async () => {
-    const dep = AIRPORTS.find((a) => a.code === depAirportSelect.value);
-    const arr = AIRPORTS.find((a) => a.code === arrAirportSelect.value);
-    if (!dep || !arr) return;
-
-    const flightCode = flightNumberInput.value.trim().toUpperCase();
-    const midLat = (dep.lat + arr.lat) / 2;
-    const midLng = (dep.lng + arr.lng) / 2;
-    const hours = Number(flightHoursInput.value) || 4;
-
-    flightResultsEl.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted)">جارٍ حساب مواقيت مسار الرحلة...</p>';
+  // تحديث المواقيت والقبلة
+  async function refreshPrayerAndQibla() {
+    state.qiblaDeg = calcQibla(state.lat, state.lon);
+    const dist = Math.round(haversineKm(state.lat, state.lon, 21.4225, 39.8262));
+    document.getElementById('dashQiblaDeg').textContent = `${state.qiblaDeg}°`;
+    document.getElementById('dashKaabaDist').textContent = `${dist.toLocaleString('ar-EG')} كم عن مكة`;
+    document.getElementById('trvQiblaDetails').textContent = `اتجاه القبلة: ${state.qiblaDeg}° من الشمال • المسافة: ${dist} كم`;
+    document.getElementById('trvCompassNeedle').setAttribute('transform', `rotate(${state.qiblaDeg} 100 100)`);
+    document.getElementById('trvCurrentLocBadge').textContent = `📍 ${state.city}`;
+    localStorage.setItem(LOC_CACHE_KEY, JSON.stringify({ lat: state.lat, lon: state.lon, city: state.city, countryCode: state.countryCode, timings: state.timings }));
 
     try {
-      const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${midLat}&longitude=${midLng}&method=3`);
+      const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${state.lat}&longitude=${state.lon}&method=3`);
       const json = await res.json();
-      const t = json.data.timings;
-      const names = [
-        { k: 'Fajr', n: 'الفجر' },
-        { k: 'Dhuhr', n: 'الظهر' },
-        { k: 'Asr', n: 'العصر' },
-        { k: 'Maghrib', n: 'المغرب' },
-        { k: 'Isha', n: 'العشاء' }
-      ];
-
-      flightResultsEl.innerHTML = `
-        <div class="flight-prayer-item" style="border-color:var(--accent)">
-          <span>${flightCode ? `رحلة ${flightCode}` : `${dep.code} ➔ ${arr.code}`} (${hours} ساعات)</span>
-          <span style="font-size:0.78rem;color:var(--text-muted)">توقيت منتصف المسار</span>
-        </div>
-      `;
-
-      names.forEach((p) => {
-        const row = document.createElement('div');
-        row.className = 'flight-prayer-item';
-        row.innerHTML = `<span>${p.n}</span><span class="flight-prayer-time">${t[p.k]}</span>`;
-        flightResultsEl.appendChild(row);
-      });
+      if (json.code === 200 && json.data) {
+        state.timings = json.data.timings;
+        localStorage.setItem(LOC_CACHE_KEY, JSON.stringify({ lat: state.lat, lon: state.lon, city: state.city, countryCode: state.countryCode, timings: state.timings }));
+        updateNextPrayerUI();
+      }
     } catch {
-      toast('تعذّر حساب مواقيت الرحلة — تأكد من الإنترنت');
+      updateNextPrayerUI();
     }
-  });
-
-  // حساب المسافة بالمتر
-  function haversineMeters(lat1, lng1, lat2, lng2) {
-    const R = 6371000;
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLng = ((lng2 - lng1) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-  // حاسبة تلحق الصلاة؟
-  checkCatchBtn.addEventListener('click', () => {
-    if (!navigator.geolocation) {
-      toast('المتصفح لا يدعم تحديد الموقع');
-      return;
-    }
-    catchResultEl.hidden = false;
-    catchResultEl.className = 'catch-result-box';
-    catchResultEl.textContent = 'جارٍ فحص موقعك والبحث عن أقرب مسجد...';
-
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      const { latitude: lat, longitude: lng } = pos.coords;
-      try {
-        const [prayerRes, osmRes] = await Promise.all([
-          fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=4`),
-          fetch('https://overpass-api.de/api/interpreter', {
-            method: 'POST',
-            body: `[out:json];node["amenity"="place_of_worship"]["religion"="muslim"](around:4000,${lat},${lng});out 5;`
-          })
-        ]);
-
-        const prayerJson = await prayerRes.json();
-        const osmJson = await osmRes.json();
-        const timings = prayerJson.data.timings;
-        const mosques = (osmJson.elements || []).map((el) => ({
-          name: (el.tags && (el.tags['name:ar'] || el.tags.name)) || 'مسجد قريب',
-          dist: haversineMeters(lat, lng, el.lat, el.lon),
-          lat: el.lat,
-          lng: el.lon
-        })).sort((a, b) => a.dist - b.dist);
-
-        // حساب أقرب صلاة قادمة + 15 دقيقة إقامة
-        const now = new Date();
-        const nowMin = now.getHours() * 60 + now.getMinutes();
-        const order = [
-          { k: 'Fajr', n: 'الفجر' },
-          { k: 'Dhuhr', n: 'الظهر' },
-          { k: 'Asr', n: 'العصر' },
-          { k: 'Maghrib', n: 'المغرب' },
-          { k: 'Isha', n: 'العشاء' }
-        ];
-
-        let target = null;
-        for (const item of order) {
-          const [h, m] = timings[item.k].split(':').map(Number);
-          const adhanMin = h * 60 + m;
-          const iqamahMin = adhanMin + 15;
-          if (iqamahMin > nowMin) {
-            target = { name: item.n, minsLeft: iqamahMin - nowMin };
-            break;
-          }
-        }
-        if (!target) target = { name: 'الفجر', minsLeft: 120 };
-
-        if (mosques.length === 0) {
-          catchResultEl.className = 'catch-result-box catch-warn';
-          catchResultEl.innerHTML = `لم نجد مسجداً مسجلاً في محيط 4 كم. أقرب صلاة قادمة: <strong>${target.name}</strong> (متبقي للإقامة ~${target.minsLeft} دقيقة).`;
-          return;
-        }
-
-        const nearest = mosques[0];
-        const walkMins = Math.max(1, Math.round(nearest.dist / 75));
-        const canCatch = walkMins <= target.minsLeft;
-
-        catchResultEl.className = `catch-result-box ${canCatch ? 'catch-yes' : 'catch-warn'}`;
-        catchResultEl.innerHTML = `
-          <p><strong>${canCatch ? '✅ نعم، تلحق الصلاة بإذن اللَّه!' : '⚡ وقت المشي أطول من المتبقي للإقامة'}</strong></p>
-          <p>أقرب مسجد: <strong>${nearest.name}</strong> (${nearest.dist} م — مشي ~${walkMins} دقيقة)</p>
-          <p>الصلاة القادمة: <strong>${target.name}</strong> (متبقي على الإقامة ~${target.minsLeft} دقيقة)</p>
-          <p style="margin-top:0.5rem"><a class="place-map-link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${nearest.lat},${nearest.lng}">🗺️ اتجاهات المسجد</a></p>
-        `;
-      } catch {
-        catchResultEl.textContent = 'تعذّر الفحص الآن — تأكد من الاتصال بالإنترنت.';
+  function updateNextPrayerUI() {
+    if (!state.timings) return;
+    const names = [
+      ['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']
+    ];
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    let next = null;
+    for (const [k, ar] of names) {
+      const [hh, mm] = (state.timings[k] || '00:00').split(':').map(Number);
+      const m = hh * 60 + mm;
+      if (m > nowMins) {
+        next = { name: ar, diffMins: m - nowMins, time: state.timings[k] };
+        break;
       }
-    }, () => {
-      catchResultEl.textContent = 'يرجى السماح بالوصول للموقع لحساب أقرب مسجد.';
-    });
+    }
+    if (!next) {
+      const [hh, mm] = (state.timings.Fajr || '05:00').split(':').map(Number);
+      next = { name: 'الفجر', diffMins: (24 * 60 - nowMins) + (hh * 60 + mm), time: state.timings.Fajr };
+    }
+    const h = Math.floor(next.diffMins / 60);
+    const m = next.diffMins % 60;
+    document.getElementById('dashNextPrayer').textContent = `${next.name} (${next.time})`;
+    document.getElementById('dashCountdown').textContent = `متبقي ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
+  }
+
+  // البحث اليدوي عن أي مدينة في العالم
+  document.getElementById('trvCitySearchBtn').addEventListener('click', async () => {
+    const q = document.getElementById('trvCityInput').value.trim();
+    if (!q) return;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const arr = await res.json();
+      if (arr && arr[0]) {
+        state.lat = parseFloat(arr[0].lat);
+        state.lon = parseFloat(arr[0].lon);
+        state.city = arr[0].display_name.split(',')[0];
+        toast(`تم تحديد الموقع: ${state.city} 🌍`);
+        refreshPrayerAndQibla();
+      } else {
+        toast('لم يتم العثور على المدينة، جرّب كتابة الاسم بالإنجليزية');
+      }
+    } catch {
+      toast('تعذر البحث عن المدينة حالياً');
+    }
   });
 
-  // أقرب المساجد والمطاعم الحلال (تُخفى المطاعم تلقائياً في الدول الإسلامية)
-  findNearbyBtn.addEventListener('click', () => {
-    if (!navigator.geolocation) {
-      toast('المتصفح لا يدعم تحديد الموقع');
+  document.getElementById('trvGpsBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع');
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      state.lat = pos.coords.latitude;
+      state.lon = pos.coords.longitude;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${state.lat}&lon=${state.lon}`);
+        const json = await res.json();
+        state.city = (json.address && (json.address.city || json.address.town || json.address.country)) || 'موقعي الحالي';
+      } catch {
+        state.city = 'موقعي الحالي';
+      }
+      refreshPrayerAndQibla();
+      toast('تم تحديث موقعك بنجاح 📍');
+    }, () => toast('تعذر الوصول للموقع، يمكنك البحث باسم المدينة يدوياً'));
+  });
+
+  // 1. صلاة الطائرة
+  document.getElementById('calcFlightBtn').addEventListener('click', async () => {
+    const dep = document.getElementById('fltDepInput').value.trim() || 'Jeddah';
+    const arr = document.getElementById('fltArrInput').value.trim() || 'London';
+    const dur = Number(document.getElementById('fltDurInput').value) || 6;
+    const box = document.getElementById('flightResultBox');
+    box.hidden = false;
+    box.textContent = 'جاري حساب مواقيت المسار التقديرية...';
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(dep)}`).then((r) => r.json()),
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(arr)}`).then((r) => r.json())
+      ]);
+      const lat1 = r1[0] ? parseFloat(r1[0].lat) : state.lat;
+      const lon1 = r1[0] ? parseFloat(r1[0].lon) : state.lon;
+      const lat2 = r2[0] ? parseFloat(r2[0].lat) : state.lat;
+      const lon2 = r2[0] ? parseFloat(r2[0].lon) : state.lon;
+      const midLat = (lat1 + lat2) / 2;
+      const midLon = (lon1 + lon2) / 2;
+      const tRes = await fetch(`https://api.aladhan.com/v1/timings?latitude=${midLat}&longitude=${midLon}&method=3`).then((r) => r.json());
+      const t = tRes.data.timings;
+      box.innerHTML = `
+        <strong>✈️ مسار الرحلة: ${dep} ➔ ${arr} (${dur} ساعات)</strong><br>
+        مواقيت منتصف المسار التقديرية: الفجر <b>${t.Fajr}</b> • الظهر <b>${t.Dhuhr}</b> • العصر <b>${t.Asr}</b> • المغرب <b>${t.Maghrib}</b> • العشاء <b>${t.Isha}</b>.<br>
+        <small style="color:var(--text-muted);">⚠️ تنبيه: الحساب تقديري لاختلاف المناطق الزمنية وسرعة الطائرة؛ صلِّ عند دخول الوقت حسب رؤية الأفق أو شاشة الطائرة.</small>
+      `;
+    } catch {
+      box.textContent = 'تعذر الحساب، يرجى التحقق من أسماء المدن أو الاتصال.';
+    }
+  });
+
+  // 2. حاسبة قصر وجمع الصلاة
+  function calcFiqh() {
+    const dist = Number(document.getElementById('fiqhDistInput').value) || 0;
+    const days = Number(document.getElementById('fiqhDaysInput').value) || 0;
+    const madhhab = document.getElementById('fiqhMadhhabSelect').value;
+    const minDist = madhhab === 'hanafi' ? 77 : 80;
+    const maxDays = madhhab === 'hanafi' ? 14 : 4;
+
+    const box = document.getElementById('fiqhResultBox');
+    if (dist < minDist) {
+      box.innerHTML = `❌ <strong>لا يشرع القصر والجمع</strong> لأن المسافة (${dist} كم) أقل من مسافة القصر المعتمدة (~${minDist} كم). تصلى الصلوات تامة.`;
+    } else if (days > maxDays) {
+      box.innerHTML = `⚠️ <strong>حكم المقيم</strong>: إذا نويت الإقامة أكثر من ${maxDays} أيام في وجهتك فعند ${madhhab === 'hanafi' ? 'الحنفية' : 'الجمهور'} تتم الصلاة ولا تقصر بعد الوصول، أما في الطريق فتقصر وتجمع.`;
+    } else {
+      box.innerHTML = `
+        ✅ <strong>يرخص لك القصر والجمع</strong> (المسافة ${dist} كم والإقامة ${days} أيام):<br>
+        • <b>القصر</b>: الظهر ركعتان، العصر ركعتان، العشاء ركعتان. (الفجر ركعتان والمغرب 3 ركعات لا يُقصران).<br>
+        • <b>الجمع</b>: يجوز جمع الظهر مع العصر (تقديماً أو تأخيراً)، والمغرب مع العشاء.<br>
+        <small style="color:var(--text-muted);">ملاحظة: في المسائل الخاصة يُنصح بسؤال أهل العلم.</small>
+      `;
+    }
+  }
+  document.getElementById('calcFiqhBtn').addEventListener('click', calcFiqh);
+  calcFiqh();
+
+  // 3. المساجد القريبة + تلحق الصلاة
+  document.getElementById('findMosquesBtn').addEventListener('click', async () => {
+    const listEl = document.getElementById('mosquesList');
+    listEl.innerHTML = 'جاري البحث عن أقرب المساجد ومصليات المطار...';
+    const q = `[out:json][timeout:12];(node["amenity"="place_of_worship"]["religion"="muslim"](around:6000,${state.lat},${state.lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:6000,${state.lat},${state.lon}););out center 12;`;
+    try {
+      const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q));
+      const json = await res.json();
+      const elems = (json.elements || []).map((e) => {
+        const lat = e.lat || (e.center && e.center.lat);
+        const lon = e.lon || (e.center && e.center.lon);
+        const km = lat ? haversineKm(state.lat, state.lon, lat, lon) : 99;
+        return { name: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد / مصلى', lat, lon, km };
+      }).sort((a, b) => a.km - b.km);
+
+      if (!elems.length) {
+        listEl.innerHTML = '<p style="color:var(--text-muted);">لم يتم العثور على مساجد مسجلة في هذا النطاق (6 كم).</p>';
+        return;
+      }
+      document.getElementById('dashNearestMosque').textContent = `${elems[0].name} (${elems[0].km.toFixed(1)} كم)`;
+      listEl.innerHTML = elems.slice(0, 8).map((m) => `
+        <div class="trv-place-card">
+          <strong>🕌 ${m.name}</strong>
+          <span style="font-size:0.82rem; color:var(--text-muted);">المسافة: ${m.km.toFixed(2)} كم (~${Math.max(1, Math.round(m.km * 12))} دقيقة مشياً)</span>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}" target="_blank" rel="noopener" class="trv-btn" style="text-align:center; text-decoration:none;">🗺️ فتح الاتجاهات</a>
+        </div>
+      `).join('');
+    } catch {
+      listEl.innerHTML = '<p style="color:var(--text-muted);">تعذر الاتصال بخدمة الخرائط حالياً.</p>';
+    }
+  });
+
+  document.getElementById('catchPrayerBtn').addEventListener('click', () => {
+    const box = document.getElementById('catchPrayerResult');
+    box.hidden = false;
+    const nxt = document.getElementById('dashNextPrayer').textContent;
+    const cnt = document.getElementById('dashCountdown').textContent;
+    box.innerHTML = `🕌 <strong>الصلاة القادمة: ${nxt}</strong> (${cnt}).<br>إذا كان المسجد يبعد أقل من 1 كم (حوالي 10–12 دقيقة مشياً) فتدرك الجماعة بإذن الله!`;
+  });
+
+  // 4. المطاعم الحلال العالمية
+  document.getElementById('findHalalBtn').addEventListener('click', async () => {
+    const listEl = document.getElementById('halalList');
+    listEl.innerHTML = 'جاري البحث عن المطاعم الحلال القريبة...';
+    const q = `[out:json][timeout:12];(node["amenity"="restaurant"]["diet:halal"="yes"](around:7000,${state.lat},${state.lon});node["amenity"="restaurant"]["cuisine"~"halal|middle_eastern|arabic|turkish|pakistani",i](around:7000,${state.lat},${state.lon}););out 12;`;
+    try {
+      const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q));
+      const json = await res.json();
+      const elems = (json.elements || []).map((e) => {
+        const isConfirmed = e.tags && e.tags['diet:halal'] === 'yes';
+        const km = haversineKm(state.lat, state.lon, e.lat, e.lon);
+        return {
+          name: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مطعم',
+          isConfirmed,
+          cuisine: (e.tags && e.tags.cuisine) || 'متنوع',
+          lat: e.lat,
+          lon: e.lon,
+          km
+        };
+      }).sort((a, b) => a.km - b.km);
+
+      if (!elems.length) {
+        listEl.innerHTML = '<p style="color:var(--text-muted);">لم يتم العثور على مطاعم موسومة كحلال في نطاق 7 كم.</p>';
+        return;
+      }
+      listEl.innerHTML = elems.slice(0, 8).map((r) => `
+        <div class="trv-place-card">
+          <strong>🍽️ ${r.name}</strong>
+          <span class="${r.isConfirmed ? 'trv-badge-verified' : 'trv-badge-warn'}">
+            ${r.isConfirmed ? '✓ موثق كحلال في OpenStreetMap' : '⚠️ مطبخ شرقي/حلال محتمل — تأكد من الشهادة'}
+          </span>
+          <span style="font-size:0.82rem; color:var(--text-muted);">المسافة: ${r.km.toFixed(2)} كم • التصنيف: ${r.cuisine}</span>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener" class="trv-btn" style="text-align:center; text-decoration:none;">🗺️ الاتجاهات</a>
+        </div>
+      `).join('');
+    } catch {
+      listEl.innerHTML = '<p style="color:var(--text-muted);">تعذر جلب المطاعم حالياً.</p>';
+    }
+  });
+
+  // 5. البوصلة الحية
+  document.getElementById('enableLiveCompassBtn').addEventListener('click', () => {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then((res) => {
+        if (res === 'granted') startCompassListener();
+      }).catch(() => {});
+    } else {
+      startCompassListener();
+    }
+    toast('حرّك الهاتف بشكل رقم 8 لمعايرة البوصلة بدقة 🧭');
+  });
+
+  function startCompassListener() {
+    window.addEventListener('deviceorientationabsolute', (e) => {
+      if (e.alpha == null) return;
+      const heading = 360 - e.alpha;
+      const rot = (state.qiblaDeg - heading + 360) % 360;
+      document.getElementById('trvCompassNeedle').setAttribute('transform', `rotate(${rot} 100 100)`);
+    }, true);
+  }
+
+  // 6. حقيبة المسافر
+  function loadBag() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BAG_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch {}
+    return DEFAULT_BAG;
+  }
+
+  function renderBag() {
+    const bag = loadBag();
+    const listEl = document.getElementById('trvBagList');
+    listEl.innerHTML = '';
+    bag.forEach((item, idx) => {
+      const row = document.createElement('label');
+      row.className = 'trv-bag-item' + (item.checked ? ' checked' : '');
+      row.innerHTML = `<input type="checkbox" ${item.checked ? 'checked' : ''} /> <span>${item.label}</span>`;
+      row.querySelector('input').addEventListener('change', (e) => {
+        bag[idx].checked = e.target.checked;
+        localStorage.setItem(BAG_KEY, JSON.stringify(bag));
+        renderBag();
+      });
+      listEl.appendChild(row);
+    });
+    const done = bag.filter((i) => i.checked).length;
+    const pct = bag.length ? Math.round((done / bag.length) * 100) : 0;
+    document.getElementById('bagProgressBadge').textContent = `${pct}% جاهز (${done}/${bag.length})`;
+  }
+
+  document.getElementById('addBagItemBtn').addEventListener('click', () => {
+    const input = document.getElementById('newBagItemInput');
+    const txt = input.value.trim();
+    if (!txt) return;
+    const bag = loadBag();
+    bag.push({ id: `c_${Date.now()}`, label: txt, checked: false });
+    localStorage.setItem(BAG_KEY, JSON.stringify(bag));
+    input.value = '';
+    renderBag();
+  });
+
+  // 7. أذكار السفر التفاعلية مع عداد وصوت
+  function renderTravelAdhkar() {
+    const box = document.getElementById('trvAdhkarList');
+    box.innerHTML = '';
+    TRAVEL_ADHKAR.forEach((d) => {
+      let rem = d.count;
+      const card = document.createElement('div');
+      card.className = 'trv-dhikr-card';
+      card.innerHTML = `
+        <strong style="color:var(--accent); font-size:0.86rem;">${d.cat}</strong>
+        <p class="trv-dhikr-text">${d.text}</p>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" class="trv-btn trv-btn-primary dhikr-cnt-btn">التكرار المتبقي: ${rem}</button>
+          <button type="button" class="trv-btn dhikr-speak-btn">🔊 استماع</button>
+          <button type="button" class="trv-btn dhikr-copy-btn">📋 نسخ</button>
+        </div>
+      `;
+      card.querySelector('.dhikr-cnt-btn').addEventListener('click', (e) => {
+        if (rem > 0) rem -= 1;
+        e.currentTarget.textContent = rem === 0 ? '✓ تم الذكر' : `التكرار المتبقي: ${rem}`;
+      });
+      card.querySelector('.dhikr-speak-btn').addEventListener('click', () => {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(d.text);
+          u.lang = 'ar-SA';
+          u.rate = 0.88;
+          window.speechSynthesis.speak(u);
+        }
+      });
+      card.querySelector('.dhikr-copy-btn').addEventListener('click', () => {
+        navigator.clipboard.writeText(d.text).then(() => toast('تم نسخ الذكر 📋')).catch(() => {});
+      });
+      box.appendChild(card);
+    });
+  }
+
+  // 8. سجل رحلاتي
+  function renderTrips() {
+    let trips = [];
+    try { trips = JSON.parse(localStorage.getItem(TRIPS_KEY) || '[]'); } catch {}
+    const box = document.getElementById('tripsListContainer');
+    if (!trips.length) {
+      box.innerHTML = '<p style="color:var(--text-muted); font-size:0.86rem;">لم تسجل أي رحلات بعد.</p>';
       return;
     }
-    nearbyPlacesList.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted)">جارٍ تحديد دولتك واستكشاف الأماكن القريبة...</p>';
-
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      const { latitude: lat, longitude: lng } = pos.coords;
-      try {
-        const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
-        const geoJson = await geoRes.json();
-        const cc = ((geoJson.address && geoJson.address.country_code) || '').toUpperCase();
-        const isMuslimCountry = MUSLIM_COUNTRY_CODES.has(cc);
-
-        if (isMuslimCountry) {
-          halalCountryNote.textContent = 'أنت في بلد إسلامي — تم إخفاء قائمة المطاعم الحلال تلقائياً، ونعرض لك أقرب المساجد حولك 🕌';
-        } else {
-          halalCountryNote.textContent = 'أنت خارج الدول الإسلامية — نعرض لك أقرب المساجد والمطاعم الحلال حولك 🌍';
-        }
-
-        const query = isMuslimCountry
-          ? `[out:json];node["amenity"="place_of_worship"]["religion"="muslim"](around:4000,${lat},${lng});out 8;`
-          : `[out:json];(node["amenity"="place_of_worship"]["religion"="muslim"](around:5000,${lat},${lng});node["diet:halal"="yes"](around:5000,${lat},${lng}););out 12;`;
-
-        const osmRes = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query });
-        const osmJson = await osmRes.json();
-        const items = (osmJson.elements || []).map((el) => {
-          const isMosque = el.tags && el.tags.amenity === 'place_of_worship';
-          return {
-            icon: isMosque ? '🕌' : '🍽️',
-            name: (el.tags && (el.tags['name:ar'] || el.tags.name)) || (isMosque ? 'مسجد' : 'مطعم حلال'),
-            dist: haversineMeters(lat, lng, el.lat, el.lon),
-            lat: el.lat,
-            lng: el.lon
-          };
-        }).sort((a, b) => a.dist - b.dist);
-
-        nearbyPlacesList.innerHTML = '';
-        if (items.length === 0) {
-          nearbyPlacesList.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted)">لم يتم العثور على نتائج مسجلة في هذا النطاق.</p>';
-          return;
-        }
-
-        items.forEach((p) => {
-          const row = document.createElement('div');
-          row.className = 'place-item';
-          row.innerHTML = `
-            <div class="place-item-info">
-              <span class="place-item-name">${p.icon} ${p.name}</span>
-              <span class="place-item-dist">يبعد ${p.dist} متر</span>
-            </div>
-            <a class="place-map-link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}">خريطة</a>
-          `;
-          nearbyPlacesList.appendChild(row);
-        });
-      } catch {
-        nearbyPlacesList.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted)">تعذّر جلب الأماكن القريبة الآن.</p>';
-      }
-    }, () => {
-      nearbyPlacesList.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted)">يرجى السماح بالوصول للموقع.</p>';
+    document.getElementById('dashTripStatus').textContent = `رحلة: ${trips[0].dest}`;
+    box.innerHTML = trips.map((t, idx) => `
+      <div class="trv-dhikr-card" style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+        <div>
+          <strong>✈️ ${t.dest}</strong> <small style="color:var(--accent);">(${t.date || 'بدون تاريخ'})</small>
+          <div style="font-size:0.84rem; color:var(--text-muted);">${t.note || ''}</div>
+        </div>
+        <button type="button" class="trv-btn" data-del-trip="${idx}">🗑️ حذف</button>
+      </div>
+    `).join('');
+    box.querySelectorAll('[data-del-trip]').forEach((b) => {
+      b.addEventListener('click', () => {
+        trips.splice(Number(b.dataset.delTrip), 1);
+        localStorage.setItem(TRIPS_KEY, JSON.stringify(trips));
+        renderTrips();
+      });
     });
+  }
+
+  document.getElementById('saveTripBtn').addEventListener('click', () => {
+    const dest = document.getElementById('tripDestInput').value.trim();
+    if (!dest) return toast('اكتب وجهة الرحلة أولاً');
+    const date = document.getElementById('tripDateInput').value;
+    const note = document.getElementById('tripNoteInput').value.trim();
+    let trips = [];
+    try { trips = JSON.parse(localStorage.getItem(TRIPS_KEY) || '[]'); } catch {}
+    trips.unshift({ dest, date, note });
+    localStorage.setItem(TRIPS_KEY, JSON.stringify(trips));
+    document.getElementById('tripDestInput').value = '';
+    document.getElementById('tripNoteInput').value = '';
+    renderTrips();
+    toast('تم حفظ الرحلة في سجلك 💾');
   });
+
+  // التهيئة الأولية
+  refreshPrayerAndQibla();
+  renderBag();
+  renderTravelAdhkar();
+  renderTrips();
 })();
