@@ -1,36 +1,49 @@
-/* قسم الاستماع للقرآن الكريم — ملف مستقل (listen.js) */
+/* قسم الاستماع للقرآن الكريم الاحترافي — ملف مستقل (listen.js) */
 (function () {
   const container = document.getElementById('view-listen');
   if (!container) return;
 
   const SURAHS_CACHE_KEY = 'kon_quran_surahs_v1';
   const MP3QURAN_CACHE_KEY = 'kon_mp3quran_reciters_v5';
+  const RESUME_KEY = 'kon_listen_resume_v1';
+  const FAV_KEY = 'kon_listen_favorites_v1';
+  const PLAYLISTS_KEY = 'kon_listen_playlists_v1';
+  const LISTEN_STATS_KEY = 'kon_listen_stats_v1';
+
   const SAUDI_KEYWORDS = [
     'السديس', 'الشريم', 'المعيقلي', 'الدوسري', 'القطامي', 'بليلة', 'الجليل', 'الجهني',
     'الغامدي', 'العجمي', 'الحذيفي', 'جابر', 'أيوب', 'المحيسني', 'اللحيدان', 'الكلباني',
     'البدير', 'القاسم', 'حنيف', 'المطرود', 'خياط', 'الأخضر', 'الأحمد', 'الزامل', 'ريان',
-    'المغامسي', 'الشهري', 'الزهراني', 'المالكي', 'القحطاني', 'الغزاوي', 'المزعل', 'الثبيتي',
-    'آل طالب', 'بعاج', 'السبيعي', 'الحارثي', 'السالم', 'العسيري', 'الدعيع', 'الحربي'
+    'المغامسي', 'الشهري', 'الزهراني', 'المالكي', 'القحطاني', 'الغزاوي', 'الثبيتي', 'الحربي'
+  ];
+
+  const FAMOUS_KEYWORDS = [
+    'العفاسي', 'الحصري', 'المنشاوي', 'عبد الباسط', 'السديس', 'المعيقلي', 'الشريم',
+    'الغامدي', 'الدوسري', 'القطامي', 'العجمي', 'الحذيفي', 'الشاطري', 'جبريل', 'أيوب'
   ];
 
   function isSaudiReciterName(name) {
     return SAUDI_KEYWORDS.some((kw) => (name || '').includes(kw));
   }
 
+  function isFamousReciterName(name) {
+    return FAMOUS_KEYWORDS.some((kw) => (name || '').includes(kw));
+  }
+
   const FALLBACK_RECITERS = [
-    { id: 'https://server11.mp3quran.net/sds/', name: '🇸🇦 عبد الرحمن السديس — إمام الحرم المكي', server: 'https://server11.mp3quran.net/sds/', isSaudi: true },
-    { id: 'https://server7.mp3quran.net/shur/', name: '🇸🇦 سعود الشريم — إمام الحرم المكي', server: 'https://server7.mp3quran.net/shur/', isSaudi: true },
-    { id: 'https://server12.mp3quran.net/maher/', name: '🇸🇦 ماهر المعيقلي — إمام الحرم المكي', server: 'https://server12.mp3quran.net/maher/', isSaudi: true },
-    { id: 'https://server11.mp3quran.net/yasser/', name: '🇸🇦 ياسر الدوسري — إمام الحرم المكي', server: 'https://server11.mp3quran.net/yasser/', isSaudi: true },
-    { id: 'https://server6.mp3quran.net/qtm/', name: '🇸🇦 ناصر القطامي — الرياض', server: 'https://server6.mp3quran.net/qtm/', isSaudi: true },
+    { id: 'https://server11.mp3quran.net/sds/', name: '🇸🇦 عبد الرحمن السديس — إمام الحرم المكي', server: 'https://server11.mp3quran.net/sds/', isSaudi: true, isFamous: true },
+    { id: 'https://server7.mp3quran.net/shur/', name: '🇸🇦 سعود الشريم — إمام الحرم المكي', server: 'https://server7.mp3quran.net/shur/', isSaudi: true, isFamous: true },
+    { id: 'https://server12.mp3quran.net/maher/', name: '🇸🇦 ماهر المعيقلي — إمام الحرم المكي', server: 'https://server12.mp3quran.net/maher/', isSaudi: true, isFamous: true },
+    { id: 'https://server11.mp3quran.net/yasser/', name: '🇸🇦 ياسر الدوسري — إمام الحرم المكي', server: 'https://server11.mp3quran.net/yasser/', isSaudi: true, isFamous: true },
+    { id: 'https://server6.mp3quran.net/qtm/', name: '🇸🇦 ناصر القطامي — الرياض', server: 'https://server6.mp3quran.net/qtm/', isSaudi: true, isFamous: true },
     { id: 'https://server10.mp3quran.net/jleel/', name: '🇸🇦 خالد الجليل — الرياض', server: 'https://server10.mp3quran.net/jleel/', isSaudi: true },
     { id: 'https://server6.mp3quran.net/balilah/', name: '🇸🇦 بندر بليلة — إمام الحرم المكي', server: 'https://server6.mp3quran.net/balilah/', isSaudi: true },
     { id: 'https://server13.mp3quran.net/jhn/', name: '🇸🇦 عبد الله عواد الجهني — إمام الحرم المكي', server: 'https://server13.mp3quran.net/jhn/', isSaudi: true },
-    { id: 'https://server7.mp3quran.net/s_gmd/', name: '🇸🇦 سعد الغامدي — الدمام', server: 'https://server7.mp3quran.net/s_gmd/', isSaudi: true },
-    { id: 'https://server10.mp3quran.net/ajm/', name: '🇸🇦 أحمد بن علي العجمي — الخبر', server: 'https://server10.mp3quran.net/ajm/', isSaudi: true },
-    { id: 'https://server9.mp3quran.net/hthfi/', name: '🇸🇦 علي بن عبد الرحمن الحذيفي — إمام الحرم النبوي', server: 'https://server9.mp3quran.net/hthfi/', isSaudi: true },
-    { id: 'https://server11.mp3quran.net/a_jbr/', name: '🇸🇦 علي عبد الله جابر — إمام الحرم المكي رحمه الله', server: 'https://server11.mp3quran.net/a_jbr/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/ayyub/', name: '🇸🇦 محمد أيوب — إمام الحرم النبوي رحمه الله', server: 'https://server8.mp3quran.net/ayyub/', isSaudi: true },
+    { id: 'https://server7.mp3quran.net/s_gmd/', name: '🇸🇦 سعد الغامدي — الدمام', server: 'https://server7.mp3quran.net/s_gmd/', isSaudi: true, isFamous: true },
+    { id: 'https://server10.mp3quran.net/ajm/', name: '🇸🇦 أحمد بن علي العجمي — الخبر', server: 'https://server10.mp3quran.net/ajm/', isSaudi: true, isFamous: true },
+    { id: 'https://server9.mp3quran.net/hthfi/', name: '🇸🇦 علي الحذيفي — إمام الحرم النبوي', server: 'https://server9.mp3quran.net/hthfi/', isSaudi: true, isFamous: true },
+    { id: 'https://server11.mp3quran.net/a_jbr/', name: '🇸🇦 علي جابر — إمام الحرم المكي رحمه الله', server: 'https://server11.mp3quran.net/a_jbr/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/ayyub/', name: '🇸🇦 محمد أيوب — إمام الحرم النبوي رحمه الله', server: 'https://server8.mp3quran.net/ayyub/', isSaudi: true, isFamous: true },
     { id: 'https://server6.mp3quran.net/buayjan/', name: '🇸🇦 عبد الله البعيجان — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/buayjan/', isSaudi: true },
     { id: 'https://server6.mp3quran.net/budair/', name: '🇸🇦 صلاح البدير — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/budair/', isSaudi: true },
     { id: 'https://server8.mp3quran.net/qasm/', name: '🇸🇦 عبد المحسن القاسم — إمام الحرم النبوي', server: 'https://server8.mp3quran.net/qasm/', isSaudi: true },
@@ -43,20 +56,37 @@
     { id: 'https://server12.mp3quran.net/kyat/', name: '🇸🇦 عبد الله خياط — إمام الحرم المكي رحمه الله', server: 'https://server12.mp3quran.net/kyat/', isSaudi: true },
     { id: 'https://server6.mp3quran.net/ryan/', name: '🇸🇦 عادل ريان — جدة', server: 'https://server6.mp3quran.net/ryan/', isSaudi: true },
     { id: 'https://server8.mp3quran.net/a_ahmed/', name: '🇸🇦 عبد العزيز الأحمد — القصيم', server: 'https://server8.mp3quran.net/a_ahmed/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/afs/', name: 'مشاري راشد العفاسي — حفص عن عاصم', server: 'https://server8.mp3quran.net/afs/', isSaudi: false },
-    { id: 'https://server13.mp3quran.net/husr/', name: 'محمود خليل الحصري — حفص عن عاصم', server: 'https://server13.mp3quran.net/husr/', isSaudi: false },
-    { id: 'https://server10.mp3quran.net/minsh/', name: 'محمد صديق المنشاوي — حفص عن عاصم', server: 'https://server10.mp3quran.net/minsh/', isSaudi: false },
-    { id: 'https://server7.mp3quran.net/basit/', name: 'عبد الباسط عبد الصمد — حفص عن عاصم', server: 'https://server7.mp3quran.net/basit/', isSaudi: false }
+    { id: 'https://server8.mp3quran.net/afs/', name: 'مشاري راشد العفاسي — حفص عن عاصم', server: 'https://server8.mp3quran.net/afs/', isFamous: true },
+    { id: 'https://server13.mp3quran.net/husr/', name: 'محمود خليل الحصري — حفص عن عاصم', server: 'https://server13.mp3quran.net/husr/', isFamous: true },
+    { id: 'https://server10.mp3quran.net/minsh/', name: 'محمد صديق المنشاوي — حفص عن عاصم', server: 'https://server10.mp3quran.net/minsh/', isFamous: true },
+    { id: 'https://server7.mp3quran.net/basit/', name: 'عبد الباسط عبد الصمد — حفص عن عاصم', server: 'https://server7.mp3quran.net/basit/', isFamous: true }
   ];
 
   let surahs = [];
   let reciters = [...FALLBACK_RECITERS];
   let filteredReciters = [...FALLBACK_RECITERS];
+  let radios = [];
   let currentSurah = 1;
-  let currentReciterIndex = 0;
-  let isLooping = false;
+  let currentReciter = FALLBACK_RECITERS[0];
+  let activeQuickFilter = 'all';
+  let isLoopSurah = false;
   let autoNext = true;
-  let sleepTimerId = null;
+  let sleepSecondsLeft = 0;
+  let sleepOnSurahEnd = false;
+  let sleepIntervalId = null;
+
+  // حالة وضع استمع وتابع + التكرار للحفظ
+  let followAyahs = [];
+  let followActiveIdx = -1;
+  let isAyahRepeatMode = false;
+  let repeatFrom = 1;
+  let repeatTo = 7;
+  let repeatTargetCount = 3;
+  let repeatDoneCount = 0;
+  let ayahAutoAdvance = true;
+
+  const mainAudio = new Audio();
+  const ayahAudio = new Audio();
 
   function toast(msg) {
     if (window.KonApp && typeof window.KonApp.showToast === 'function') {
@@ -64,69 +94,16 @@
     }
   }
 
-  container.innerHTML = `
-    <div class="listen-header">
-      <div>
-        <h2>🎧 الاستماع للقرآن الكريم</h2>
-        <p>استمع لتلاوات عطرة كاملة لجميع سور القرآن الكريم بأصوات مئات القراء والروايات</p>
-        <span id="listenCountBadge" class="listen-count-badge">🎙️ جاري تحميل قائمة القراء...</span>
-      </div>
-      <button type="button" class="back-home-btn" id="listenBackHomeBtn">🏠 العودة للرئيسية</button>
-    </div>
-
-    <div class="listen-card">
-      <div class="listen-filter-pills" id="listenFilterPills">
-        <button type="button" class="listen-filter-pill active" data-lfilter="all">🌍 جميع القراء</button>
-        <button type="button" class="listen-filter-pill" data-lfilter="saudi">🇸🇦 قراء السعودية والحرمين</button>
-        <button type="button" class="listen-filter-pill" data-lfilter="radio">📻 إذاعات القرآن المباشرة</button>
-      </div>
-      <div class="listen-controls-grid">
-        <div class="listen-field">
-          <label for="listenSurahSelect">اختر السورة (114 سورة)</label>
-          <select id="listenSurahSelect" class="listen-select"></select>
-        </div>
-        <div class="listen-field">
-          <label for="listenReciterSearch">بحث سريع عن قارئ أو رواية</label>
-          <input id="listenReciterSearch" type="text" placeholder="مثال: العفاسي، الحصري، ورش..." class="listen-input" />
-        </div>
-        <div class="listen-field">
-          <label for="listenReciterSelect">القارئ والرواية</label>
-          <select id="listenReciterSelect" class="listen-select"></select>
-        </div>
-        <div class="listen-field">
-          <label for="listenSleepSelect">مؤقت النوم</label>
-          <select id="listenSleepSelect" class="listen-select">
-            <option value="0">بدون مؤقت</option>
-            <option value="10">إيقاف بعد 10 دقائق</option>
-            <option value="20">إيقاف بعد 20 دقيقة</option>
-            <option value="30">إيقاف بعد 30 دقيقة</option>
-            <option value="60">إيقاف بعد ساعة</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <div class="listen-player-box">
-      <h3 id="listenNowSurah" class="listen-now-surah">سورة الفاتحة</h3>
-      <p id="listenNowReciter" class="listen-now-reciter">مشاري راشد العفاسي — حفص عن عاصم</p>
-
-      <audio id="listenAudioPlayer" class="listen-audio-native" controls preload="none"></audio>
-
-      <div class="listen-actions-row">
-        <button type="button" id="listenPrevSurahBtn" class="listen-btn">⏮️ السورة السابقة</button>
-        <button type="button" id="listenPlayToggleBtn" class="listen-btn listen-btn-primary">▶️ تشغيل السورة</button>
-        <button type="button" id="listenNextSurahBtn" class="listen-btn">⏭️ السورة التالية</button>
-        <button type="button" id="listenLoopSurahBtn" class="listen-btn">🔁 تكرار السورة: متوقف</button>
-        <button type="button" id="listenAutoNextBtn" class="listen-btn active">⏩ تشغيل متواصل: مفعّل</button>
-      </div>
-    </div>
-  `;
-
-  const audioEl = document.getElementById('listenAudioPlayer');
-
-  document.getElementById('listenBackHomeBtn').addEventListener('click', () => {
-    if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('home');
-  });
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '00:00';
+    const s = Math.floor(sec);
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    const mm = String(mins).padStart(2, '0');
+    const ss = String(rem).padStart(2, '0');
+    return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+  }
 
   function normalizeServer(url) {
     if (!url) return '';
@@ -134,143 +111,845 @@
   }
 
   function getSurahAudioUrl(reciter, surahNum) {
-    if (reciter.type === 'radio') {
-      return reciter.url;
-    }
-    if (reciter.type === 'qiraat10') {
-      return `https://qiraat10.com/api/v1/reciters/${reciter.qiraatId}/chapters/${Number(surahNum)}`;
-    }
+    if (!reciter) return '';
+    if (reciter.type === 'radio') return reciter.url;
+    if (reciter.type === 'qiraat10') return `https://qiraat10.com/api/v1/reciters/${reciter.qiraatId}/chapters/${Number(surahNum)}`;
+    if (reciter.type === 'islamic') return `https://cdn.islamic.network/quran/audio-surah/128/${reciter.identifier}/${Number(surahNum)}.mp3`;
     if (reciter.type === 'template') {
       const sPad = String(surahNum).padStart(3, '0');
-      const aPad = '001';
-      return reciter.template
-        .replace(/\{surah:03d\}/g, sPad)
-        .replace(/\{surah\}/g, String(Number(surahNum)))
-        .replace(/\{ayah:03d\}/g, aPad)
-        .replace(/\{ayah\}/g, '1');
-    }
-    if (reciter.type === 'islamic') {
-      return `https://cdn.islamic.network/quran/audio-surah/128/${reciter.identifier}/${Number(surahNum)}.mp3`;
-    }
-    if (reciter.type === 'quranicaudio') {
-      const padded = String(surahNum).padStart(3, '0');
-      const rel = reciter.relativePath.endsWith('/') ? reciter.relativePath : `${reciter.relativePath}/`;
-      return `https://download.quranicaudio.com/quran/${rel}${padded}.mp3`;
+      return reciter.template.replace(/\{surah:03d\}/g, sPad).replace(/\{surah\}/g, String(Number(surahNum))).replace(/\{ayah:03d\}/g, '001').replace(/\{ayah\}/g, '1');
     }
     const padded = String(surahNum).padStart(3, '0');
     return `${normalizeServer(reciter.server)}${padded}.mp3`;
   }
 
-  function getCurrentSurahName() {
-    const found = surahs.find((s) => Number(s.number) === Number(currentSurah));
-    return found ? found.name : `سورة رقم ${currentSurah}`;
+  function getCurrentSurahName(num = currentSurah) {
+    const found = surahs.find((s) => Number(s.number) === Number(num));
+    return found ? found.name : `سورة رقم ${num}`;
   }
 
-  function loadAndPlay(autoStart = false) {
-    const reciter = filteredReciters[currentReciterIndex] || reciters[0];
-    if (!reciter) return;
+  // بناء هيكل الواجهة بالكامل حسب الترتيب المقترح
+  container.innerHTML = `
+    <div class="listen-hero">
+      <div>
+        <span class="listen-hero-kicker">✨ السلام الداخلي يبدأ بآية</span>
+        <h2>استمع بقلبك ❤️</h2>
+        <p>اختر قارئك المفضل واستمتع بتلاوة القرآن الكريم مع المتابعة والتكرار والإذاعات المباشرة</p>
+        <span id="listenCountBadge" class="listen-count-badge">🎙️ جاري تحميل مكتبة القراء...</span>
+      </div>
+      <button type="button" class="back-home-btn" id="listenBackHomeBtn">🏠 العودة للرئيسية</button>
+    </div>
 
-    const url = getSurahAudioUrl(reciter, currentSurah);
-    document.getElementById('listenNowSurah').textContent = getCurrentSurahName();
-    document.getElementById('listenNowReciter').textContent = reciter.name;
+    <!-- تابع استماعك -->
+    <div id="listenResumeCard" class="listen-resume-card" hidden>
+      <div class="listen-resume-info">
+        <span class="listen-resume-tag">🎧 تابع استماعك</span>
+        <h3 id="resumeSurahTitle" class="listen-resume-title">سورة البقرة</h3>
+        <p id="resumeReciterSub" class="listen-resume-sub">آخر موضع استماع • 0% مكتمل</p>
+        <div class="listen-resume-track"><div id="resumeProgressFill" class="listen-resume-fill" style="width:0%"></div></div>
+      </div>
+      <button type="button" id="resumePlayBtn" class="pro-btn pro-btn-main">▶️ استكمل الاستماع</button>
+    </div>
+
+    <!-- 4 بطاقات الوصول السريع -->
+    <div class="listen-quick-grid">
+      <button type="button" class="listen-quick-tile active" data-lpanel="reciters">
+        <span class="listen-quick-icon">🎙️</span>
+        <span class="listen-quick-title">القراء</span>
+        <span class="listen-quick-sub">اكتشف القراء والروايات</span>
+      </button>
+      <button type="button" class="listen-quick-tile" data-lpanel="radios">
+        <span class="listen-quick-icon">📻</span>
+        <span class="listen-quick-title">الإذاعات</span>
+        <span class="listen-quick-sub">بث مباشر 24 ساعة</span>
+      </button>
+      <button type="button" class="listen-quick-tile" data-lpanel="repeat">
+        <span class="listen-quick-icon">🔁</span>
+        <span class="listen-quick-title">تكرار الآيات</span>
+        <span class="listen-quick-sub">للحفظ والمراجعة</span>
+      </button>
+      <button type="button" class="listen-quick-tile" data-lpanel="library">
+        <span class="listen-quick-icon">❤️</span>
+        <span class="listen-quick-title">المفضلة وقوائمك</span>
+        <span class="listen-quick-sub">قوائم تشغيل خاصة</span>
+      </button>
+    </div>
+
+    <!-- اللوحات التفاعلية لكل تبويب -->
+    <section class="listen-subpanel" id="lpanel-reciters">
+      <div class="listen-filter-pills" id="listenFilterPills">
+        <button type="button" class="listen-filter-pill active" data-lfilter="all">🌍 جميع القراء</button>
+        <button type="button" class="listen-filter-pill" data-lfilter="famous">⭐ أشهر القراء</button>
+        <button type="button" class="listen-filter-pill" data-lfilter="saudi">🇸🇦 القراء السعوديون</button>
+        <button type="button" class="listen-filter-pill" data-lfilter="riwayat">📜 الروايات المختلفة</button>
+      </div>
+      <div class="listen-controls-grid">
+        <div class="listen-field">
+          <label for="listenSurahSelect">السورة (114 سورة)</label>
+          <select id="listenSurahSelect" class="listen-select"></select>
+        </div>
+        <div class="listen-field">
+          <label for="listenReciterSearch">بحث باسم القارئ أو الرواية</label>
+          <input id="listenReciterSearch" type="text" placeholder="مثال: المعيقلي، ورش، قالون..." class="listen-input" />
+        </div>
+        <div class="listen-field">
+          <label for="listenReciterSelect">القارئ المختار</label>
+          <select id="listenReciterSelect" class="listen-select"></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="listen-subpanel" id="lpanel-radios" hidden>
+      <h3 style="margin-top:0;">📻 إذاعات القرآن المباشرة</h3>
+      <div class="listen-filter-pills" id="radioFilterPills">
+        <button type="button" class="listen-filter-pill active" data-rfilter="all">🌐 كل الإذاعات</button>
+        <button type="button" class="listen-filter-pill" data-rfilter="haramain">🕋 الحرمين والسعودية</button>
+        <button type="button" class="listen-filter-pill" data-rfilter="diverse">✨ إذاعات متنوعة</button>
+      </div>
+      <div id="radioGrid" class="radio-grid">جاري تحميل الإذاعات...</div>
+    </section>
+
+    <section class="listen-subpanel" id="lpanel-repeat" hidden>
+      <h3 style="margin-top:0;">🔁 الاستماع للآيات بالتكرار (للحفظ والمراجعة)</h3>
+      <div class="listen-controls-grid">
+        <div class="listen-field">
+          <label for="repFromInput">من آية</label>
+          <input id="repFromInput" type="number" min="1" value="1" class="listen-input" />
+        </div>
+        <div class="listen-field">
+          <label for="repToInput">إلى آية</label>
+          <input id="repToInput" type="number" min="1" value="7" class="listen-input" />
+        </div>
+        <div class="listen-field">
+          <label for="repCountSelect">عدد مرات التكرار لكل آية</label>
+          <select id="repCountSelect" class="listen-select">
+            <option value="1">مرة واحدة</option>
+            <option value="3" selected>3 مرات</option>
+            <option value="5">5 مرات</option>
+            <option value="7">7 مرات</option>
+            <option value="10">10 مرات</option>
+            <option value="999">تكرار مستمر</option>
+          </select>
+        </div>
+        <div class="listen-field">
+          <label>تشغيل الحفظ</label>
+          <button type="button" id="startRepeatModeBtn" class="pro-btn pro-btn-main">▶️ بدء التكرار والحفظ</button>
+        </div>
+      </div>
+      <p id="repeatStatusText" style="color:var(--text-muted); font-size:0.86rem; margin:0.75rem 0 0;">اختر نطاق الآيات واضغط بدء التكرار لتلاوة الآيات آية بآية مع التظليل الأزرق.</p>
+    </section>
+
+    <section class="listen-subpanel" id="lpanel-library" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.8rem;">
+        <h3 style="margin:0;">❤️ المفضلة وقوائم التشغيل الخاصة</h3>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <input id="newPlaylistInput" type="text" placeholder="اسم قائمة جديدة..." class="listen-input" style="width:190px;" />
+          <button type="button" id="createPlaylistBtn" class="pro-btn pro-btn-main">+ إنشاء قائمة</button>
+        </div>
+      </div>
+      <div id="favoritesBox" style="margin-bottom:0.9rem;"></div>
+      <div id="playlistsBox"></div>
+    </section>
+
+    <!-- المشغل الاحترافي -->
+    <section class="pro-player-card" id="proPlayerCard">
+      <div class="pro-player-top">
+        <div class="pro-artwork" id="proArtwork">﷽</div>
+        <div class="pro-track-meta">
+          <h3 id="proTrackSurah" class="pro-track-surah">سورة الفاتحة</h3>
+          <p id="proTrackReciter" class="pro-track-reciter">عبد الرحمن السديس — إمام الحرم المكي</p>
+          <div class="pro-track-badges">
+            <span class="pro-mini-badge" id="proCurrentAyahBadge">تلاوة متكاملة</span>
+            <button type="button" class="pro-btn" id="proFavToggleBtn">🤍 أضف للمفضلة</button>
+            <button type="button" class="pro-btn" id="proAddPlaylistBtn">➕ لقائمة تشغيل</button>
+            <button type="button" class="pro-btn" id="proFullscreenBtn">⛶ ملء الشاشة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pro-progress-wrap">
+        <input type="range" id="proSeekSlider" class="pro-range" min="0" max="100" value="0" />
+        <div class="pro-time-row">
+          <span id="proCurrentTime">00:00</span>
+          <span id="proDurationTime">00:00</span>
+        </div>
+      </div>
+
+      <div class="pro-controls-row">
+        <button type="button" id="proPrevSurahBtn" class="pro-btn" title="السورة السابقة">⏮️</button>
+        <button type="button" id="proBack10Btn" class="pro-btn">-10 ث</button>
+        <button type="button" id="proPlayPauseBtn" class="pro-btn pro-btn-main">▶️ تشغيل</button>
+        <button type="button" id="proFwd10Btn" class="pro-btn">+10 ث</button>
+        <button type="button" id="proNextSurahBtn" class="pro-btn" title="السورة التالية">⏭️</button>
+        <button type="button" id="proSpeedBtn" class="pro-btn">⚡ 1x</button>
+        <button type="button" id="proLoopBtn" class="pro-btn">🔁 تكرار</button>
+      </div>
+
+      <!-- مؤقت النوم التفاعلي -->
+      <div class="sleep-pills-bar">
+        <span style="font-size:0.84rem; color:var(--text-muted); font-weight:700;">🌙 مؤقت النوم:</span>
+        <button type="button" class="pro-btn sleep-pill" data-mins="15">15 د</button>
+        <button type="button" class="pro-btn sleep-pill" data-mins="30">30 د</button>
+        <button type="button" class="pro-btn sleep-pill" data-mins="45">45 د</button>
+        <button type="button" class="pro-btn sleep-pill" data-mins="60">ساعة</button>
+        <button type="button" class="pro-btn sleep-pill" data-mins="end">عند انتهاء السورة</button>
+        <button type="button" class="pro-btn sleep-pill" data-mins="0">إلغاء</button>
+        <span id="sleepCountdownText" class="sleep-countdown-pill"></span>
+      </div>
+    </section>
+
+    <!-- اقتراحات قرآنية ذكية -->
+    <div style="margin-bottom:1.1rem;">
+      <h3 style="margin:0 0 0.65rem; font-size:1.08rem;">✨ اقتراحات قرآنية ذكية</h3>
+      <div class="smart-suggestions-row">
+        <button type="button" class="smart-suggest-card" data-sug-surah="67" data-sug-q="الحصري">
+          <strong>🌙 تلاوات هادئة قبل النوم</strong>
+          <span>سورة الملك • بصوت هادئ مطمئن</span>
+        </button>
+        <button type="button" class="smart-suggest-card" data-sug-surah="112" data-sug-q="العفاسي">
+          <strong>⚡ سور قصيرة (جزء عمّ)</strong>
+          <span>سورة الإخلاص والمعوذات</span>
+        </button>
+        <button type="button" class="smart-suggest-card" data-sug-surah="19" data-sug-q="الدوسري">
+          <strong>💛 تلاوات خاشعة</strong>
+          <span>سورة مريم • الشيخ ياسر الدوسري</span>
+        </button>
+        <button type="button" class="smart-suggest-card" data-sug-surah="78" data-sug-q="المنشاوي">
+          <strong>🧠 تلاوات تساعد على الحفظ</strong>
+          <span>سورة النبأ • الشيخ المنشاوي</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- استمع وتابع (تمييز الآيات بالأزرق) -->
+    <section class="listen-subpanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
+        <h3 style="margin:0;">🔵 استمع وتابع الآيات</h3>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" id="followPlayAyahsBtn" class="pro-btn pro-btn-main">▶️ تلاوة وتظليل الآيات</button>
+          <button type="button" id="openInMushafBtn" class="pro-btn">📖 افتح في المصحف</button>
+        </div>
+      </div>
+      <div id="followVersesBox" class="follow-verses-box">جاري تحميل آيات السورة...</div>
+    </section>
+
+    <!-- إحصائيات الاستماع -->
+    <section class="listen-subpanel">
+      <h3 style="margin-top:0;">📊 إحصائيات الاستماع وإنجازاتك</h3>
+      <div class="listen-stats-grid">
+        <div class="listen-stat-box">
+          <span class="listen-stat-val" id="lStatHours">0 د</span>
+          <span class="listen-stat-lbl">إجمالي وقت الاستماع</span>
+        </div>
+        <div class="listen-stat-box">
+          <span class="listen-stat-val" id="lStatSurahs">0</span>
+          <span class="listen-stat-lbl">سور استمعت إليها</span>
+        </div>
+        <div class="listen-stat-box">
+          <span class="listen-stat-val" id="lStatTopReciter" style="font-size:0.98rem;">--</span>
+          <span class="listen-stat-lbl">أكثر قارئ استمعت إليه</span>
+        </div>
+        <div class="listen-stat-box">
+          <span class="listen-stat-val" id="lStatStreak">0 يوم 🔥</span>
+          <span class="listen-stat-lbl">أيام الاستمرار المتتالية</span>
+        </div>
+      </div>
+    </section>
+  `;
+
+  // إضافة المشغل المصغر الثابت أسفل التطبيق بالكامل
+  let miniPlayer = document.getElementById('konGlobalMiniPlayer');
+  if (!miniPlayer) {
+    miniPlayer = document.createElement('div');
+    miniPlayer.id = 'konGlobalMiniPlayer';
+    miniPlayer.className = 'kon-mini-player';
+    miniPlayer.hidden = true;
+    miniPlayer.innerHTML = `
+      <div class="kon-mini-meta">
+        <div class="kon-mini-title" id="miniTitle">سورة الفاتحة</div>
+        <div class="kon-mini-sub" id="miniSub">القارئ</div>
+      </div>
+      <div class="kon-mini-actions">
+        <button type="button" class="pro-btn" id="miniBack10Btn">-10ث</button>
+        <button type="button" class="pro-btn pro-btn-main" id="miniPlayBtn">⏸️</button>
+        <button type="button" class="pro-btn" id="miniFwd10Btn">+10ث</button>
+        <button type="button" class="pro-btn" id="miniOpenListenBtn">🎧</button>
+        <button type="button" class="pro-btn" id="miniCloseBtn">✕</button>
+      </div>
+    `;
+    document.body.appendChild(miniPlayer);
+  }
+
+  function updateMiniPlayerVisibility() {
+    const isListenActive = !container.hidden;
+    const hasAudio = !mainAudio.paused || !ayahAudio.paused || Boolean(mainAudio.src && mainAudio.currentTime > 0);
+    miniPlayer.hidden = isListenActive || !hasAudio;
+    document.getElementById('miniTitle').textContent = getCurrentSurahName();
+    document.getElementById('miniSub').textContent = currentReciter ? currentReciter.name : '';
+    document.getElementById('miniPlayBtn').textContent = mainAudio.paused && ayahAudio.paused ? '▶️' : '⏸️';
+  }
+
+  // مراقبة التنقل بين الأقسام لإظهار المشغل المصغر تلقائياً
+  const viewObs = new MutationObserver(updateMiniPlayerVisibility);
+  viewObs.observe(container, { attributes: true, attributeFilter: ['hidden'] });
+
+  document.getElementById('miniPlayBtn').addEventListener('click', toggleMainPlay);
+  document.getElementById('miniBack10Btn').addEventListener('click', () => { mainAudio.currentTime = Math.max(0, mainAudio.currentTime - 10); });
+  document.getElementById('miniFwd10Btn').addEventListener('click', () => { mainAudio.currentTime = Math.min(mainAudio.duration || 99999, mainAudio.currentTime + 10); });
+  document.getElementById('miniOpenListenBtn').addEventListener('click', () => {
+    if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('listen');
+  });
+  document.getElementById('miniCloseBtn').addEventListener('click', () => {
+    mainAudio.pause();
+    ayahAudio.pause();
+    miniPlayer.hidden = true;
+  });
+
+  // التنقل بين اللوحات الأربع
+  container.querySelectorAll('.listen-quick-tile').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      container.querySelectorAll('.listen-quick-tile').forEach((t) => t.classList.remove('active'));
+      tile.classList.add('active');
+      const target = tile.dataset.lpanel;
+      container.querySelectorAll('.listen-subpanel[id^="lpanel-"]').forEach((p) => {
+        p.hidden = p.id !== `lpanel-${target}`;
+      });
+    });
+  });
+
+  document.getElementById('listenBackHomeBtn').addEventListener('click', () => {
+    if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('home');
+  });
+
+  // إدارة الإحصائيات
+  function loadListenStats() {
+    try {
+      return JSON.parse(localStorage.getItem(LISTEN_STATS_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function saveListenStats(st) {
+    localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(st));
+  }
+
+  function renderListenStats() {
+    const st = loadListenStats();
+    const totalMins = Math.floor((st.totalSeconds || 0) / 60);
+    const hrs = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    document.getElementById('lStatHours').textContent = hrs > 0 ? `${hrs} س ${mins} د` : `${mins} دقيقة`;
+    document.getElementById('lStatSurahs').textContent = String((st.surahsList || []).length);
+
+    let topRec = '--';
+    let maxS = 0;
+    Object.entries(st.reciterCounts || {}).forEach(([name, sec]) => {
+      if (sec > maxS) {
+        maxS = sec;
+        topRec = name.split('—')[0].trim();
+      }
+    });
+    document.getElementById('lStatTopReciter').textContent = topRec;
+    document.getElementById('lStatStreak').textContent = `${st.streakDays || 0} يوم 🔥`;
+  }
+
+  let lastStatTick = 0;
+  function tickListeningStat(surahNum, reciterName) {
+    const now = Date.now();
+    if (now - lastStatTick < 5000) return;
+    lastStatTick = now;
+
+    const st = loadListenStats();
+    st.totalSeconds = (st.totalSeconds || 0) + 5;
+    st.surahsList = Array.isArray(st.surahsList) ? st.surahsList : [];
+    if (!st.surahsList.includes(surahNum)) st.surahsList.push(surahNum);
+    st.reciterCounts = st.reciterCounts || {};
+    st.reciterCounts[reciterName] = (st.reciterCounts[reciterName] || 0) + 5;
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (st.lastDay !== today) {
+      st.streakDays = (st.streakDays || 0) + 1;
+      st.lastDay = today;
+    }
+    saveListenStats(st);
+    renderListenStats();
+  }
+
+  // استكمال الاستماع (Resume)
+  function saveResumeState() {
+    if (!currentReciter || currentReciter.type === 'radio') return;
+    const pct = mainAudio.duration ? Math.round((mainAudio.currentTime / mainAudio.duration) * 100) : 0;
+    const data = {
+      surah: currentSurah,
+      surahName: getCurrentSurahName(),
+      reciterId: currentReciter.id,
+      reciterName: currentReciter.name,
+      time: mainAudio.currentTime || 0,
+      pct
+    };
+    localStorage.setItem(RESUME_KEY, JSON.stringify(data));
+    renderResumeCard();
+  }
+
+  function renderResumeCard() {
+    try {
+      const data = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
+      const card = document.getElementById('listenResumeCard');
+      if (data && data.surah) {
+        card.hidden = false;
+        document.getElementById('resumeSurahTitle').textContent = data.surahName || getCurrentSurahName(data.surah);
+        document.getElementById('resumeReciterSub').textContent = `${data.reciterName} • ${data.pct || 0}% مكتمل`;
+        document.getElementById('resumeProgressFill').style.width = `${data.pct || 0}%`;
+      }
+    } catch {}
+  }
+
+  document.getElementById('resumePlayBtn').addEventListener('click', () => {
+    try {
+      const data = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
+      if (!data) return;
+      currentSurah = data.surah;
+      const found = reciters.find((r) => r.id === data.reciterId);
+      if (found) currentReciter = found;
+      loadTrack(true, data.time || 0);
+    } catch {}
+  });
+
+  // تحميل السورة في المشغل الاحترافي
+  function loadTrack(autoPlay = false, seekTo = 0) {
+    ayahAudio.pause();
+    isAyahRepeatMode = false;
+    const url = getSurahAudioUrl(currentReciter, currentSurah);
+    const sName = getCurrentSurahName();
+
+    document.getElementById('proTrackSurah').textContent = currentReciter.type === 'radio' ? currentReciter.name : sName;
+    document.getElementById('proTrackReciter').textContent = currentReciter.type === 'radio' ? 'بث إذاعي مباشر 24 ساعة' : currentReciter.name;
+    document.getElementById('proCurrentAyahBadge').textContent = currentReciter.type === 'radio' ? '● بث مباشر' : `سورة ${currentSurah} من 114`;
     document.getElementById('listenSurahSelect').value = String(currentSurah);
+    updateFavButtonState();
 
-    if (audioEl.src !== url) {
-      audioEl.src = url;
+    if (mainAudio.src !== url) {
+      mainAudio.src = url;
     }
 
-    if (autoStart) {
-      audioEl.play().catch(() => {
-        toast('اضغط على زر التشغيل في المشغل لبدء التلاوة');
+    if (seekTo > 0) {
+      mainAudio.addEventListener('loadedmetadata', function onMeta() {
+        mainAudio.currentTime = Math.min(seekTo, mainAudio.duration || seekTo);
+        mainAudio.removeEventListener('loadedmetadata', onMeta);
       });
     }
+
+    if (autoPlay) {
+      mainAudio.play().catch(() => toast('اضغط زر التشغيل للبدء'));
+    }
+
+    loadFollowVerses(currentSurah);
+    updateMiniPlayerVisibility();
   }
 
-  audioEl.addEventListener('play', () => {
-    document.getElementById('listenPlayToggleBtn').textContent = '⏸️ إيقاف مؤقت';
-  });
-
-  audioEl.addEventListener('pause', () => {
-    document.getElementById('listenPlayToggleBtn').textContent = '▶️ تشغيل السورة';
-  });
-
-  audioEl.addEventListener('ended', () => {
-    if (isLooping) {
-      audioEl.currentTime = 0;
-      audioEl.play().catch(() => {});
-    } else if (autoNext && currentSurah < 114) {
-      currentSurah += 1;
-      loadAndPlay(true);
-    }
-  });
-
-  document.getElementById('listenPlayToggleBtn').addEventListener('click', () => {
-    if (!audioEl.src) {
-      loadAndPlay(true);
-    } else if (audioEl.paused) {
-      audioEl.play().catch(() => {});
+  function toggleMainPlay() {
+    if (!mainAudio.src) {
+      loadTrack(true);
+    } else if (mainAudio.paused) {
+      ayahAudio.pause();
+      mainAudio.play().catch(() => {});
     } else {
-      audioEl.pause();
+      mainAudio.pause();
+    }
+  }
+
+  mainAudio.addEventListener('play', () => {
+    document.getElementById('proPlayPauseBtn').textContent = '⏸️ إيقاف مؤقت';
+    updateMiniPlayerVisibility();
+  });
+
+  mainAudio.addEventListener('pause', () => {
+    document.getElementById('proPlayPauseBtn').textContent = '▶️ تشغيل';
+    saveResumeState();
+    updateMiniPlayerVisibility();
+  });
+
+  mainAudio.addEventListener('timeupdate', () => {
+    const cur = mainAudio.currentTime || 0;
+    const dur = mainAudio.duration || 0;
+    document.getElementById('proCurrentTime').textContent = formatTime(cur);
+    document.getElementById('proDurationTime').textContent = formatTime(dur);
+    if (dur > 0) {
+      document.getElementById('proSeekSlider').value = String((cur / dur) * 100);
+    }
+    tickListeningStat(currentSurah, currentReciter.name);
+    if (Math.floor(cur) % 5 === 0) saveResumeState();
+  });
+
+  mainAudio.addEventListener('ended', () => {
+    if (sleepOnSurahEnd) {
+      sleepOnSurahEnd = false;
+      document.getElementById('sleepCountdownText').textContent = '';
+      toast('تم إيقاف التلاوة عند انتهاء السورة 🌙');
+      return;
+    }
+    if (isLoopSurah) {
+      mainAudio.currentTime = 0;
+      mainAudio.play().catch(() => {});
+    } else if (autoNext && currentSurah < 114 && currentReciter.type !== 'radio') {
+      currentSurah += 1;
+      loadTrack(true);
     }
   });
 
-  document.getElementById('listenPrevSurahBtn').addEventListener('click', () => {
+  document.getElementById('proSeekSlider').addEventListener('input', (e) => {
+    if (mainAudio.duration) {
+      mainAudio.currentTime = (Number(e.target.value) / 100) * mainAudio.duration;
+    }
+  });
+
+  document.getElementById('proPlayPauseBtn').addEventListener('click', toggleMainPlay);
+  document.getElementById('proBack10Btn').addEventListener('click', () => { mainAudio.currentTime = Math.max(0, mainAudio.currentTime - 10); });
+  document.getElementById('proFwd10Btn').addEventListener('click', () => { mainAudio.currentTime = Math.min(mainAudio.duration || 99999, mainAudio.currentTime + 10); });
+  document.getElementById('proPrevSurahBtn').addEventListener('click', () => {
     currentSurah = currentSurah > 1 ? currentSurah - 1 : 114;
-    loadAndPlay(true);
+    loadTrack(true);
   });
-
-  document.getElementById('listenNextSurahBtn').addEventListener('click', () => {
+  document.getElementById('proNextSurahBtn').addEventListener('click', () => {
     currentSurah = currentSurah < 114 ? currentSurah + 1 : 1;
-    loadAndPlay(true);
+    loadTrack(true);
   });
 
-  document.getElementById('listenLoopSurahBtn').addEventListener('click', (e) => {
-    isLooping = !isLooping;
-    e.currentTarget.classList.toggle('active', isLooping);
-    e.currentTarget.textContent = isLooping ? '🔁 تكرار السورة: مفعّل' : '🔁 تكرار السورة: متوقف';
+  const speeds = [1, 1.25, 1.5, 0.75];
+  let speedIdx = 0;
+  document.getElementById('proSpeedBtn').addEventListener('click', (e) => {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    const sp = speeds[speedIdx];
+    mainAudio.playbackRate = sp;
+    ayahAudio.playbackRate = sp;
+    e.currentTarget.textContent = `⚡ ${sp}x`;
   });
 
-  document.getElementById('listenAutoNextBtn').addEventListener('click', (e) => {
-    autoNext = !autoNext;
-    e.currentTarget.classList.toggle('active', autoNext);
-    e.currentTarget.textContent = autoNext ? '⏩ تشغيل متواصل: مفعّل' : '⏩ تشغيل متواصل: متوقف';
+  document.getElementById('proLoopBtn').addEventListener('click', (e) => {
+    isLoopSurah = !isLoopSurah;
+    e.currentTarget.classList.toggle('active', isLoopSurah);
+    e.currentTarget.textContent = isLoopSurah ? '🔁 تكرار: مفعّل' : '🔁 تكرار';
   });
 
-  document.getElementById('listenSleepSelect').addEventListener('change', (e) => {
-    if (sleepTimerId) clearTimeout(sleepTimerId);
-    const mins = Number(e.target.value) || 0;
-    if (mins > 0) {
-      sleepTimerId = setTimeout(() => {
-        audioEl.pause();
-        toast('تم إيقاف التلاوة تلقائياً حسب مؤقت النوم 🌙');
-      }, mins * 60000);
-      toast(`تم ضبط مؤقت النوم على ${mins} دقيقة ⏱️`);
+  document.getElementById('proFullscreenBtn').addEventListener('click', (e) => {
+    const card = document.getElementById('proPlayerCard');
+    const isFs = card.classList.toggle('fullscreen-mode');
+    e.currentTarget.textContent = isFs ? '✕ خروج من ملء الشاشة' : '⛶ ملء الشاشة';
+  });
+
+  // مؤقت النوم التفاعلي مع عد تنازلي حي
+  container.querySelectorAll('.sleep-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.sleep-pill').forEach((b) => b.classList.remove('active'));
+      if (sleepIntervalId) clearInterval(sleepIntervalId);
+      sleepOnSurahEnd = false;
+      sleepSecondsLeft = 0;
+
+      const val = btn.dataset.mins;
+      if (val === '0') {
+        document.getElementById('sleepCountdownText').textContent = '';
+        toast('تم إلغاء مؤقت النوم');
+        return;
+      }
+
+      btn.classList.add('active');
+      if (val === 'end') {
+        sleepOnSurahEnd = true;
+        document.getElementById('sleepCountdownText').textContent = '🌙 سيتوقف عند انتهاء السورة';
+        return;
+      }
+
+      sleepSecondsLeft = Number(val) * 60;
+      const updateSleepUI = () => {
+        document.getElementById('sleepCountdownText').textContent = `⏱️ متبقي: ${formatTime(sleepSecondsLeft)}`;
+      };
+      updateSleepUI();
+      sleepIntervalId = setInterval(() => {
+        sleepSecondsLeft -= 1;
+        if (sleepSecondsLeft <= 0) {
+          clearInterval(sleepIntervalId);
+          mainAudio.pause();
+          ayahAudio.pause();
+          document.getElementById('sleepCountdownText').textContent = '';
+          toast('انتهى مؤقت النوم — تصبح على خير 🌙');
+        } else {
+          updateSleepUI();
+        }
+      }, 1000);
+    });
+  });
+
+  // المفضلة وقوائم التشغيل الخاصة
+  function getFavorites() {
+    try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
+  }
+
+  function saveFavorites(list) {
+    localStorage.setItem(FAV_KEY, JSON.stringify(list));
+    renderLibrary();
+    updateFavButtonState();
+  }
+
+  function updateFavButtonState() {
+    const favs = getFavorites();
+    const exists = favs.some((f) => f.surah === currentSurah && f.reciterId === currentReciter.id);
+    document.getElementById('proFavToggleBtn').textContent = exists ? '❤️ في المفضلة' : '🤍 أضف للمفضلة';
+  }
+
+  document.getElementById('proFavToggleBtn').addEventListener('click', () => {
+    const favs = getFavorites();
+    const idx = favs.findIndex((f) => f.surah === currentSurah && f.reciterId === currentReciter.id);
+    if (idx >= 0) {
+      favs.splice(idx, 1);
+      toast('تمت الإزالة من المفضلة');
+    } else {
+      favs.unshift({
+        surah: currentSurah,
+        surahName: getCurrentSurahName(),
+        reciterId: currentReciter.id,
+        reciterName: currentReciter.name
+      });
+      toast('تمت الإضافة للمفضلة ❤️');
+    }
+    saveFavorites(favs);
+  });
+
+  function getPlaylists() {
+    try { return JSON.parse(localStorage.getItem(PLAYLISTS_KEY) || '[]'); } catch { return []; }
+  }
+
+  function savePlaylists(list) {
+    localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(list));
+    renderLibrary();
+  }
+
+  document.getElementById('createPlaylistBtn').addEventListener('click', () => {
+    const input = document.getElementById('newPlaylistInput');
+    const name = input.value.trim();
+    if (!name) return;
+    const pls = getPlaylists();
+    pls.unshift({ id: Date.now(), name, items: [] });
+    savePlaylists(pls);
+    input.value = '';
+    toast(`تم إنشاء قائمة «${name}»`);
+  });
+
+  document.getElementById('proAddPlaylistBtn').addEventListener('click', () => {
+    let pls = getPlaylists();
+    if (!pls.length) {
+      pls = [{ id: Date.now(), name: 'تلاواتي المختارة', items: [] }];
+    }
+    const target = pls[0];
+    if (!target.items.some((i) => i.surah === currentSurah && i.reciterId === currentReciter.id)) {
+      target.items.push({
+        surah: currentSurah,
+        surahName: getCurrentSurahName(),
+        reciterId: currentReciter.id,
+        reciterName: currentReciter.name
+      });
+      savePlaylists(pls);
+      toast(`أضيفت إلى قائمة «${target.name}» ➕`);
+    } else {
+      toast('السورة موجودة بالفعل في القائمة');
     }
   });
 
-  document.getElementById('listenSurahSelect').addEventListener('change', (e) => {
-    currentSurah = Number(e.target.value) || 1;
-    loadAndPlay(!audioEl.paused);
+  function renderLibrary() {
+    const favs = getFavorites();
+    const favBox = document.getElementById('favoritesBox');
+    favBox.innerHTML = `<h4 style="margin:0 0 0.5rem;">❤️ المفضلة (${favs.length})</h4>` + (favs.length
+      ? favs.map((f, i) => `<button type="button" class="pro-btn" style="margin:0.2rem;" data-play-fav="${i}">▶️ ${f.surahName} — ${f.reciterName.split('—')[0]}</button>`).join('')
+      : '<p style="color:var(--text-muted); font-size:0.86rem; margin:0;">لم تضف سوراً للمفضلة بعد.</p>');
+
+    favBox.querySelectorAll('[data-play-fav]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const item = favs[Number(b.dataset.playFav)];
+        if (!item) return;
+        currentSurah = item.surah;
+        const found = reciters.find((r) => r.id === item.reciterId);
+        if (found) currentReciter = found;
+        loadTrack(true);
+      });
+    });
+
+    const pls = getPlaylists();
+    const plBox = document.getElementById('playlistsBox');
+    plBox.innerHTML = `<h4 style="margin:0.75rem 0 0.5rem;">🎵 قوائم التشغيل (${pls.length})</h4>` + (pls.length
+      ? pls.map((p) => `<div style="padding:0.6rem 0.8rem; border:1px solid var(--border); border-radius:12px; margin-bottom:0.45rem;"><strong>${p.name}</strong> (${p.items.length} سورة)<div style="margin-top:0.4rem;">${p.items.map((it, idx) => `<button type="button" class="pro-btn" style="margin:0.15rem;" data-pl="${p.id}" data-idx="${idx}">▶️ ${it.surahName}</button>`).join('')}</div></div>`).join('')
+      : '<p style="color:var(--text-muted); font-size:0.86rem; margin:0;">أنشئ قائمة تشغيل خاصة بك بالأعلى.</p>');
+
+    plBox.querySelectorAll('[data-pl]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pl = pls.find((x) => String(x.id) === b.dataset.pl);
+        const item = pl && pl.items[Number(b.dataset.idx)];
+        if (!item) return;
+        currentSurah = item.surah;
+        const found = reciters.find((r) => r.id === item.reciterId);
+        if (found) currentReciter = found;
+        loadTrack(true);
+      });
+    });
+  }
+
+  // استمع وتابع + وضع تكرار الآيات للحفظ
+  async function loadFollowVerses(surahNum) {
+    const box = document.getElementById('followVersesBox');
+    box.textContent = 'جاري تحميل الآيات...';
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.alafasy`);
+      const json = await res.json();
+      if (json.code === 200 && json.data && Array.isArray(json.data.ayahs)) {
+        followAyahs = json.data.ayahs;
+        document.getElementById('repFromInput').max = String(followAyahs.length);
+        document.getElementById('repToInput').max = String(followAyahs.length);
+        document.getElementById('repToInput').value = String(Math.min(7, followAyahs.length));
+        renderFollowVerses();
+      }
+    } catch {
+      box.textContent = 'تعذر تحميل نص الآيات.';
+    }
+  }
+
+  function renderFollowVerses() {
+    const box = document.getElementById('followVersesBox');
+    box.innerHTML = '';
+    followAyahs.forEach((ayah, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'follow-verse-item' + (idx === followActiveIdx ? ' active-blue' : '');
+      btn.dataset.fidx = String(idx);
+      btn.textContent = `${ayah.text} ﴿${ayah.numberInSurah}﴾`;
+      btn.addEventListener('click', () => {
+        isAyahRepeatMode = false;
+        playFollowAyahAt(idx, 1);
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function playFollowAyahAt(idx, targetReps = 1) {
+    if (idx < 0 || idx >= followAyahs.length) return;
+    mainAudio.pause();
+    followActiveIdx = idx;
+    const ayah = followAyahs[idx];
+
+    container.querySelectorAll('.follow-verse-item').forEach((el) => {
+      el.classList.toggle('active-blue', Number(el.dataset.fidx) === idx);
+    });
+    const activeEl = container.querySelector(`.follow-verse-item[data-fidx="${idx}"]`);
+    if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    document.getElementById('proCurrentAyahBadge').textContent = `الآية ${ayah.numberInSurah} (تكرار ${repeatDoneCount + 1}/${targetReps})`;
+    ayahAudio.src = ayah.audio;
+    ayahAudio.play().catch(() => {});
+    updateMiniPlayerVisibility();
+  }
+
+  ayahAudio.addEventListener('ended', () => {
+    if (isAyahRepeatMode) {
+      repeatDoneCount += 1;
+      if (repeatDoneCount < repeatTargetCount) {
+        playFollowAyahAt(followActiveIdx, repeatTargetCount);
+        return;
+      }
+      repeatDoneCount = 0;
+      const nextIdx = followActiveIdx + 1;
+      if (nextIdx <= repeatTo - 1 && nextIdx < followAyahs.length) {
+        playFollowAyahAt(nextIdx, repeatTargetCount);
+      } else {
+        playFollowAyahAt(repeatFrom - 1, repeatTargetCount);
+      }
+    } else if (ayahAutoAdvance && followActiveIdx + 1 < followAyahs.length) {
+      playFollowAyahAt(followActiveIdx + 1, 1);
+    }
   });
 
+  document.getElementById('startRepeatModeBtn').addEventListener('click', () => {
+    if (!followAyahs.length) return;
+    repeatFrom = Math.max(1, Math.min(followAyahs.length, Number(document.getElementById('repFromInput').value) || 1));
+    repeatTo = Math.max(repeatFrom, Math.min(followAyahs.length, Number(document.getElementById('repToInput').value) || repeatFrom));
+    repeatTargetCount = Number(document.getElementById('repCountSelect').value) || 3;
+    repeatDoneCount = 0;
+    isAyahRepeatMode = true;
+    document.getElementById('repeatStatusText').textContent = `جاري تكرار الآيات من ${repeatFrom} إلى ${repeatTo} (${repeatTargetCount} مرات لكل آية)...`;
+    playFollowAyahAt(repeatFrom - 1, repeatTargetCount);
+  });
+
+  document.getElementById('followPlayAyahsBtn').addEventListener('click', () => {
+    if (!followAyahs.length) return;
+    isAyahRepeatMode = false;
+    repeatDoneCount = 0;
+    playFollowAyahAt(followActiveIdx >= 0 ? followActiveIdx : 0, 1);
+  });
+
+  document.getElementById('openInMushafBtn').addEventListener('click', () => {
+    if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('quran');
+  });
+
+  // اقتراحات ذكية
+  container.querySelectorAll('.smart-suggest-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      currentSurah = Number(card.dataset.sugSurah) || 1;
+      const q = card.dataset.sugQ || '';
+      const found = reciters.find((r) => r.name.includes(q));
+      if (found) currentReciter = found;
+      loadTrack(true);
+    });
+  });
+
+  // الإذاعات
+  function renderRadios(filter = 'all') {
+    const grid = document.getElementById('radioGrid');
+    let list = radios;
+    if (filter === 'haramain') {
+      list = radios.filter((r) => r.name.includes('الحرم') || r.name.includes('مكة') || r.name.includes('المدينة') || isSaudiReciterName(r.name));
+    } else if (filter === 'diverse') {
+      list = radios.filter((r) => !isSaudiReciterName(r.name));
+    }
+    if (!list.length) {
+      grid.innerHTML = '<p style="color:var(--text-muted);">لا توجد إذاعات متاحة حالياً.</p>';
+      return;
+    }
+    grid.innerHTML = '';
+    list.forEach((rad) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'radio-station-btn' + (currentReciter && currentReciter.id === rad.id ? ' active' : '');
+      btn.innerHTML = `<span>${rad.name}</span><span class="radio-live-dot">● مباشر</span>`;
+      btn.addEventListener('click', () => {
+        currentReciter = rad;
+        loadTrack(true);
+        renderRadios(filter);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  document.getElementById('radioFilterPills').addEventListener('click', (e) => {
+    const pill = e.target.closest('.listen-filter-pill');
+    if (!pill) return;
+    document.querySelectorAll('#radioFilterPills .listen-filter-pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    renderRadios(pill.dataset.rfilter || 'all');
+  });
+
+  // القراء والتصفية
   function renderReciterOptions(list) {
     const sel = document.getElementById('listenReciterSelect');
     filteredReciters = list.length ? list : reciters;
-    sel.innerHTML = filteredReciters
-      .map((r, idx) => `<option value="${idx}">${r.name}</option>`)
-      .join('');
-    currentReciterIndex = 0;
+    sel.innerHTML = filteredReciters.map((r, idx) => `<option value="${idx}">${r.name}</option>`).join('');
   }
-
-  let activeQuickFilter = 'all';
 
   function applyReciterFilters() {
     const q = (document.getElementById('listenReciterSearch').value || '').trim().toLowerCase();
     let list = reciters;
-    if (activeQuickFilter === 'saudi') {
+    if (activeQuickFilter === 'famous') {
+      list = list.filter((r) => r.isFamous || isFamousReciterName(r.name));
+    } else if (activeQuickFilter === 'saudi') {
       list = list.filter((r) => r.isSaudi || isSaudiReciterName(r.name));
-    } else if (activeQuickFilter === 'radio') {
-      list = list.filter((r) => r.type === 'radio');
+    } else if (activeQuickFilter === 'riwayat') {
+      list = list.filter((r) => !r.name.includes('حفص عن عاصم') && r.type !== 'radio');
     }
     if (q) {
       list = list.filter((r) => (r.name || '').toLowerCase().includes(q));
@@ -290,8 +969,16 @@
   document.getElementById('listenReciterSearch').addEventListener('input', applyReciterFilters);
 
   document.getElementById('listenReciterSelect').addEventListener('change', (e) => {
-    currentReciterIndex = Number(e.target.value) || 0;
-    loadAndPlay(!audioEl.paused);
+    const chosen = filteredReciters[Number(e.target.value) || 0];
+    if (chosen) {
+      currentReciter = chosen;
+      loadTrack(!mainAudio.paused);
+    }
+  });
+
+  document.getElementById('listenSurahSelect').addEventListener('change', (e) => {
+    currentSurah = Number(e.target.value) || 1;
+    loadTrack(!mainAudio.paused);
   });
 
   async function loadSurahs() {
@@ -310,27 +997,12 @@
       document.getElementById('listenSurahSelect').innerHTML = surahs
         .map((s) => `<option value="${s.number}">${s.number}. ${s.name} (${s.numberOfAyahs} آية)</option>`)
         .join('');
-    } catch {
-      // احتياطي
-    }
+    } catch {}
   }
 
-  async function loadMassiveReciters() {
+  async function loadAllAudioLibraries() {
     renderReciterOptions(reciters);
     try {
-      const cached = localStorage.getItem(MP3QURAN_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 50) {
-          reciters = parsed;
-          renderReciterOptions(reciters);
-          document.getElementById('listenCountBadge').textContent = `🎙️ متاح الآن: ${reciters.length} قارئ ورواية`;
-          loadAndPlay(false);
-          return;
-        }
-      }
-
-      // جلب كافة القراء والروايات والإذاعات من 5 مصادر مفتوحة CORS للوصول لأكثر من 1000 قارئ ومصدر صوتي
       const [arRes, radiosRes, risanRes, cdnRes, alqRes, q10Res] = await Promise.allSettled([
         fetch('https://www.mp3quran.net/api/v3/reciters?language=ar').then((r) => r.json()),
         fetch('https://www.mp3quran.net/api/v3/radios?language=ar').then((r) => r.json()),
@@ -343,9 +1015,8 @@
       const map = new Map();
       FALLBACK_RECITERS.forEach((r) => map.set(r.server, r));
 
-      const addFromResponse = (json) => {
-        if (!json || !Array.isArray(json.reciters)) return;
-        json.reciters.forEach((rec) => {
+      if (arRes.status === 'fulfilled' && arRes.value && Array.isArray(arRes.value.reciters)) {
+        arRes.value.reciters.forEach((rec) => {
           if (!Array.isArray(rec.moshaf)) return;
           rec.moshaf.forEach((m) => {
             if (!m.server) return;
@@ -354,48 +1025,35 @@
               map.set(srv, {
                 id: srv,
                 name: `${rec.name} — ${m.name || 'حفص عن عاصم'}`,
-                isSaudi: isSaudiReciterName(rec.name),
                 server: srv,
-                surahList: m.surah_list || ''
+                isSaudi: isSaudiReciterName(rec.name),
+                isFamous: isFamousReciterName(rec.name)
               });
             }
           });
         });
-      };
-
-      if (arRes.status === 'fulfilled') addFromResponse(arRes.value);
+      }
 
       if (radiosRes.status === 'fulfilled' && radiosRes.value && Array.isArray(radiosRes.value.radios)) {
-        radiosRes.value.radios.forEach((rad) => {
-          if (!rad || !rad.url) return;
-          const key = `radio:${rad.url}`;
-          if (!map.has(key)) {
-            map.set(key, {
-              id: key,
-              type: 'radio',
-              url: rad.url,
-              name: `📻 ${rad.name} (بث مباشر 24 ساعة)`
-            });
-          }
-        });
+        radios = radiosRes.value.radios.map((rad) => ({
+          id: `radio:${rad.url}`,
+          type: 'radio',
+          url: rad.url,
+          name: rad.name
+        }));
+        renderRadios('all');
       }
 
       if (risanRes.status === 'fulfilled' && risanRes.value) {
         const list = Array.isArray(risanRes.value) ? risanRes.value : Object.values(risanRes.value);
         list.forEach((item) => {
-          if (!item) return;
-          const tpl = item.url || item.template || item.urlTemplate || '';
+          const tpl = item && (item.url || item.template || item.urlTemplate);
           if (!tpl) return;
           const key = `tpl:${tpl}`;
           if (!map.has(key)) {
-            const label = item.name || item.reciter || item.englishName || item.id || 'قارئ';
+            const label = item.name || item.reciter || item.englishName || 'قارئ';
             const reading = item.reading ? ` — ${item.reading}` : '';
-            map.set(key, {
-              id: key,
-              type: 'template',
-              template: tpl,
-              name: `${label}${reading}`
-            });
+            map.set(key, { id: key, type: 'template', template: tpl, name: `${label}${reading}` });
           }
         });
       }
@@ -405,12 +1063,7 @@
           if (!item || !item.identifier) return;
           const key = `islamic:${item.identifier}`;
           if (!map.has(key)) {
-            map.set(key, {
-              id: key,
-              type: 'islamic',
-              identifier: item.identifier,
-              name: `${item.name || item.englishName || item.identifier} (تلاوة كاملة)`
-            });
+            map.set(key, { id: key, type: 'islamic', identifier: item.identifier, name: `${item.name || item.englishName || item.identifier}` });
           }
         });
       }
@@ -420,12 +1073,7 @@
           if (!item || !item.identifier) return;
           const key = `islamic:${item.identifier}`;
           if (!map.has(key)) {
-            map.set(key, {
-              id: key,
-              type: 'islamic',
-              identifier: item.identifier,
-              name: `${item.name || item.englishName || item.identifier} (${item.language || 'ar'})`
-            });
+            map.set(key, { id: key, type: 'islamic', identifier: item.identifier, name: `${item.name || item.englishName || item.identifier}` });
           }
         });
       }
@@ -437,31 +1085,25 @@
           const key = `q10:${item.id}`;
           if (!map.has(key)) {
             const rName = item.name || item.arabic_name || `قارئ ${item.id}`;
-            map.set(key, {
-              id: key,
-              type: 'qiraat10',
-              qiraatId: item.id,
-              name: `${rName} (القراءات العشر)`,
-              isSaudi: isSaudiReciterName(rName)
-            });
+            map.set(key, { id: key, type: 'qiraat10', qiraatId: item.id, name: `${rName} (القراءات العشر)`, isSaudi: isSaudiReciterName(rName) });
           }
         });
       }
 
       reciters = Array.from(map.values());
-      try {
-        localStorage.setItem(MP3QURAN_CACHE_KEY, JSON.stringify(reciters));
-      } catch {
-        // تجاهل امتلاء التخزين المحلي
-      }
       renderReciterOptions(reciters);
-      document.getElementById('listenCountBadge').textContent = `🎙️ متاح الآن: ${reciters.length} قارئ ورواية`;
-      loadAndPlay(false);
+      document.getElementById('listenCountBadge').textContent = `🎙️ متاح الآن: ${reciters.length} قارئ ورواية + ${radios.length} إذاعة مباشرة`;
     } catch {
       document.getElementById('listenCountBadge').textContent = `🎙️ متاح الآن: ${reciters.length} قارئ`;
-      loadAndPlay(false);
     }
   }
 
-  loadSurahs().then(() => loadMassiveReciters());
+  // التهيئة الأولية
+  loadSurahs().then(() => {
+    renderResumeCard();
+    renderLibrary();
+    renderListenStats();
+    loadTrack(false);
+    loadAllAudioLibraries();
+  });
 })();
