@@ -308,17 +308,18 @@
 
 @media (max-width: 768px) {
   .traveler-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 0.25rem;
-  }
-  .traveler-tabs::-webkit-scrollbar {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
   }
   .traveler-tab-btn {
-    flex-shrink: 0;
+    width: 100%;
+    text-align: center;
+    padding: 0.55rem 0.4rem;
+    font-size: 0.82rem;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .traveler-smart-board {
     grid-template-columns: repeat(2, 1fr);
