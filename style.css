@@ -2042,3 +2042,36 @@ html.senior-mode .mood-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* دمج ترحيب بداية اليوم داخل بطاقة رحلتك اليوم بشكل مدمج */
+.journey-card {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.journey-card > .journey-main-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.home-hero-embedded {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.home-hero-embedded .home-hero-title {
+  font-size: 1.08rem;
+}
+
+.home-hero-embedded .home-hero-sub {
+  font-size: 0.84rem;
+}
+
+.home-hero-embedded .home-resume-grid {
+  margin-top: 0.7rem;
+  gap: 0.6rem;
+}
