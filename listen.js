@@ -4,7 +4,7 @@
   if (!container) return;
 
   const SURAHS_CACHE_KEY = 'kon_quran_surahs_v1';
-  const MP3QURAN_CACHE_KEY = 'kon_mp3quran_reciters_v3';
+  const MP3QURAN_CACHE_KEY = 'kon_mp3quran_reciters_v4';
   const FALLBACK_RECITERS = [
     { id: 'server8.mp3quran.net/afs/', name: 'مشاري راشد العفاسي — حفص عن عاصم', server: 'https://server8.mp3quran.net/afs/', surahList: '' },
     { id: 'server13.mp3quran.net/husr/', name: 'محمود خليل الحصري — حفص عن عاصم', server: 'https://server13.mp3quran.net/husr/', surahList: '' },
@@ -98,6 +98,18 @@
   }
 
   function getSurahAudioUrl(reciter, surahNum) {
+    if (reciter.type === 'radio') {
+      return reciter.url;
+    }
+    if (reciter.type === 'template') {
+      const sPad = String(surahNum).padStart(3, '0');
+      const aPad = '001';
+      return reciter.template
+        .replace(/\{surah:03d\}/g, sPad)
+        .replace(/\{surah\}/g, String(Number(surahNum)))
+        .replace(/\{ayah:03d\}/g, aPad)
+        .replace(/\{ayah\}/g, '1');
+    }
     if (reciter.type === 'islamic') {
       return `https://cdn.islamic.network/quran/audio-surah/128/${reciter.identifier}/${Number(surahNum)}.mp3`;
     }
@@ -262,10 +274,11 @@
         }
       }
 
-      // جلب كافة القراء والروايات من 4 مصادر عالمية موثوقة للوصول لأكثر من 1000 قارئ ورواية
-      const [arRes, qaRes, cdnRes, alqRes] = await Promise.allSettled([
+      // جلب كافة القراء والروايات والإذاعات من 5 مصادر مفتوحة CORS للوصول لأكثر من 1000 قارئ ومصدر صوتي
+      const [arRes, radiosRes, risanRes, cdnRes, alqRes] = await Promise.allSettled([
         fetch('https://www.mp3quran.net/api/v3/reciters?language=ar').then((r) => r.json()),
-        fetch('https://quranicaudio.com/api/qaris').then((r) => r.json()),
+        fetch('https://www.mp3quran.net/api/v3/radios?language=ar').then((r) => r.json()),
+        fetch('https://quran-json.risanb.com/audio/reciters.json').then((r) => r.json()),
         fetch('https://raw.githubusercontent.com/islamic-network/cdn/master/info/cdn_surah_audio.json').then((r) => r.json()),
         fetch('https://api.alquran.cloud/v1/edition?format=audio').then((r) => r.json())
       ]);
@@ -294,16 +307,36 @@
 
       if (arRes.status === 'fulfilled') addFromResponse(arRes.value);
 
-      if (qaRes.status === 'fulfilled' && Array.isArray(qaRes.value)) {
-        qaRes.value.forEach((q) => {
-          if (!q || !q.relative_path) return;
-          const key = `qa:${q.relative_path}`;
+      if (radiosRes.status === 'fulfilled' && radiosRes.value && Array.isArray(radiosRes.value.radios)) {
+        radiosRes.value.radios.forEach((rad) => {
+          if (!rad || !rad.url) return;
+          const key = `radio:${rad.url}`;
           if (!map.has(key)) {
             map.set(key, {
               id: key,
-              type: 'quranicaudio',
-              relativePath: q.relative_path,
-              name: `${q.arabic_name || q.name} (QuranicAudio)`
+              type: 'radio',
+              url: rad.url,
+              name: `📻 ${rad.name} (بث مباشر 24 ساعة)`
+            });
+          }
+        });
+      }
+
+      if (risanRes.status === 'fulfilled' && risanRes.value) {
+        const list = Array.isArray(risanRes.value) ? risanRes.value : Object.values(risanRes.value);
+        list.forEach((item) => {
+          if (!item) return;
+          const tpl = item.url || item.template || item.urlTemplate || '';
+          if (!tpl) return;
+          const key = `tpl:${tpl}`;
+          if (!map.has(key)) {
+            const label = item.name || item.reciter || item.englishName || item.id || 'قارئ';
+            const reading = item.reading ? ` — ${item.reading}` : '';
+            map.set(key, {
+              id: key,
+              type: 'template',
+              template: tpl,
+              name: `${label}${reading}`
             });
           }
         });
