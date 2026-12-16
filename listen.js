@@ -31,31 +31,31 @@
   }
 
   const FALLBACK_RECITERS = [
-    { id: 'https://server11.mp3quran.net/sds/', name: '🇸🇦 عبد الرحمن السديس — إمام الحرم المكي', server: 'https://server11.mp3quran.net/sds/', isSaudi: true, isFamous: true },
-    { id: 'https://server7.mp3quran.net/shur/', name: '🇸🇦 سعود الشريم — إمام الحرم المكي', server: 'https://server7.mp3quran.net/shur/', isSaudi: true, isFamous: true },
-    { id: 'https://server12.mp3quran.net/maher/', name: '🇸🇦 ماهر المعيقلي — إمام الحرم المكي', server: 'https://server12.mp3quran.net/maher/', isSaudi: true, isFamous: true },
-    { id: 'https://server11.mp3quran.net/yasser/', name: '🇸🇦 ياسر الدوسري — إمام الحرم المكي', server: 'https://server11.mp3quran.net/yasser/', isSaudi: true, isFamous: true },
-    { id: 'https://server6.mp3quran.net/qtm/', name: '🇸🇦 ناصر القطامي — الرياض', server: 'https://server6.mp3quran.net/qtm/', isSaudi: true, isFamous: true },
-    { id: 'https://server10.mp3quran.net/jleel/', name: '🇸🇦 خالد الجليل — الرياض', server: 'https://server10.mp3quran.net/jleel/', isSaudi: true },
-    { id: 'https://server6.mp3quran.net/balilah/', name: '🇸🇦 بندر بليلة — إمام الحرم المكي', server: 'https://server6.mp3quran.net/balilah/', isSaudi: true },
-    { id: 'https://server13.mp3quran.net/jhn/', name: '🇸🇦 عبد الله عواد الجهني — إمام الحرم المكي', server: 'https://server13.mp3quran.net/jhn/', isSaudi: true },
-    { id: 'https://server7.mp3quran.net/s_gmd/', name: '🇸🇦 سعد الغامدي — الدمام', server: 'https://server7.mp3quran.net/s_gmd/', isSaudi: true, isFamous: true },
-    { id: 'https://server10.mp3quran.net/ajm/', name: '🇸🇦 أحمد بن علي العجمي — الخبر', server: 'https://server10.mp3quran.net/ajm/', isSaudi: true, isFamous: true },
-    { id: 'https://server9.mp3quran.net/hthfi/', name: '🇸🇦 علي الحذيفي — إمام الحرم النبوي', server: 'https://server9.mp3quran.net/hthfi/', isSaudi: true, isFamous: true },
-    { id: 'https://server11.mp3quran.net/a_jbr/', name: '🇸🇦 علي جابر — إمام الحرم المكي رحمه الله', server: 'https://server11.mp3quran.net/a_jbr/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/ayyub/', name: '🇸🇦 محمد أيوب — إمام الحرم النبوي رحمه الله', server: 'https://server8.mp3quran.net/ayyub/', isSaudi: true, isFamous: true },
-    { id: 'https://server6.mp3quran.net/buayjan/', name: '🇸🇦 عبد الله البعيجان — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/buayjan/', isSaudi: true },
-    { id: 'https://server6.mp3quran.net/budair/', name: '🇸🇦 صلاح البدير — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/budair/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/qasm/', name: '🇸🇦 عبد المحسن القاسم — إمام الحرم النبوي', server: 'https://server8.mp3quran.net/qasm/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/lhdan/', name: '🇸🇦 محمد اللحيدان — الرياض', server: 'https://server8.mp3quran.net/lhdan/', isSaudi: true },
-    { id: 'https://server6.mp3quran.net/mhsny/', name: '🇸🇦 محمد المحيسني — مكة المكرمة', server: 'https://server6.mp3quran.net/mhsny/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/klbani/', name: '🇸🇦 عادل الكلباني — الرياض', server: 'https://server8.mp3quran.net/klbani/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/wdood/', name: '🇸🇦 عبد الودود حنيف — المدينة المنورة', server: 'https://server8.mp3quran.net/wdood/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/mtrod/', name: '🇸🇦 عبد الله المطرود — الرياض', server: 'https://server8.mp3quran.net/mtrod/', isSaudi: true },
-    { id: 'https://server6.mp3quran.net/akdr/', name: '🇸🇦 إبراهيم الأخضر — المدينة المنورة', server: 'https://server6.mp3quran.net/akdr/', isSaudi: true },
-    { id: 'https://server12.mp3quran.net/kyat/', name: '🇸🇦 عبد الله خياط — إمام الحرم المكي رحمه الله', server: 'https://server12.mp3quran.net/kyat/', isSaudi: true },
-    { id: 'https://server6.mp3quran.net/ryan/', name: '🇸🇦 عادل ريان — جدة', server: 'https://server6.mp3quran.net/ryan/', isSaudi: true },
-    { id: 'https://server8.mp3quran.net/a_ahmed/', name: '🇸🇦 عبد العزيز الأحمد — القصيم', server: 'https://server8.mp3quran.net/a_ahmed/', isSaudi: true },
+    { id: 'https://server11.mp3quran.net/sds/', name: '🕌 عبد الرحمن السديس — إمام الحرم المكي', server: 'https://server11.mp3quran.net/sds/', isSaudi: true, isFamous: true },
+    { id: 'https://server7.mp3quran.net/shur/', name: '🕌 سعود الشريم — إمام الحرم المكي', server: 'https://server7.mp3quran.net/shur/', isSaudi: true, isFamous: true },
+    { id: 'https://server12.mp3quran.net/maher/', name: '🕌 ماهر المعيقلي — إمام الحرم المكي', server: 'https://server12.mp3quran.net/maher/', isSaudi: true, isFamous: true },
+    { id: 'https://server11.mp3quran.net/yasser/', name: '🕌 ياسر الدوسري — إمام الحرم المكي', server: 'https://server11.mp3quran.net/yasser/', isSaudi: true, isFamous: true },
+    { id: 'https://server6.mp3quran.net/qtm/', name: '🕌 ناصر القطامي — الرياض', server: 'https://server6.mp3quran.net/qtm/', isSaudi: true, isFamous: true },
+    { id: 'https://server10.mp3quran.net/jleel/', name: '🕌 خالد الجليل — الرياض', server: 'https://server10.mp3quran.net/jleel/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/balilah/', name: '🕌 بندر بليلة — إمام الحرم المكي', server: 'https://server6.mp3quran.net/balilah/', isSaudi: true },
+    { id: 'https://server13.mp3quran.net/jhn/', name: '🕌 عبد الله عواد الجهني — إمام الحرم المكي', server: 'https://server13.mp3quran.net/jhn/', isSaudi: true },
+    { id: 'https://server7.mp3quran.net/s_gmd/', name: '🕌 سعد الغامدي — الدمام', server: 'https://server7.mp3quran.net/s_gmd/', isSaudi: true, isFamous: true },
+    { id: 'https://server10.mp3quran.net/ajm/', name: '🕌 أحمد بن علي العجمي — الخبر', server: 'https://server10.mp3quran.net/ajm/', isSaudi: true, isFamous: true },
+    { id: 'https://server9.mp3quran.net/hthfi/', name: '🕌 علي الحذيفي — إمام الحرم النبوي', server: 'https://server9.mp3quran.net/hthfi/', isSaudi: true, isFamous: true },
+    { id: 'https://server11.mp3quran.net/a_jbr/', name: '🕌 علي جابر — إمام الحرم المكي رحمه الله', server: 'https://server11.mp3quran.net/a_jbr/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/ayyub/', name: '🕌 محمد أيوب — إمام الحرم النبوي رحمه الله', server: 'https://server8.mp3quran.net/ayyub/', isSaudi: true, isFamous: true },
+    { id: 'https://server6.mp3quran.net/buayjan/', name: '🕌 عبد الله البعيجان — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/buayjan/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/budair/', name: '🕌 صلاح البدير — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/budair/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/qasm/', name: '🕌 عبد المحسن القاسم — إمام الحرم النبوي', server: 'https://server8.mp3quran.net/qasm/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/lhdan/', name: '🕌 محمد اللحيدان — الرياض', server: 'https://server8.mp3quran.net/lhdan/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/mhsny/', name: '🕌 محمد المحيسني — مكة المكرمة', server: 'https://server6.mp3quran.net/mhsny/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/klbani/', name: '🕌 عادل الكلباني — الرياض', server: 'https://server8.mp3quran.net/klbani/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/wdood/', name: '🕌 عبد الودود حنيف — المدينة المنورة', server: 'https://server8.mp3quran.net/wdood/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/mtrod/', name: '🕌 عبد الله المطرود — الرياض', server: 'https://server8.mp3quran.net/mtrod/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/akdr/', name: '🕌 إبراهيم الأخضر — المدينة المنورة', server: 'https://server6.mp3quran.net/akdr/', isSaudi: true },
+    { id: 'https://server12.mp3quran.net/kyat/', name: '🕌 عبد الله خياط — إمام الحرم المكي رحمه الله', server: 'https://server12.mp3quran.net/kyat/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/ryan/', name: '🕌 عادل ريان — جدة', server: 'https://server6.mp3quran.net/ryan/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/a_ahmed/', name: '🕌 عبد العزيز الأحمد — القصيم', server: 'https://server8.mp3quran.net/a_ahmed/', isSaudi: true },
     { id: 'https://server8.mp3quran.net/afs/', name: 'مشاري راشد العفاسي — حفص عن عاصم', server: 'https://server8.mp3quran.net/afs/', isFamous: true },
     { id: 'https://server13.mp3quran.net/husr/', name: 'محمود خليل الحصري — حفص عن عاصم', server: 'https://server13.mp3quran.net/husr/', isFamous: true },
     { id: 'https://server10.mp3quran.net/minsh/', name: 'محمد صديق المنشاوي — حفص عن عاصم', server: 'https://server10.mp3quran.net/minsh/', isFamous: true },
@@ -180,7 +180,7 @@
       <div class="listen-filter-pills" id="listenFilterPills">
         <button type="button" class="listen-filter-pill active" data-lfilter="all">🌍 جميع القراء</button>
         <button type="button" class="listen-filter-pill" data-lfilter="famous">⭐ أشهر القراء</button>
-        <button type="button" class="listen-filter-pill" data-lfilter="saudi">🇸🇦 القراء السعوديون</button>
+        <button type="button" class="listen-filter-pill" data-lfilter="saudi">🕌 القراء السعوديون</button>
         <button type="button" class="listen-filter-pill" data-lfilter="riwayat">📜 الروايات المختلفة</button>
       </div>
       <div class="listen-controls-grid">
@@ -254,7 +254,7 @@
     <!-- المشغل الاحترافي -->
     <section class="pro-player-card" id="proPlayerCard">
       <div class="pro-player-top">
-        <div class="pro-artwork" id="proArtwork">﷽</div>
+        <div class="pro-artwork" id="proArtwork">🎧</div>
         <div class="pro-track-meta">
           <h3 id="proTrackSurah" class="pro-track-surah">سورة الفاتحة</h3>
           <p id="proTrackReciter" class="pro-track-reciter">عبد الرحمن السديس — إمام الحرم المكي</p>
