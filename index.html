@@ -9,13 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=28" />
-  <link rel="stylesheet" href="prayer.css?v=28" />
-  <link rel="stylesheet" href="tarteel.css?v=28" />
-  <link rel="stylesheet" href="traveler.css?v=28" />
-  <link rel="stylesheet" href="adhkar.css?v=28" />
-  <link rel="stylesheet" href="quran.css?v=28" />
-  <link rel="stylesheet" href="listen.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=31" />
+  <link rel="stylesheet" href="prayer.css?v=31" />
+  <link rel="stylesheet" href="tarteel.css?v=31" />
+  <link rel="stylesheet" href="traveler.css?v=31" />
+  <link rel="stylesheet" href="adhkar.css?v=31" />
+  <link rel="stylesheet" href="quran.css?v=31" />
+  <link rel="stylesheet" href="listen.css?v=31" />
+  <link rel="stylesheet" href="reels.css?v=31" />
 </head>
 <body>
   <div class="app-shell">
@@ -75,7 +76,6 @@
         <a href="#reels" class="nav-item" data-nav="reels">
           <span class="nav-icon">🎬</span>
           <span class="nav-label">صانع الفيديوهات</span>
-          <span class="nav-soon-tag">قريباً</span>
         </a>
         <a href="#kids" class="nav-item" data-nav="kids">
           <span class="nav-icon">🌱</span>
@@ -339,11 +339,11 @@
               <span class="status-pill status-pill-ready">متاح الآن ✓</span>
             </article>
 
-            <article id="reels" class="module-card">
+            <article id="reels" class="module-card module-card-ready" data-nav="reels" role="button" tabindex="0">
               <div class="module-icon">🎬</div>
               <h3>صانع الفيديوهات الدينية</h3>
-              <p>اختر صورة من أكثر من مليون صورة مع الآيات والقارئ والخط لإنشاء فيديو تلاوة مجاناً.</p>
-              <span class="status-pill">قريباً</span>
+              <p>صمّم فيديو تلاوة أو ذكر بجودة عالية مع القارئ والخلفية وحمّله مجاناً بصيغة فيديو أو صورة.</p>
+              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
             </article>
 
             <article id="kids" class="module-card">
@@ -370,6 +370,7 @@
       <section id="view-adhkar" class="main-content app-view" data-view="adhkar" hidden></section>
       <section id="view-quran" class="main-content app-view" data-view="quran" hidden></section>
       <section id="view-listen" class="main-content app-view" data-view="listen" hidden></section>
+      <section id="view-reels" class="main-content app-view" data-view="reels" hidden></section>
 
       <footer class="footer">
         <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
@@ -497,12 +498,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=28"></script>
-  <script src="prayer.js?v=28"></script>
-  <script src="tarteel.js?v=28"></script>
-  <script src="traveler.js?v=28"></script>
-  <script src="adhkar.js?v=28"></script>
-  <script src="quran.js?v=28"></script>
-  <script src="listen.js?v=28"></script>
+  <script src="app.js?v=31"></script>
+  <script src="prayer.js?v=31"></script>
+  <script src="tarteel.js?v=31"></script>
+  <script src="traveler.js?v=31"></script>
+  <script src="adhkar.js?v=31"></script>
+  <script src="quran.js?v=31"></script>
+  <script src="listen.js?v=31"></script>
+  <script src="reels.js?v=31"></script>
 </body>
 </html>

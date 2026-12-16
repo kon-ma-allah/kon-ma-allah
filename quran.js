@@ -1,42 +1,52 @@
-/* قسم المصحف الشريف التفاعلي وخطط الختمة — ملف مستقل (quran.js) */
+/* ================================================================
+   قسم المصحف الشريف التفاعلي وخطط الختمة المتكامل — quran.js
+   تطوير المرحلة الأولى: مصحف المدينة (604 صفحات) + البحث + العلامات
+   والملاحظات + نطق الكلمات + نظام الختمة المتكامل + شهادة الإتمام
+   ================================================================ */
 (function () {
   const container = document.getElementById('view-quran');
   if (!container) return;
 
   const SURAHS_CACHE_KEY = 'kon_quran_surahs_v1';
   const BOOKMARK_KEY = 'kon_quran_bookmark_v1';
-  const KHATMA_KEY = 'kon_quran_khatma_v1';
+  const MULTI_BM_KEY = 'kon_quran_multi_bm_v1';
+  const FAVS_KEY = 'kon_quran_favs_v1';
+  const NOTES_KEY = 'kon_quran_notes_v1';
+  const KHATMA_KEY = 'kon_quran_khatma_v2';
+  const KHATMA_HISTORY_KEY = 'kon_quran_khatma_hist_v1';
   const STATS_KEY = 'kon_quran_stats_v1';
-  const RECITERS_CACHE_KEY = 'kon_quran_reciters_v1';
+
+  // بداية صفحات الأجزاء الثلاثين وفق مصحف المدينة (604 صفحات)
+  const JUZ_START_PAGES = [
+    1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
+    201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+    402, 422, 442, 462, 482, 502, 522, 542, 562, 582
+  ];
 
   const CURATED_RECITERS = [
     { identifier: 'ar.alafasy', name: 'مشاري راشد العفاسي' },
     { identifier: 'ar.husary', name: 'محمود خليل الحصري' },
     { identifier: 'ar.minshawi', name: 'محمد صديق المنشاوي' },
-    { identifier: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد (مرتل)' },
+    { identifier: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد' },
     { identifier: 'ar.abdurrahmaansudais', name: 'عبد الرحمن السديس' },
+    { identifier: 'ar.saoodshuraym', name: 'سعود الشريم' },
     { identifier: 'ar.mahermuaiqly', name: 'ماهر المعيقلي' },
-    { identifier: 'ar.shaatree', name: 'أبو بكر الشاطري' },
-    { identifier: 'ar.ahmedajamy', name: 'أحمد بن علي العجمي' },
-    { identifier: 'ar.hudhaify', name: 'علي بن عبد الرحمن الحذيفي' },
-    { identifier: 'ar.muhammadayyoub', name: 'محمد أيوب' },
-    { identifier: 'ar.muhammadjibreel', name: 'محمد جبريل' },
-    { identifier: 'ar.saoodshuraym', name: 'سعود الشريم' }
+    { identifier: 'ar.yasseraldossari', name: 'ياسر الدوسري' }
   ];
 
   let surahs = [];
-  let allReciters = [...CURATED_RECITERS];
-  let currentMode = 'surah'; // 'surah' | 'page'
-  let currentSurah = 1;
   let currentPage = 1;
   let currentAyahs = [];
-  let selectedAyah = null;
+  let selectedIdx = -1;
   let selectedWord = '';
   let currentReciter = 'ar.alafasy';
-  let fontSize = 1.58;
+  let currentTafsirEdition = 'ar.muyassar';
+  let fontSizeRem = 1.68;
+  let lineHeightVal = 2.25;
   let isPaperMode = false;
+  let wordLearnMode = false;
   let isPlayingContinuous = false;
-  let playingIndex = -1;
+  let playingIdx = -1;
   const audioEl = new Audio();
 
   function toast(msg) {
@@ -45,664 +55,850 @@
     }
   }
 
-  function getMonthKey() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  }
-
-  function getTodayKey() {
+  function todayStr() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  function loadStats() {
+  function monthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function readJson(key, fallback) {
     try {
-      const raw = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
-      const mKey = getMonthKey();
-      const tKey = getTodayKey();
-      if (raw.monthKey !== mKey) {
-        return {
-          monthKey: mKey,
-          pagesThisMonth: 0,
-          todayKey: tKey,
-          pagesToday: 0,
-          ayahsListened: raw.ayahsListened || 0,
-          streakDays: raw.streakDays || 0,
-          lastActiveDay: raw.lastActiveDay || ''
-        };
-      }
-      if (raw.todayKey !== tKey) {
-        raw.todayKey = tKey;
-        raw.pagesToday = 0;
-      }
-      return raw;
+      const val = JSON.parse(localStorage.getItem(key) || 'null');
+      return val === null ? fallback : val;
     } catch {
-      return { monthKey: getMonthKey(), pagesThisMonth: 0, todayKey: getTodayKey(), pagesToday: 0, ayahsListened: 0, streakDays: 0, lastActiveDay: '' };
+      return fallback;
     }
   }
 
-  function saveStats(stats) {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  function writeJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  function loadStats() {
+    const raw = readJson(STATS_KEY, {});
+    const mk = monthKey();
+    if (!raw[mk]) raw[mk] = { pages: 0, ayahsListened: 0, days: {} };
+    return raw;
   }
 
   function recordPageRead(count = 1) {
     const stats = loadStats();
-    const tKey = getTodayKey();
-    stats.pagesThisMonth = (stats.pagesThisMonth || 0) + count;
-    stats.pagesToday = (stats.pagesToday || 0) + count;
-    if (stats.lastActiveDay !== tKey) {
-      stats.streakDays = (stats.streakDays || 0) + 1;
-      stats.lastActiveDay = tKey;
-    }
-    saveStats(stats);
-    renderMonthlyStats();
+    const mk = monthKey();
+    const tk = todayStr();
+    stats[mk].pages = (stats[mk].pages || 0) + count;
+    stats[mk].days[tk] = (stats[mk].days[tk] || 0) + count;
+    writeJson(STATS_KEY, stats);
+    renderStats();
   }
 
   function recordAyahListened() {
     const stats = loadStats();
-    stats.ayahsListened = (stats.ayahsListened || 0) + 1;
-    saveStats(stats);
-    renderMonthlyStats();
+    const mk = monthKey();
+    stats[mk].ayahsListened = (stats[mk].ayahsListened || 0) + 1;
+    writeJson(STATS_KEY, stats);
   }
 
-  // بناء الواجهة الرئيسية للقسم
-  container.innerHTML = `
-    <div class="quran-header">
-      <div>
-        <h2>📖 المصحف الشريف التفاعلي وخطط الختمة</h2>
-        <p>اقرأ بتدبر، اضغط على أي كلمة لنطقها أو أي آية لتفسيرها والاستماع لها، وتابع خطة ختمتك وإحصاءاتك</p>
-      </div>
-      <button type="button" class="back-home-btn" id="quranBackHomeBtn">🏠 العودة للرئيسية</button>
-    </div>
-
-    <div class="quran-tabs" role="tablist">
-      <button type="button" class="quran-tab-btn active" data-qtab="reader">📖 المصحف التفاعلي</button>
-      <button type="button" class="quran-tab-btn" data-qtab="khatma">📅 خطط الختمة</button>
-      <button type="button" class="quran-tab-btn" data-qtab="stats">📊 إحصاءات القراءة</button>
-    </div>
-
-    <!-- التبويب 1: المصحف التفاعلي -->
-    <section class="quran-panel" id="qpanel-reader">
-      <div id="quranResumeBanner" class="quran-resume-banner" hidden>
-        <span id="quranResumeText">🔖 توقفت سابقاً عند...</span>
-        <button type="button" class="q-btn q-btn-primary" id="quranResumeBtn">متابعة القراءة</button>
-      </div>
-
-      <div class="quran-card">
-        <div class="quran-controls-grid">
-          <div class="quran-field">
-            <label for="quranSurahSelect">السورة (114 سورة)</label>
-            <select id="quranSurahSelect" class="quran-select"></select>
+  function buildUI() {
+    container.innerHTML = `
+      <div class="quran-wrap">
+        <div class="quran-hero">
+          <div>
+            <h2>📖 المصحف الشريف التفاعلي وخطط الختمة</h2>
+            <p>مصحف المدينة (604 صفحات) مع نطق الكلمات، التفاسير الموثوقة، البحث، العلامات والملاحظات، ورفيق الختمة الذكي.</p>
           </div>
-          <div class="quran-field">
-            <label for="quranPageInput">رقم الصفحة (1 - 604)</label>
-            <div style="display:flex; gap:0.4rem;">
-              <input id="quranPageInput" type="number" min="1" max="604" value="1" class="quran-input" />
-              <button type="button" id="quranGoPageBtn" class="q-btn">انتقال</button>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="quran-btn" id="qPaperModeBtn">📜 وضع الورق</button>
+            <button type="button" class="quran-btn" id="qWordModeBtn">🔤 تعلم كلمة بكلمة</button>
+          </div>
+        </div>
+
+        <div class="quran-tabs" role="tablist">
+          <button type="button" class="quran-tab-btn active" data-qtab="reader">📖 المصحف التفاعلي</button>
+          <button type="button" class="quran-tab-btn" data-qtab="khatma">📅 خطط الختمة</button>
+          <button type="button" class="quran-tab-btn" data-qtab="saved">📌 علاماتي وملاحظاتي</button>
+          <button type="button" class="quran-tab-btn" data-qtab="stats">📊 الإحصائيات</button>
+        </div>
+
+        <!-- 1. المصحف التفاعلي -->
+        <section class="quran-panel" id="qpanel-reader">
+          <div id="qResumeBar" class="quran-resume-bar" hidden></div>
+
+          <!-- شريط البحث القرآني -->
+          <div class="quran-search-bar">
+            <input type="text" id="qSearchInput" class="quran-input" placeholder="🔍 ابحث بكلمة أو جزء من آية (مثال: الرحمة، الصبر، آية الكرسي)..." />
+            <button type="button" id="qSearchBtn" class="quran-btn quran-btn-primary">بحث</button>
+          </div>
+          <div id="qSearchResults" class="quran-search-results" hidden></div>
+
+          <!-- شريط الانتقال السريع وأدوات القراءة -->
+          <div class="quran-toolbar">
+            <div class="quran-tool-group">
+              <select id="qSurahJump" class="quran-select" aria-label="اختر السورة"></select>
+              <select id="qJuzJump" class="quran-select" aria-label="اختر الجزء">
+                ${JUZ_START_PAGES.map((_, i) => `<option value="${i + 1}">الجزء ${i + 1}</option>`).join('')}
+              </select>
+              <input type="number" id="qPageInput" class="quran-input" min="1" max="604" value="1" style="width:74px;" aria-label="رقم الصفحة" />
+              <button type="button" id="qGoPageBtn" class="quran-btn">انتقال</button>
+            </div>
+            <div class="quran-tool-group" style="margin-inline-start:auto;">
+              <select id="qReciterSelect" class="quran-select" aria-label="اختر القارئ">
+                ${CURATED_RECITERS.map((r) => `<option value="${r.identifier}">${r.name}</option>`).join('')}
+              </select>
+              <button type="button" id="qPlayPageBtn" class="quran-btn quran-btn-primary">▶️ تلاوة الصفحة</button>
+              <button type="button" id="qFontMinusBtn" class="quran-btn" title="تصغير الخط">A-</button>
+              <button type="button" id="qFontPlusBtn" class="quran-btn" title="تكبير الخط">A+</button>
+              <button type="button" id="qLineToggleBtn" class="quran-btn" title="تباعد السطور">↕ تباعد</button>
             </div>
           </div>
 
-        </div>
+          <div class="quran-reader-grid">
+            <!-- صفحة المصحف -->
+            <div class="mushaf-card" id="mushafCard">
+              <div class="mushaf-meta-bar">
+                <span id="mushafMetaSurah">سورة الفاتحة</span>
+                <span id="mushafMetaJuz">الجزء 1</span>
+                <span id="mushafMetaPage">صفحة 1 من 604</span>
+              </div>
+              <div id="mushafBody" class="mushaf-text" style="font-size:${fontSizeRem}rem; line-height:${lineHeightVal};">جاري تحميل الصفحة...</div>
 
-        <div class="quran-toolbar">
-          <div class="quran-btn-group">
-            <button type="button" id="qFontMinusBtn" class="q-btn" title="تصغير الخط">A-</button>
-            <button type="button" id="qFontPlusBtn" class="q-btn" title="تكبير الخط">A+</button>
-            <button type="button" id="qPaperToggleBtn" class="q-btn">📜 ورق المصحف</button>
-          </div>
-          <div class="quran-btn-group">
-            <button type="button" id="qMarkPageReadBtn" class="q-btn">✅ احتساب الصفحة في وردي</button>
-          </div>
-        </div>
-      </div>
+              <!-- قائمة إجراءات الآية المحددة -->
+              <div id="ayahActionBar" class="ayah-action-bar" hidden></div>
 
-      <div class="quran-layout">
-        <div class="mushaf-surface" id="mushafSurface">
-          <div class="mushaf-meta-bar">
-            <span id="mushafMetaTitle">جاري التحميل...</span>
-            <span id="mushafMetaJuz">--</span>
-          </div>
-          <div id="mushafBismillah" class="mushaf-bismillah" hidden>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-          <div id="mushafTextFlow" class="mushaf-text-flow">جاري تحميل الآيات الكريمة...</div>
-          <div class="mushaf-page-footer">
-            <button type="button" id="qPrevUnitBtn" class="q-btn">⬅️ السابق</button>
-            <span id="qUnitIndicator" style="color:var(--text-muted); font-size:0.88rem;">--</span>
-            <button type="button" id="qNextUnitBtn" class="q-btn">التالي ➡️</button>
-          </div>
-        </div>
-
-        <aside class="inspector-card" aria-label="نطق الكلمة والتفسير">
-          <h3>✨ نطق الكلمة والتفسير</h3>
-          <p id="inspectorHint" style="color:var(--text-muted); font-size:0.88rem; margin:0 0 0.75rem;">
-            اضغط على أي كلمة أو آية في المصحف لسماع نطقها وقراءة التفسير الميسّر.
-          </p>
-
-          <div id="inspectorWordBox" class="inspector-word-box" hidden>
-            <div>
-              <small style="color:var(--text-muted); display:block;">الكلمة المحددة:</small>
-              <span id="inspectorWordText" class="inspector-word-text"></span>
+              <div class="mushaf-page-nav">
+                <button type="button" id="qPrevPageBtn" class="quran-btn">→ الصفحة السابقة</button>
+                <span id="qBottomPageLabel" style="font-size:0.85rem; font-weight:700; color:var(--accent);">1 / 604</span>
+                <button type="button" id="qNextPageBtn" class="quran-btn quran-btn-primary">الصفحة التالية ←</button>
+              </div>
             </div>
-            <button type="button" id="pronounceWordBtn" class="q-btn q-btn-primary">🔊 نطق</button>
+
+            <!-- لوحة التفسير ونطق الكلمة -->
+            <aside class="quran-side-panel" id="qSidePanel">
+              <div class="qside-box">
+                <h4>🔊 نطق الكلمة القرآنية</h4>
+                <div class="qside-word-big" id="qSelectedWordBig">اضغط على أي كلمة</div>
+                <p id="qWordHint" style="margin:0 0 0.5rem; font-size:0.82rem; color:var(--text-muted); text-align:center;">
+                  اضغط على أي كلمة في المصحف لسماع نطقها بالتشكيل، أو اضغط على رقم الآية ﴿١﴾ لعرض قائمة الخيارات.
+                </p>
+                <div style="display:flex; gap:0.4rem; justify-content:center;">
+                  <button type="button" id="qSpeakWordBtn" class="quran-btn quran-btn-primary" disabled>🔊 انطق الكلمة</button>
+                  <button type="button" id="qPlaySelectedAyahBtn" class="quran-btn" disabled>▶️ الآية كاملة</button>
+                </div>
+              </div>
+
+              <div class="qside-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.45rem;">
+                  <h4 style="margin:0;">📘 التفسير والترجمة</h4>
+                  <select id="qTafsirSource" class="quran-select" style="font-size:0.78rem; padding:0.25rem 0.45rem;">
+                    <option value="ar.muyassar">التفسير الميسر</option>
+                    <option value="ar.jalalayn">تفسير الجلالين</option>
+                    <option value="en.sahih">الترجمة الإنجليزية</option>
+                  </select>
+                </div>
+                <div id="qTafsirText" class="qside-tafsir-text">اختر آية من المصحف لعرض التفسير الموثوق أو الترجمة هنا.</div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 2. خطط الختمة المتكاملة -->
+        <section class="quran-panel" id="qpanel-khatma" hidden>
+          <div class="khatma-presets" id="khatmaPresets">
+            <button type="button" class="khatma-preset-btn" data-days="7"><strong>7 أيام</strong><span>~86 صفحة/يوم</span></button>
+            <button type="button" class="khatma-preset-btn" data-days="15"><strong>15 يوماً</strong><span>~40 صفحة/يوم</span></button>
+            <button type="button" class="khatma-preset-btn active" data-days="30"><strong>30 يوماً</strong><span>~20 صفحة/يوم</span></button>
+            <button type="button" class="khatma-preset-btn" data-days="60"><strong>60 يوماً</strong><span>~10 صفحات/يوم</span></button>
+            <button type="button" class="khatma-preset-btn" data-days="custom"><strong>مخصصة</strong><span>حدد المدة</span></button>
           </div>
 
-          <div id="inspectorAyahControls" hidden>
-            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:0.65rem;">
-              <button type="button" id="playSingleAyahBtn" class="q-btn q-btn-primary">🔊 استماع للآية</button>
-              <button type="button" id="bookmarkAyahBtn" class="q-btn">🔖 حفظ علامة وقف</button>
+          <div class="khatma-card" id="khatmaActiveCard"></div>
+
+          <div class="khatma-card">
+            <h3 style="margin:0 0 0.75rem; font-size:1.05rem;">⚙️ إنشاء أو تعديل خطة الختمة</h3>
+            <div class="khatma-form-grid">
+              <label class="khatma-form-field">
+                مدة الختمة (أيام)
+                <input type="number" id="kDaysInput" class="quran-input" min="1" max="365" value="30" />
+              </label>
+              <label class="khatma-form-field">
+                تاريخ البداية
+                <input type="date" id="kStartInput" class="quran-input" />
+              </label>
+              <label class="khatma-form-field">
+                تذكير يومي (اختياري)
+                <input type="time" id="kRemindInput" class="quran-input" value="20:00" />
+              </label>
             </div>
-            <div id="inspectorAyahRef" style="font-weight:700; color:var(--accent); font-size:0.9rem;"></div>
-            <div id="inspectorTafsirBox" class="inspector-tafsir-box">جاري جلب التفسير الميسّر...</div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" id="kSavePlanBtn" class="quran-btn quran-btn-primary">💾 حفظ الخطة والبدء</button>
+              <button type="button" id="kResetPlanBtn" class="quran-btn">🔄 بدء ختمة جديدة من ص 1</button>
+            </div>
           </div>
-        </aside>
+
+          <div class="khatma-card" id="khatmaHistoryCard">
+            <h3 style="margin:0 0 0.65rem; font-size:1.05rem;">🏆 سجل الختمات السابقة</h3>
+            <div id="khatmaHistoryList" style="font-size:0.88rem; color:var(--text-muted);">لا توجد ختمات مكتملة بعد — ابدأ الآن وسيُسجّل إنجازك هنا!</div>
+          </div>
+        </section>
+
+        <!-- 3. العلامات والملاحظات والمفضلة -->
+        <section class="quran-panel" id="qpanel-saved" hidden>
+          <div class="khatma-card">
+            <h3 style="margin:0 0 0.65rem; font-size:1.05rem;">🔖 العلامات المرجعية المتعددة</h3>
+            <div id="qMultiBmList" class="quran-saved-list"></div>
+          </div>
+          <div class="khatma-card">
+            <h3 style="margin:0 0 0.65rem; font-size:1.05rem;">⭐ الآيات المفضلة</h3>
+            <div id="qFavsList" class="quran-saved-list"></div>
+          </div>
+          <div class="khatma-card">
+            <h3 style="margin:0 0 0.65rem; font-size:1.05rem;">📝 ملاحظاتي بجوار الآيات</h3>
+            <div id="qNotesList" class="quran-saved-list"></div>
+          </div>
+        </section>
+
+        <!-- 4. الإحصائيات التشجيعية -->
+        <section class="quran-panel" id="qpanel-stats" hidden>
+          <div class="khatma-card">
+            <h3 style="margin:0 0 0.7rem; font-size:1.1rem;">📊 إحصائيات القراءة لهذا الشهر</h3>
+            <div id="qStatsSummary" class="khatma-stats-row"></div>
+            <p style="font-size:0.86rem; color:var(--text-muted); margin:0.5rem 0 0;">
+              🌿 تذكّر: كل صفحة تقرأها تُكتب لك حسنات مضاعفة، فلا تحبط إن فاتك يوم — واصل بخطى هادئة ومستمرة.
+            </p>
+          </div>
+        </section>
       </div>
-    </section>
+    `;
+  }
 
-    <!-- التبويب 3: خطط الختمة -->
-    <section class="quran-panel" id="qpanel-khatma" hidden>
-      <div class="quran-card">
-        <h3 style="margin-top:0;">📅 صمّم خطة ختمتك للقرآن الكريم (604 صفحة)</h3>
-        <p style="color:var(--text-muted); font-size:0.92rem;">اختر المدة المناسبة لك ليحسب التطبيق وردك اليومي وبعد كل صلاة تلقائياً.</p>
+  buildUI();
 
-        <div class="khatma-presets">
-          <button type="button" class="khatma-preset-btn" data-days="15">ختمة 15 يوماً</button>
-          <button type="button" class="khatma-preset-btn active" data-days="30">ختمة 30 يوماً (شهر)</button>
-          <button type="button" class="khatma-preset-btn" data-days="60">ختمة 60 يوماً</button>
-          <div style="display:flex; align-items:center; gap:0.4rem;">
-            <input type="number" id="khatmaCustomDays" min="1" max="365" value="30" class="quran-input" style="width:95px;" />
-            <button type="button" id="khatmaApplyDaysBtn" class="q-btn q-btn-primary">تطبيق</button>
-          </div>
-        </div>
-
-        <div class="khatma-stats-grid">
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="khatmaDailyPages">21</span>
-            <span class="q-stat-lbl">صفحة يومياً</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="khatmaPerPrayer">4</span>
-            <span class="q-stat-lbl">صفحات تقريباً بعد كل صلاة</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="khatmaPagesDone">0 / 604</span>
-            <span class="q-stat-lbl">إجمالي الصفحات المنجزة</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="khatmaDaysLeft">30</span>
-            <span class="q-stat-lbl">يوم متبقٍ</span>
-          </div>
-        </div>
-
-        <div class="q-progress-track">
-          <div id="khatmaProgressFill" class="q-progress-fill" style="width:0%"></div>
-        </div>
-
-        <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.85rem;">
-          <button type="button" id="khatmaCompleteWirdBtn" class="q-btn q-btn-primary">✅ أتممت ورد اليوم</button>
-          <button type="button" id="khatmaOpenCurrentPageBtn" class="q-btn">📖 افتح صفحة الورد الحالي في المصحف</button>
-          <button type="button" id="khatmaResetBtn" class="q-btn">↺ بدء ختمة جديدة</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- التبويب 3: إحصاءات القراءة الشهرية -->
-    <section class="quran-panel" id="qpanel-stats" hidden>
-      <div class="quran-card">
-        <h3 style="margin-top:0;">📊 إحصاءاتك القرآنية لهذا الشهر</h3>
-        <div class="monthly-stats-grid">
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="statPagesToday">0</span>
-            <span class="q-stat-lbl">صفحات قرأتها اليوم</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="statPagesMonth">0</span>
-            <span class="q-stat-lbl">صفحات هذا الشهر</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="statEstHasanat">0</span>
-            <span class="q-stat-lbl">حسنات تقديرية (الحرف بـ10)</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="statStreakDays">0 يوم</span>
-            <span class="q-stat-lbl">سلسلة المواظبة</span>
-          </div>
-          <div class="q-stat-box">
-            <span class="q-stat-val" id="statAyahsListened">0</span>
-            <span class="q-stat-lbl">آيات استمعت لها</span>
-          </div>
-        </div>
-      </div>
-    </section>
-  `;
-
-  // التنقل بين التبويبات
-  document.getElementById('quranBackHomeBtn').addEventListener('click', () => {
-    stopContinuousAudio();
-    if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('home');
-  });
-
+  // التبويبات
   container.querySelectorAll('.quran-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       container.querySelectorAll('.quran-tab-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      const target = btn.getAttribute('data-qtab');
+      const target = btn.dataset.qtab;
       container.querySelectorAll('.quran-panel').forEach((p) => {
         p.hidden = p.id !== `qpanel-${target}`;
       });
-      if (target === 'stats') renderMonthlyStats();
+      if (target === 'saved') renderSavedLists();
       if (target === 'khatma') renderKhatma();
+      if (target === 'stats') renderStats();
     });
   });
 
-  // تحميل السور الـ 114
   async function loadSurahs() {
-    try {
-      const cached = localStorage.getItem(SURAHS_CACHE_KEY);
-      if (cached) {
-        surahs = JSON.parse(cached);
-      } else {
-        const res = await fetch('https://api.alquran.cloud/v1/surah');
-        const json = await res.json();
-        if (json.code === 200) {
-          surahs = json.data;
-          localStorage.setItem(SURAHS_CACHE_KEY, JSON.stringify(surahs));
-        }
-      }
-      const optionsHtml = surahs
-        .map((s) => `<option value="${s.number}">${s.number}. ${s.name} (${s.numberOfAyahs} آية)</option>`)
-        .join('');
-      document.getElementById('quranSurahSelect').innerHTML = optionsHtml;
-    } catch {
-      toast('تعذر تحميل قائمة السور، تأكد من الاتصال بالإنترنت');
-    }
-  }
-
-  // تحميل قائمة القراء (الأشهر + قائمة الموسوعة الصوتية)
-  async function loadReciters() {
-    populateReciterSelect(allReciters);
-    try {
-      const cached = localStorage.getItem(RECITERS_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          mergeReciters(parsed);
-          return;
-        }
-      }
-      const res = await fetch('https://api.alquran.cloud/v1/edition?format=audio&language=ar');
-      const json = await res.json();
-      if (json.code === 200 && Array.isArray(json.data)) {
-        const list = json.data.map((r) => ({
-          identifier: r.identifier,
-          name: r.name || r.englishName
-        }));
-        localStorage.setItem(RECITERS_CACHE_KEY, JSON.stringify(list));
-        mergeReciters(list);
-      }
-    } catch {
-      // الاعتماد على القائمة المنتقاة
-    }
-  }
-
-  function mergeReciters(extraList) {
-    const map = new Map();
-    CURATED_RECITERS.forEach((r) => map.set(r.identifier, r));
-    extraList.forEach((r) => {
-      if (!map.has(r.identifier)) map.set(r.identifier, r);
-    });
-    allReciters = Array.from(map.values());
-    populateReciterSelect(allReciters);
-  }
-
-  function populateReciterSelect() {}
-
-
-
-  // جلب سورة أو صفحة
-  async function fetchSurah(num) {
-    currentMode = 'surah';
-    currentSurah = Math.max(1, Math.min(114, Number(num) || 1));
-    document.getElementById('quranSurahSelect').value = String(currentSurah);
-    const flow = document.getElementById('mushafTextFlow');
-    flow.textContent = 'جاري تحميل الآيات الكريمة...';
-    stopContinuousAudio();
-
-    try {
-      const res = await fetch(`https://api.alquran.cloud/v1/surah/${currentSurah}/${currentReciter}`);
-      const json = await res.json();
-      if (json.code === 200 && json.data) {
-        currentAyahs = json.data.ayahs.map((a) => ({
-          ...a,
-          surahName: json.data.name,
-          surahNumber: json.data.number
-        }));
-        const firstPage = currentAyahs[0]?.page || 1;
-        currentPage = firstPage;
-        document.getElementById('quranPageInput').value = String(firstPage);
-        document.getElementById('mushafMetaTitle').textContent = `${json.data.name} • ${json.data.revelationType === 'Meccan' ? 'مكية' : 'مدنية'}`;
-        document.getElementById('mushafMetaJuz').textContent = `صفحة ${firstPage} • الجزء ${currentAyahs[0]?.juz || 1}`;
-        document.getElementById('qUnitIndicator').textContent = `سورة ${currentSurah} من 114`;
-        document.getElementById('mushafBismillah').hidden = currentSurah === 1 || currentSurah === 9;
-        renderAyahs();
-        saveBookmark({ mode: 'surah', surah: currentSurah, page: firstPage, label: json.data.name });
-      }
-    } catch {
-      flow.textContent = 'تعذر تحميل السورة. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.';
-    }
-  }
-
-  async function fetchPage(pageNum) {
-    currentMode = 'page';
-    currentPage = Math.max(1, Math.min(604, Number(pageNum) || 1));
-    document.getElementById('quranPageInput').value = String(currentPage);
-    const flow = document.getElementById('mushafTextFlow');
-    flow.textContent = 'جاري تحميل الصفحة...';
-    stopContinuousAudio();
-
-    try {
-      const res = await fetch(`https://api.alquran.cloud/v1/page/${currentPage}/${currentReciter}`);
-      const json = await res.json();
-      if (json.code === 200 && json.data) {
-        currentAyahs = json.data.ayahs.map((a) => ({
-          ...a,
-          surahName: a.surah ? a.surah.name : '',
-          surahNumber: a.surah ? a.surah.number : 1
-        }));
-        const firstAyah = currentAyahs[0];
-        if (firstAyah && firstAyah.surahNumber) {
-          currentSurah = firstAyah.surahNumber;
-          document.getElementById('quranSurahSelect').value = String(currentSurah);
-        }
-        document.getElementById('mushafMetaTitle').textContent = firstAyah?.surahName ? `${firstAyah.surahName}` : `صفحة ${currentPage}`;
-        document.getElementById('mushafMetaJuz').textContent = `صفحة ${currentPage} • الجزء ${firstAyah?.juz || 1}`;
-        document.getElementById('qUnitIndicator').textContent = `صفحة ${currentPage} من 604`;
-        document.getElementById('mushafBismillah').hidden = true;
-        renderAyahs();
-        saveBookmark({ mode: 'page', surah: currentSurah, page: currentPage, label: `صفحة ${currentPage} (${firstAyah?.surahName || ''})` });
-      }
-    } catch {
-      flow.textContent = 'تعذر تحميل الصفحة. يرجى التحقق من اتصال الإنترنت.';
-    }
-  }
-
-  function renderAyahs() {
-    const flow = document.getElementById('mushafTextFlow');
-    flow.innerHTML = '';
-    currentAyahs.forEach((ayah, idx) => {
-      const ayahSpan = document.createElement('span');
-      ayahSpan.className = 'q-ayah-span';
-      ayahSpan.dataset.idx = String(idx);
-
-      let text = ayah.text || '';
-      if (currentMode === 'surah' && currentSurah !== 1 && idx === 0 && text.startsWith('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ')) {
-        text = text.replace('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', '').trim();
-      }
-
-      const words = text.split(/\s+/).filter(Boolean);
-      words.forEach((w, wIdx) => {
-        const wSpan = document.createElement('span');
-        wSpan.className = 'q-word';
-        wSpan.textContent = w;
-        wSpan.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          selectAyahAndWord(idx, w, wSpan);
-        });
-        ayahSpan.appendChild(wSpan);
-        if (wIdx < words.length - 1) ayahSpan.appendChild(document.createTextNode(' '));
-      });
-
-      const numSpan = document.createElement('span');
-      numSpan.className = 'q-ayah-num';
-      numSpan.textContent = `﴿${ayah.numberInSurah}﴾`;
-      ayahSpan.appendChild(numSpan);
-
-      ayahSpan.addEventListener('click', () => {
-        selectAyahAndWord(idx, '', null);
-      });
-
-      flow.appendChild(ayahSpan);
-      flow.appendChild(document.createTextNode(' '));
-    });
-  }
-
-  async function selectAyahAndWord(idx, word, wordEl) {
-    selectedAyah = currentAyahs[idx];
-    if (!selectedAyah) return;
-
-    container.querySelectorAll('.q-ayah-span').forEach((el) => el.classList.remove('active-ayah'));
-    const targetAyahEl = container.querySelector(`.q-ayah-span[data-idx="${idx}"]`);
-    if (targetAyahEl) targetAyahEl.classList.add('active-ayah');
-
-    container.querySelectorAll('.q-word').forEach((el) => el.classList.remove('selected-word'));
-    if (word && wordEl) {
-      wordEl.classList.add('selected-word');
-      selectedWord = word;
-      document.getElementById('inspectorWordBox').hidden = false;
-      document.getElementById('inspectorWordText').textContent = word;
-      speakArabicWord(word);
-    } else {
-      selectedWord = '';
-      document.getElementById('inspectorWordBox').hidden = true;
-    }
-
-    document.getElementById('inspectorHint').hidden = true;
-    document.getElementById('inspectorAyahControls').hidden = false;
-    document.getElementById('inspectorAyahRef').textContent = `${selectedAyah.surahName || ''} • آية ${selectedAyah.numberInSurah}`;
-
-    const tafsirBox = document.getElementById('inspectorTafsirBox');
-    tafsirBox.textContent = 'جاري جلب التفسير الميسّر...';
-    try {
-      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${selectedAyah.number}/ar.muyassar`);
-      const json = await res.json();
-      tafsirBox.textContent = json.code === 200 && json.data ? json.data.text : 'تعذر جلب التفسير حالياً.';
-    } catch {
-      tafsirBox.textContent = 'تعذر جلب التفسير الميسّر.';
-    }
-  }
-
-  function speakArabicWord(word) {
-    if (!word || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(word);
-      utter.lang = 'ar-SA';
-      utter.rate = 0.82;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // تجاهل
-    }
-  }
-
-  document.getElementById('pronounceWordBtn').addEventListener('click', () => {
-    if (selectedWord) speakArabicWord(selectedWord);
-  });
-
-  document.getElementById('playSingleAyahBtn').addEventListener('click', () => {
-    if (!selectedAyah || !selectedAyah.audio) {
-      toast('لا يتوفر ملف صوتي لهذه الآية حالياً');
+    const cached = readJson(SURAHS_CACHE_KEY, null);
+    if (cached && cached.length === 114) {
+      surahs = cached;
+      populateSurahJump();
       return;
     }
-    stopContinuousAudio();
-    audioEl.src = selectedAyah.audio;
-    audioEl.play().then(() => recordAyahListened()).catch(() => toast('تعذر تشغيل الصوت'));
-  });
-
-  document.getElementById('bookmarkAyahBtn').addEventListener('click', () => {
-    if (!selectedAyah) return;
-    saveBookmark({
-      mode: currentMode,
-      surah: currentSurah,
-      page: selectedAyah.page || currentPage,
-      label: `${selectedAyah.surahName || ''} • آية ${selectedAyah.numberInSurah}`
-    });
-    toast('تم حفظ علامة الوقف بنجاح 🔖');
-  });
-
-  function saveBookmark(bm) {
-    localStorage.setItem(BOOKMARK_KEY, JSON.stringify(bm));
-    renderResumeBanner();
+    try {
+      const res = await fetch('https://api.alquran.cloud/v1/surah');
+      const json = await res.json();
+      if (json.code === 200 && Array.isArray(json.data)) {
+        surahs = json.data;
+        writeJson(SURAHS_CACHE_KEY, surahs);
+        populateSurahJump();
+      }
+    } catch {}
   }
 
-  function renderResumeBanner() {
+  function populateSurahJump() {
+    const sel = document.getElementById('qSurahJump');
+    sel.innerHTML = surahs.map((s) => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join('');
+  }
+
+  async function fetchPage(pageNum, highlightAyahNum = null) {
+    stopAudio();
+    const p = Math.min(604, Math.max(1, parseInt(pageNum, 10) || 1));
+    currentPage = p;
+    document.getElementById('qPageInput').value = p;
+    document.getElementById('qBottomPageLabel').textContent = `${p} / 604`;
+    document.getElementById('mushafMetaPage').textContent = `صفحة ${p} من 604`;
+    document.getElementById('ayahActionBar').hidden = true;
+    selectedIdx = -1;
+
+    const body = document.getElementById('mushafBody');
+    body.innerHTML = 'جاري تحميل صفحة مصحف المدينة...';
+
     try {
-      const bm = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null');
-      const banner = document.getElementById('quranResumeBanner');
-      if (bm && bm.label) {
-        banner.hidden = false;
-        document.getElementById('quranResumeText').textContent = `🔖 آخر موضع قراءة: ${bm.label}`;
+      const res = await fetch(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`);
+      const json = await res.json();
+      if (json.code !== 200 || !json.data || !Array.isArray(json.data.ayahs)) throw new Error('bad');
+      currentAyahs = json.data.ayahs;
+
+      const first = currentAyahs[0];
+      if (first) {
+        document.getElementById('mushafMetaSurah').textContent = first.surah.name;
+        document.getElementById('mushafMetaJuz').textContent = `الجزء ${first.juz}`;
+        const sSel = document.getElementById('qSurahJump');
+        if (sSel && first.surah) sSel.value = String(first.surah.number);
+        const jSel = document.getElementById('qJuzJump');
+        if (jSel && first.juz) jSel.value = String(first.juz);
+      }
+
+      // حفظ آخر موضع قراءة تلقائياً
+      writeJson(BOOKMARK_KEY, {
+        page: p,
+        surahName: first ? first.surah.name : '',
+        date: todayStr()
+      });
+      renderResumeBar();
+      renderPageAyahs();
+
+      if (highlightAyahNum) {
+        const idx = currentAyahs.findIndex((a) => a.number === highlightAyahNum || a.numberInSurah === highlightAyahNum);
+        if (idx >= 0) selectAyah(idx);
       }
     } catch {
-      // تجاهل
+      body.innerHTML = '<p style="text-align:center; color:var(--text-muted);">تعذر تحميل الصفحة حالياً — تأكد من الاتصال بالإنترنت.</p>';
     }
   }
 
-  document.getElementById('quranResumeBtn').addEventListener('click', () => {
-    try {
-      const bm = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null');
-      if (!bm) return;
-      if (bm.mode === 'page') fetchPage(bm.page);
-      else fetchSurah(bm.surah);
-    } catch {
-      // تجاهل
-    }
-  });
+  function renderPageAyahs() {
+    const body = document.getElementById('mushafBody');
+    const bms = readJson(MULTI_BM_KEY, []);
+    const bmSet = new Set(bms.map((b) => b.number));
 
-  function stopContinuousAudio() {
-    isPlayingContinuous = false;
-    playingIndex = -1;
-    audioEl.pause();
-    container.querySelectorAll('.q-ayah-span').forEach((el) => el.classList.remove('playing-ayah'));
+    let html = '';
+    let lastSurahNum = -1;
+    currentAyahs.forEach((ayah, idx) => {
+      if (ayah.surah.number !== lastSurahNum) {
+        if (ayah.numberInSurah === 1) {
+          html += `<div class="mushaf-surah-header">${ayah.surah.name}</div>`;
+          if (ayah.surah.number !== 1 && ayah.surah.number !== 9) {
+            html += `<div class="mushaf-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
+          }
+        }
+        lastSurahNum = ayah.surah.number;
+      }
+
+      let cleanText = ayah.text;
+      if (ayah.numberInSurah === 1 && ayah.surah.number !== 1) {
+        cleanText = cleanText.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
+      }
+
+      const words = cleanText.split(/\s+/).filter(Boolean);
+      const wordSpans = words.map((w) => `<span class="ayah-word" data-aidx="${idx}" data-word="${w.replace(/"/g, '&quot;')}">${w}</span>`).join(' ');
+      const isBm = bmSet.has(ayah.number);
+      const cls = [
+        'mushaf-ayah-span',
+        idx === selectedIdx ? 'ayah-active' : '',
+        idx === playingIdx ? 'ayah-playing' : ''
+      ].filter(Boolean).join(' ');
+
+      html += `<span class="${cls}" id="qayah-${idx}">${wordSpans} <span class="ayah-marker ${isBm ? 'is-bookmarked' : ''}" data-marker-idx="${idx}" title="اضغط لخيارات الآية">﴿${ayah.numberInSurah}﴾</span></span> `;
+    });
+
+    body.innerHTML = html;
+
+    body.querySelectorAll('.ayah-word').forEach((wEl) => {
+      wEl.addEventListener('click', () => {
+        const idx = Number(wEl.dataset.aidx);
+        const word = wEl.dataset.word;
+        body.querySelectorAll('.ayah-word.word-selected').forEach((el) => el.classList.remove('word-selected'));
+        wEl.classList.add('word-selected');
+        selectedWord = word;
+        document.getElementById('qSelectedWordBig').textContent = word;
+        document.getElementById('qSpeakWordBtn').disabled = false;
+        speakWord(word);
+        if (!wordLearnMode) {
+          selectAyah(idx);
+        } else {
+          selectedIdx = idx;
+          document.getElementById('qPlaySelectedAyahBtn').disabled = false;
+        }
+      });
+    });
+
+    body.querySelectorAll('[data-marker-idx]').forEach((mEl) => {
+      mEl.addEventListener('click', () => {
+        selectAyah(Number(mEl.dataset.markerIdx));
+      });
+    });
   }
 
-  // أدوات التحكم بالمصحف
-  document.getElementById('quranSurahSelect').addEventListener('change', (e) => fetchSurah(e.target.value));
-  document.getElementById('quranGoPageBtn').addEventListener('click', () => fetchPage(document.getElementById('quranPageInput').value));
-  document.getElementById('qPrevUnitBtn').addEventListener('click', () => {
-    if (currentMode === 'page') fetchPage(Math.max(1, currentPage - 1));
-    else fetchSurah(Math.max(1, currentSurah - 1));
-  });
-  document.getElementById('qNextUnitBtn').addEventListener('click', () => {
-    if (currentMode === 'page') fetchPage(Math.min(604, currentPage + 1));
-    else fetchSurah(Math.min(114, currentSurah + 1));
-  });
-
-  document.getElementById('qFontPlusBtn').addEventListener('click', () => {
-    fontSize = Math.min(2.35, +(fontSize + 0.14).toFixed(2));
-    document.getElementById('mushafTextFlow').style.setProperty('--mushaf-font-size', `${fontSize}rem`);
-  });
-
-  document.getElementById('qFontMinusBtn').addEventListener('click', () => {
-    fontSize = Math.max(1.15, +(fontSize - 0.14).toFixed(2));
-    document.getElementById('mushafTextFlow').style.setProperty('--mushaf-font-size', `${fontSize}rem`);
-  });
-
-  document.getElementById('qPaperToggleBtn').addEventListener('click', () => {
-    isPaperMode = !isPaperMode;
-    document.getElementById('mushafSurface').classList.toggle('paper-mode', isPaperMode);
-  });
-
-  document.getElementById('qMarkPageReadBtn').addEventListener('click', () => {
-    recordPageRead(1);
-    toast('تقبّل اللَّه! تم احتساب الصفحة في إحصاءاتك اليومية 🌟');
-  });
-
-  // خطط الختمة
-  function loadKhatma() {
+  function speakWord(word) {
+    if (!('speechSynthesis' in window) || !word) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(KHATMA_KEY) || 'null');
-      if (saved && saved.days) return saved;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = 'ar-SA';
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
     } catch {}
-    return { days: 30, pagesDone: 0 };
+  }
+
+  async function selectAyah(idx) {
+    const ayah = currentAyahs[idx];
+    if (!ayah) return;
+    selectedIdx = idx;
+    container.querySelectorAll('.mushaf-ayah-span').forEach((el) => el.classList.remove('ayah-active'));
+    const curSpan = document.getElementById(`qayah-${idx}`);
+    if (curSpan) curSpan.classList.add('ayah-active');
+
+    document.getElementById('qPlaySelectedAyahBtn').disabled = false;
+    loadTafsirForAyah(ayah);
+
+    // شريط إجراءات الآية
+    const favs = readJson(FAVS_KEY, []);
+    const isFav = favs.some((f) => f.number === ayah.number);
+    const bar = document.getElementById('ayahActionBar');
+    bar.hidden = false;
+    bar.innerHTML = `
+      <span style="font-size:0.82rem; font-weight:700; color:var(--accent);">${ayah.surah.name} • آية ${ayah.numberInSurah}</span>
+      <button type="button" class="quran-btn" id="actListenAyah">🔊 استماع</button>
+      <button type="button" class="quran-btn" id="actCopyAyah">📋 نسخ</button>
+      <button type="button" class="quran-btn" id="actShareAyah">🔗 مشاركة</button>
+      <button type="button" class="quran-btn" id="actFavAyah">${isFav ? '⭐ بالمفضلة' : '☆ مفضلة'}</button>
+      <button type="button" class="quran-btn" id="actBmAyah">🔖 علامة</button>
+      <button type="button" class="quran-btn" id="actNoteAyah">📝 ملاحظة</button>
+    `;
+
+    document.getElementById('actListenAyah').onclick = () => playSingleAyah(idx);
+    document.getElementById('actCopyAyah').onclick = () => {
+      const text = `${ayah.text} ﴿${ayah.surah.name} : ${ayah.numberInSurah}﴾`;
+      navigator.clipboard.writeText(text).then(() => toast('تم نسخ الآية ✓')).catch(() => toast('تعذر النسخ'));
+    };
+    document.getElementById('actShareAyah').onclick = () => {
+      const text = `${ayah.text} ﴿${ayah.surah.name} : ${ayah.numberInSurah}﴾`;
+      if (navigator.share) {
+        navigator.share({ text }).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(text).then(() => toast('تم نسخ الآية للمشاركة ✓'));
+      }
+    };
+    document.getElementById('actFavAyah').onclick = () => {
+      const list = readJson(FAVS_KEY, []);
+      const i = list.findIndex((f) => f.number === ayah.number);
+      if (i >= 0) { list.splice(i, 1); toast('تمت الإزالة من المفضلة'); }
+      else {
+        list.unshift({ number: ayah.number, surahName: ayah.surah.name, numberInSurah: ayah.numberInSurah, page: currentPage, text: ayah.text });
+        toast('تمت إضافة الآية للمفضلة ⭐');
+      }
+      writeJson(FAVS_KEY, list);
+      selectAyah(idx);
+    };
+    document.getElementById('actBmAyah').onclick = () => {
+      const list = readJson(MULTI_BM_KEY, []);
+      const i = list.findIndex((b) => b.number === ayah.number);
+      if (i >= 0) { list.splice(i, 1); toast('تم حذف العلامة المرجعية'); }
+      else {
+        list.unshift({ number: ayah.number, surahName: ayah.surah.name, numberInSurah: ayah.numberInSurah, page: currentPage, date: todayStr() });
+        toast('تم حفظ العلامة المرجعية 🔖');
+      }
+      writeJson(MULTI_BM_KEY, list);
+      renderPageAyahs();
+    };
+    document.getElementById('actNoteAyah').onclick = () => {
+      const notes = readJson(NOTES_KEY, []);
+      const existing = notes.find((n) => n.number === ayah.number);
+      const val = prompt(`اكتب ملاحظتك لآية ${ayah.numberInSurah} من ${ayah.surah.name}:`, existing ? existing.note : '');
+      if (val === null) return;
+      const trimmed = val.trim();
+      const filtered = notes.filter((n) => n.number !== ayah.number);
+      if (trimmed) {
+        filtered.unshift({ number: ayah.number, surahName: ayah.surah.name, numberInSurah: ayah.numberInSurah, page: currentPage, note: trimmed, date: todayStr() });
+        toast('تم حفظ الملاحظة 📝');
+      }
+      writeJson(NOTES_KEY, filtered);
+    };
+  }
+
+  async function loadTafsirForAyah(ayah) {
+    const box = document.getElementById('qTafsirText');
+    box.textContent = 'جاري جلب التفسير...';
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${ayah.number}/${currentTafsirEdition}`);
+      const json = await res.json();
+      if (json.code === 200 && json.data) {
+        const label = currentTafsirEdition === 'ar.jalalayn' ? 'تفسير الجلالين' : (currentTafsirEdition === 'en.sahih' ? 'Sahih International' : 'التفسير الميسر');
+        box.innerHTML = `<div style="font-size:0.78rem; color:var(--accent); font-weight:700; margin-bottom:0.3rem;">المصدر: ${label}</div>${json.data.text}`;
+      } else throw new Error('err');
+    } catch {
+      box.textContent = 'تعذر جلب التفسير حالياً.';
+    }
+  }
+
+  function playSingleAyah(idx) {
+    const ayah = currentAyahs[idx];
+    if (!ayah) return;
+    stopAudio();
+    playingIdx = idx;
+    renderPageAyahs();
+    audioEl.src = `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`;
+    audioEl.play().then(() => recordAyahListened()).catch(() => toast('تعذر تشغيل التلاوة'));
+    audioEl.onended = () => {
+      if (isPlayingContinuous && idx + 1 < currentAyahs.length) {
+        playSingleAyah(idx + 1);
+      } else {
+        stopAudio();
+      }
+    };
+  }
+
+  function stopAudio() {
+    isPlayingContinuous = false;
+    playingIdx = -1;
+    try { audioEl.pause(); audioEl.currentTime = 0; } catch {}
+    const btn = document.getElementById('qPlayPageBtn');
+    if (btn) btn.textContent = '▶️ تلاوة الصفحة';
+    container.querySelectorAll('.mushaf-ayah-span.ayah-playing').forEach((el) => el.classList.remove('ayah-playing'));
+  }
+
+  function renderResumeBar() {
+    const bm = readJson(BOOKMARK_KEY, null);
+    const bar = document.getElementById('qResumeBar');
+    if (!bm || !bm.page) { bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.innerHTML = `<span>📍 آخر موضع قراءة محفوظ تلقائياً: <strong>صفحة ${bm.page}</strong> ${bm.surahName ? `(${bm.surahName})` : ''}</span>
+      <button type="button" class="quran-btn quran-btn-primary" id="qResumeJumpBtn">تابع القراءة</button>`;
+    document.getElementById('qResumeJumpBtn').onclick = () => fetchPage(bm.page);
+  }
+
+  // البحث القرآني
+  async function runQuranSearch() {
+    const q = document.getElementById('qSearchInput').value.trim();
+    const box = document.getElementById('qSearchResults');
+    if (!q) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<div style="font-size:0.86rem; color:var(--text-muted);">جاري البحث في القرآن الكريم...</div>';
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/quran-simple-clean`);
+      const json = await res.json();
+      const matches = (json.data && json.data.matches) || [];
+      if (!matches.length) {
+        box.innerHTML = '<div style="font-size:0.86rem; color:var(--text-muted);">لم يتم العثور على نتائج مطابقة.</div>';
+        return;
+      }
+      box.innerHTML = `<div style="font-size:0.8rem; color:var(--accent); font-weight:700;">تم العثور على ${matches.length} نتيجة (يُعرض أول 12)</div>` +
+        matches.slice(0, 12).map((m) => `
+          <button type="button" class="quran-search-item" data-snum="${m.surah.number}" data-aynum="${m.number}">
+            <div style="font-size:0.78rem; color:var(--accent); font-weight:700;">${m.surah.name} • آية ${m.numberInSurah}</div>
+            <div style="font-family:'Amiri',serif; font-size:1.05rem;">${m.text}</div>
+          </button>
+        `).join('');
+
+      box.querySelectorAll('.quran-search-item').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const ayGlobal = Number(btn.dataset.aynum);
+          try {
+            const r = await fetch(`https://api.alquran.cloud/v1/ayah/${ayGlobal}/quran-uthmani`);
+            const j = await r.json();
+            if (j.code === 200 && j.data) {
+              box.hidden = true;
+              fetchPage(j.data.page, ayGlobal);
+            }
+          } catch {}
+        });
+      });
+    } catch {
+      box.innerHTML = '<div style="font-size:0.86rem; color:var(--text-muted);">تعذر البحث حالياً.</div>';
+    }
+  }
+
+  // نظام خطط الختمة المتكامل
+  function loadKhatma() {
+    const def = { days: 30, startDate: todayStr(), currentPage: 0, remindTime: '20:00' };
+    return { ...def, ...readJson(KHATMA_KEY, {}) };
   }
 
   function saveKhatma(k) {
-    localStorage.setItem(KHATMA_KEY, JSON.stringify(k));
+    writeJson(KHATMA_KEY, k);
+    renderKhatma();
   }
 
   function renderKhatma() {
     const k = loadKhatma();
-    const daily = Math.ceil(604 / k.days);
-    const perPrayer = Math.max(1, Math.ceil(daily / 5));
-    const remainingPages = Math.max(0, 604 - k.pagesDone);
-    const daysLeft = remainingPages === 0 ? 0 : Math.ceil(remainingPages / daily);
-    const pct = Math.min(100, Math.round((k.pagesDone / 604) * 100));
+    const total = 604;
+    const pct = Math.min(100, Math.round((k.currentPage / total) * 100));
+    const dailyTarget = Math.max(1, Math.ceil(total / Math.max(1, k.days)));
 
-    document.getElementById('khatmaCustomDays').value = String(k.days);
-    document.getElementById('khatmaDailyPages').textContent = String(daily);
-    document.getElementById('khatmaPerPrayer').textContent = String(perPrayer);
-    document.getElementById('khatmaPagesDone').textContent = `${k.pagesDone} / 604`;
-    document.getElementById('khatmaDaysLeft').textContent = String(daysLeft);
-    document.getElementById('khatmaProgressFill').style.width = `${pct}%`;
+    // حساب الأيام المنقضية والمتوقعة
+    const startMs = new Date(k.startDate + 'T00:00:00').getTime();
+    const nowMs = new Date(todayStr() + 'T00:00:00').getTime();
+    const daysElapsed = Math.max(1, Math.floor((nowMs - startMs) / 86400000) + 1);
+    const daysRemaining = Math.max(1, k.days - daysElapsed + 1);
+    const pagesRemaining = Math.max(0, total - k.currentPage);
+    const catchUpDaily = Math.max(1, Math.ceil(pagesRemaining / daysRemaining));
+    const expectedPage = Math.min(total, daysElapsed * dailyTarget);
+    const diff = k.currentPage - expectedPage;
 
-    container.querySelectorAll('.khatma-preset-btn').forEach((b) => {
-      b.classList.toggle('active', Number(b.dataset.days) === k.days);
+    let companionMsg = '';
+    if (k.currentPage >= total) {
+      companionMsg = '🎉 مبارك عليك إتمام الختمة! يمكنك حفظ إنجازك في السجل وتحميل بطاقة الإتمام بالأسفل.';
+    } else if (diff >= 0) {
+      companionMsg = `💚 أحسنت! أنت متقدم على خطتك بمقدار ${diff} صفحة تقريباً. وردك اليومي الموصى به: ${dailyTarget} صفحة.`;
+    } else {
+      companionMsg = `🤝 رفيق الختمة: لتلحق بموعد انتهاء خطتك دون ضغط، اقرأ حوالي <strong>${catchUpDaily} صفحة يومياً</strong> خلال الـ ${daysRemaining} يوماً المتبقية.`;
+    }
+
+    const card = document.getElementById('khatmaActiveCard');
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h3 style="margin:0; font-size:1.1rem;">📅 خطتك الحالية: ختمة ${k.days} يوماً</h3>
+        <span style="font-size:0.84rem; font-weight:700; color:var(--accent);">${pct}% مكتمل</span>
+      </div>
+      <div class="khatma-progress-track"><div class="khatma-progress-fill" style="width:${pct}%;"></div></div>
+      <div class="khatma-stats-row">
+        <div class="khatma-stat-box"><strong>${k.currentPage} / 604</strong><span>الصفحة الحالية</span></div>
+        <div class="khatma-stat-box"><strong>${dailyTarget}</strong><span>الهدف اليومي الأساسي</span></div>
+        <div class="khatma-stat-box"><strong>${pagesRemaining}</strong><span>صفحة متبقية</span></div>
+        <div class="khatma-stat-box"><strong>${k.remindTime || '—'}</strong><span>موعد التذكير</span></div>
+      </div>
+      <div class="khatma-companion-tip">${companionMsg}</div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+        <button type="button" class="quran-btn quran-btn-primary" id="kPlus1Btn">+1 صفحة</button>
+        <button type="button" class="quran-btn quran-btn-primary" id="kPlus5Btn">+5 صفحات</button>
+        <button type="button" class="quran-btn" id="kDoneTodayBtn">✓ أتممت ورد اليوم (+${dailyTarget})</button>
+        <button type="button" class="quran-btn" id="kOpenCurrentBtn">📖 افتح صفحتي</button>
+        ${k.currentPage >= total ? '<button type="button" class="quran-btn quran-btn-primary" id="kCertBtn">🏆 تحميل شهادة الإتمام</button>' : ''}
+      </div>
+    `;
+
+    const addPages = (n) => {
+      const prev = k.currentPage;
+      k.currentPage = Math.min(604, k.currentPage + n);
+      recordPageRead(k.currentPage - prev);
+      if (k.currentPage >= 604 && prev < 604) {
+        const hist = readJson(KHATMA_HISTORY_KEY, []);
+        hist.unshift({ days: k.days, startDate: k.startDate, endDate: todayStr() });
+        writeJson(KHATMA_HISTORY_KEY, hist);
+        toast('🎉 مبارك! أتممت ختمة القرآن الكريم!');
+      } else {
+        toast(`تم تسجيل قراءة ${k.currentPage - prev} صفحة ✓`);
+      }
+      saveKhatma(k);
+    };
+
+    document.getElementById('kPlus1Btn').onclick = () => addPages(1);
+    document.getElementById('kPlus5Btn').onclick = () => addPages(5);
+    document.getElementById('kDoneTodayBtn').onclick = () => addPages(dailyTarget);
+    document.getElementById('kOpenCurrentBtn').onclick = () => {
+      container.querySelector('[data-qtab="reader"]').click();
+      fetchPage(Math.max(1, k.currentPage));
+    };
+    const certBtn = document.getElementById('kCertBtn');
+    if (certBtn) certBtn.onclick = () => downloadCertificate(k);
+
+    document.getElementById('kDaysInput').value = k.days;
+    document.getElementById('kStartInput').value = k.startDate;
+    document.getElementById('kRemindInput').value = k.remindTime || '20:00';
+
+    // سجل الختمات
+    const hist = readJson(KHATMA_HISTORY_KEY, []);
+    const histEl = document.getElementById('khatmaHistoryList');
+    histEl.innerHTML = hist.length
+      ? hist.map((h, i) => `<div style="padding:0.45rem 0; border-bottom:1px solid var(--border-color);">🏆 ختمة #${hist.length - i}: مدة <strong>${h.days} يوماً</strong> (من ${h.startDate} إلى ${h.endDate})</div>`).join('')
+      : 'لا توجد ختمات مكتملة بعد — ابدأ الآن وسيُسجّل إنجازك هنا!';
+  }
+
+  function downloadCertificate(k) {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 850;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 1200, 850);
+    g.addColorStop(0, '#0f192d');
+    g.addColorStop(1, '#1c3054');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 1200, 850);
+
+    x.strokeStyle = '#e0b04b';
+    x.lineWidth = 8;
+    x.strokeRect(36, 36, 1128, 778);
+    x.lineWidth = 2;
+    x.strokeRect(52, 52, 1096, 746);
+
+    x.textAlign = 'center';
+    x.fillStyle = '#e0b04b';
+    x.font = 'bold 48px Amiri, serif';
+    x.fillText('﴿ بطاقة تهنئة بإتمام ختمة القرآن الكريم ﴾', 600, 175);
+
+    x.fillStyle = '#f8fafc';
+    x.font = '32px Cairo, sans-serif';
+    x.fillText('نبارك لك هذا الإنجاز المبارك في تطبيق «كن مع اللَّه | ترَ اللَّه معك»', 600, 290);
+
+    x.fillStyle = '#fde68a';
+    x.font = 'bold 38px Cairo, sans-serif';
+    x.fillText(`مدة الختمة: ${k.days} يوماً • تاريخ الإتمام: ${todayStr()}`, 600, 410);
+
+    x.fillStyle = '#cbd5e1';
+    x.font = '26px Amiri, serif';
+    x.fillText('اللَّهُمَّ اجْعَلِ الْقُرْآنَ رَبِيعَ قُلُوبِنَا وَنُورَ صُدُورِنَا', 600, 535);
+
+    x.fillStyle = '#94a3b8';
+    x.font = '20px Cairo, sans-serif';
+    x.fillText('بطاقة تحفيزية شخصية — وليست شهادة دينية رسمية', 600, 725);
+
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = 'kon-ma-allah-khatma.png';
+    a.click();
+    toast('تم تحميل بطاقة إتمام الختمة 🏆');
+  }
+
+  function renderSavedLists() {
+    const bms = readJson(MULTI_BM_KEY, []);
+    document.getElementById('qMultiBmList').innerHTML = bms.length
+      ? bms.map((b, i) => `
+          <div class="quran-saved-card">
+            <div class="qsc-meta"><span>${b.surahName} • آية ${b.numberInSurah} (ص ${b.page})</span><span>${b.date || ''}</span></div>
+            <div style="display:flex; gap:0.4rem;">
+              <button type="button" class="quran-btn quran-btn-primary" data-jump-page="${b.page}" data-jump-ay="${b.number}">افتح</button>
+              <button type="button" class="quran-btn" data-del-bm="${i}">حذف</button>
+            </div>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted); margin:0;">لا توجد علامات مرجعية إضافية بعد.</p>';
+
+    const favs = readJson(FAVS_KEY, []);
+    document.getElementById('qFavsList').innerHTML = favs.length
+      ? favs.map((f, i) => `
+          <div class="quran-saved-card">
+            <div class="qsc-meta"><span>${f.surahName} • آية ${f.numberInSurah} (ص ${f.page})</span></div>
+            <div class="qsc-text">${f.text}</div>
+            <div style="display:flex; gap:0.4rem;">
+              <button type="button" class="quran-btn quran-btn-primary" data-jump-page="${f.page}" data-jump-ay="${f.number}">افتح</button>
+              <button type="button" class="quran-btn" data-del-fav="${i}">حذف</button>
+            </div>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted); margin:0;">لا توجد آيات مفضلة بعد.</p>';
+
+    const notes = readJson(NOTES_KEY, []);
+    document.getElementById('qNotesList').innerHTML = notes.length
+      ? notes.map((n, i) => `
+          <div class="quran-saved-card">
+            <div class="qsc-meta"><span>${n.surahName} • آية ${n.numberInSurah} (ص ${n.page})</span><span>${n.date || ''}</span></div>
+            <div style="font-size:0.92rem; line-height:1.7;">${n.note}</div>
+            <div style="display:flex; gap:0.4rem;">
+              <button type="button" class="quran-btn quran-btn-primary" data-jump-page="${n.page}" data-jump-ay="${n.number}">افتح</button>
+              <button type="button" class="quran-btn" data-del-note="${i}">حذف</button>
+            </div>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted); margin:0;">لا توجد ملاحظات مسجلة بعد.</p>';
+
+    container.querySelectorAll('[data-jump-page]').forEach((b) => {
+      b.onclick = () => {
+        container.querySelector('[data-qtab="reader"]').click();
+        fetchPage(Number(b.dataset.jumpPage), Number(b.dataset.jumpAy));
+      };
+    });
+    container.querySelectorAll('[data-del-bm]').forEach((b) => {
+      b.onclick = () => { bms.splice(Number(b.dataset.delBm), 1); writeJson(MULTI_BM_KEY, bms); renderSavedLists(); };
+    });
+    container.querySelectorAll('[data-del-fav]').forEach((b) => {
+      b.onclick = () => { favs.splice(Number(b.dataset.delFav), 1); writeJson(FAVS_KEY, favs); renderSavedLists(); };
+    });
+    container.querySelectorAll('[data-del-note]').forEach((b) => {
+      b.onclick = () => { notes.splice(Number(b.dataset.delNote), 1); writeJson(NOTES_KEY, notes); renderSavedLists(); };
     });
   }
 
+  function renderStats() {
+    const stats = loadStats();
+    const cur = stats[monthKey()] || { pages: 0, ayahsListened: 0, days: {} };
+    const hist = readJson(KHATMA_HISTORY_KEY, []);
+    const activeDays = Object.keys(cur.days || {}).length;
+    const avg = activeDays ? Math.round((cur.pages || 0) / activeDays) : 0;
+
+    document.getElementById('qStatsSummary').innerHTML = `
+      <div class="khatma-stat-box"><strong>${cur.pages || 0}</strong><span>صفحة مقروءة هذا الشهر</span></div>
+      <div class="khatma-stat-box"><strong>${cur.ayahsListened || 0}</strong><span>آية مستمعة</span></div>
+      <div class="khatma-stat-box"><strong>${avg}</strong><span>متوسط القراءة/يوم</span></div>
+      <div class="khatma-stat-box"><strong>${hist.length}</strong><span>ختمات مكتملة</span></div>
+    `;
+  }
+
+  // ربط أزرار التحكم
+  document.getElementById('qPrevPageBtn').onclick = () => fetchPage(currentPage - 1);
+  document.getElementById('qNextPageBtn').onclick = () => fetchPage(currentPage + 1);
+  document.getElementById('qGoPageBtn').onclick = () => fetchPage(document.getElementById('qPageInput').value);
+  document.getElementById('qJuzJump').onchange = (e) => fetchPage(JUZ_START_PAGES[Number(e.target.value) - 1] || 1);
+  document.getElementById('qSurahJump').onchange = async (e) => {
+    const num = Number(e.target.value) || 1;
+    try {
+      const r = await fetch(`https://api.alquran.cloud/v1/ayah/${num}:1/quran-uthmani`);
+      const j = await r.json();
+      if (j.code === 200 && j.data) fetchPage(j.data.page);
+    } catch {}
+  };
+  document.getElementById('qReciterSelect').onchange = (e) => { currentReciter = e.target.value; };
+  document.getElementById('qTafsirSource').onchange = (e) => {
+    currentTafsirEdition = e.target.value;
+    if (selectedIdx >= 0 && currentAyahs[selectedIdx]) loadTafsirForAyah(currentAyahs[selectedIdx]);
+  };
+  document.getElementById('qPlayPageBtn').onclick = () => {
+    if (isPlayingContinuous) { stopAudio(); return; }
+    if (!currentAyahs.length) return;
+    isPlayingContinuous = true;
+    document.getElementById('qPlayPageBtn').textContent = '⏹ إيقاف التلاوة';
+    playSingleAyah(selectedIdx >= 0 ? selectedIdx : 0);
+  };
+  document.getElementById('qSpeakWordBtn').onclick = () => speakWord(selectedWord);
+  document.getElementById('qPlaySelectedAyahBtn').onclick = () => { if (selectedIdx >= 0) playSingleAyah(selectedIdx); };
+  document.getElementById('qFontPlusBtn').onclick = () => {
+    fontSizeRem = Math.min(2.6, fontSizeRem + 0.14);
+    document.getElementById('mushafBody').style.fontSize = `${fontSizeRem}rem`;
+  };
+  document.getElementById('qFontMinusBtn').onclick = () => {
+    fontSizeRem = Math.max(1.15, fontSizeRem - 0.14);
+    document.getElementById('mushafBody').style.fontSize = `${fontSizeRem}rem`;
+  };
+  document.getElementById('qLineToggleBtn').onclick = () => {
+    lineHeightVal = lineHeightVal === 2.25 ? 2.75 : (lineHeightVal === 2.75 ? 1.85 : 2.25);
+    document.getElementById('mushafBody').style.lineHeight = String(lineHeightVal);
+    toast('تم تغيير تباعد السطور ✓');
+  };
+  document.getElementById('qPaperModeBtn').onclick = (e) => {
+    isPaperMode = !isPaperMode;
+    document.getElementById('mushafCard').classList.toggle('paper-mode', isPaperMode);
+    e.currentTarget.classList.toggle('active', isPaperMode);
+  };
+  document.getElementById('qWordModeBtn').onclick = (e) => {
+    wordLearnMode = !wordLearnMode;
+    e.currentTarget.classList.toggle('active', wordLearnMode);
+    toast(wordLearnMode ? 'تم تفعيل وضع تعلم كلمة بكلمة 🔤' : 'تم العودة لوضع القراءة العادي');
+  };
+  document.getElementById('qSearchBtn').onclick = runQuranSearch;
+  document.getElementById('qSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runQuranSearch(); });
+
+  // أحداث خطة الختمة
   container.querySelectorAll('.khatma-preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const k = loadKhatma();
-      k.days = Number(btn.dataset.days) || 30;
-      saveKhatma(k);
-      renderKhatma();
+      container.querySelectorAll('.khatma-preset-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (btn.dataset.days !== 'custom') {
+        document.getElementById('kDaysInput').value = btn.dataset.days;
+      } else {
+        document.getElementById('kDaysInput').focus();
+      }
     });
   });
-
-  document.getElementById('khatmaApplyDaysBtn').addEventListener('click', () => {
-    const val = Math.max(1, Math.min(365, Number(document.getElementById('khatmaCustomDays').value) || 30));
+  document.getElementById('kSavePlanBtn').onclick = () => {
     const k = loadKhatma();
-    k.days = val;
+    k.days = Math.max(1, parseInt(document.getElementById('kDaysInput').value, 10) || 30);
+    k.startDate = document.getElementById('kStartInput').value || todayStr();
+    k.remindTime = document.getElementById('kRemindInput').value || '20:00';
     saveKhatma(k);
-    renderKhatma();
-    toast(`تم ضبط خطة الختمة على ${val} يوماً`);
-  });
-
-  document.getElementById('khatmaCompleteWirdBtn').addEventListener('click', () => {
+    toast('تم حفظ خطة الختمة بنجاح ✓');
+  };
+  document.getElementById('kResetPlanBtn').onclick = () => {
     const k = loadKhatma();
-    const daily = Math.ceil(604 / k.days);
-    const added = Math.min(daily, 604 - k.pagesDone);
-    k.pagesDone = Math.min(604, k.pagesDone + daily);
+    k.currentPage = 0;
+    k.startDate = todayStr();
     saveKhatma(k);
-    if (added > 0) recordPageRead(added);
-    renderKhatma();
-    if (k.pagesDone >= 604) {
-      toast('🎉 مبارك! أتممت ختمة القرآن الكريم كاملة، تقبّل اللَّه منك!');
-    } else {
-      toast(`أحسنت! تم تسجيل إتمام ورد اليوم (${daily} صفحة) 🌟`);
-    }
-  });
+    toast('تم بدء ختمة جديدة من الصفحة الأولى 🌿');
+  };
 
-  document.getElementById('khatmaOpenCurrentPageBtn').addEventListener('click', () => {
-    const k = loadKhatma();
-    const targetPage = Math.min(604, Math.max(1, k.pagesDone + 1));
-    container.querySelector('[data-qtab="reader"]').click();
-    fetchPage(targetPage);
-  });
-
-  document.getElementById('khatmaResetBtn').addEventListener('click', () => {
-    const k = loadKhatma();
-    k.pagesDone = 0;
-    saveKhatma(k);
-    renderKhatma();
-    toast('تم تصفير الختمة لبدء ختمة جديدة');
-  });
-
-  // إحصاءات القراءة الشهرية
-  function renderMonthlyStats() {
-    const s = loadStats();
-    const estHasanat = (s.pagesThisMonth || 0) * 520 * 10; // متوسط ~520 حرف في الصفحة × 10 حسنات
-    document.getElementById('statPagesToday').textContent = String(s.pagesToday || 0);
-    document.getElementById('statPagesMonth').textContent = String(s.pagesThisMonth || 0);
-    document.getElementById('statEstHasanat').textContent = estHasanat.toLocaleString('ar-EG');
-    document.getElementById('statStreakDays').textContent = `${s.streakDays || 0} يوم`;
-    document.getElementById('statAyahsListened').textContent = String(s.ayahsListened || 0);
-  }
-
-  // التهيئة الأولية
-  loadSurahs().then(() => {
-    renderResumeBanner();
-    fetchSurah(1);
-  });
-  loadReciters();
+  loadSurahs();
+  renderResumeBar();
   renderKhatma();
-  renderMonthlyStats();
+  renderStats();
+  fetchPage(readJson(BOOKMARK_KEY, { page: 1 }).page || 1);
 })();
