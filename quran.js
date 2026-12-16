@@ -407,7 +407,7 @@
         selectedWord = word;
         document.getElementById('qSelectedWordBig').textContent = word;
         document.getElementById('qSpeakWordBtn').disabled = false;
-        speakWord(word);
+        speakWord(word, idx);
         if (!wordLearnMode) {
           selectAyah(idx);
         } else {
@@ -424,7 +424,14 @@
     });
   }
 
-  function speakWord(word) {
+  function speakWord(word, ayahIdx = -1) {
+    const targetIdx = ayahIdx >= 0 ? ayahIdx : selectedIdx;
+    const ayah = targetIdx >= 0 ? currentAyahs[targetIdx] : null;
+    if (ayah) {
+      // تشغيل تلاوة القارئ المختار للآية نفسها لضمان نفس صوت التلاوة القرآنية
+      playSingleAyah(targetIdx);
+      return;
+    }
     if (!('speechSynthesis' in window) || !word) return;
     try {
       window.speechSynthesis.cancel();
@@ -815,6 +822,31 @@
     `;
   }
 
+  // تقليب صفحات المصحف باللمس (السحب يميناً أو يساراً)
+  let touchStartX = 0;
+  let touchStartY = 0;
+  const mushafCardEl = document.getElementById('mushafCard');
+  if (mushafCardEl) {
+    mushafCardEl.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    mushafCardEl.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0 && currentPage < 604) {
+          fetchPage(currentPage + 1);
+        } else if (dx > 0 && currentPage > 1) {
+          fetchPage(currentPage - 1);
+        }
+      }
+    }, { passive: true });
+  }
+
   // ربط أزرار التحكم
   document.getElementById('qPrevPageBtn').onclick = () => fetchPage(currentPage - 1);
   document.getElementById('qNextPageBtn').onclick = () => fetchPage(currentPage + 1);
@@ -840,7 +872,7 @@
     document.getElementById('qPlayPageBtn').textContent = '⏹ إيقاف التلاوة';
     playSingleAyah(selectedIdx >= 0 ? selectedIdx : 0);
   };
-  document.getElementById('qSpeakWordBtn').onclick = () => speakWord(selectedWord);
+  document.getElementById('qSpeakWordBtn').onclick = () => speakWord(selectedWord, selectedIdx);
   document.getElementById('qPlaySelectedAyahBtn').onclick = () => { if (selectedIdx >= 0) playSingleAyah(selectedIdx); };
   document.getElementById('qFontPlusBtn').onclick = () => {
     fontSizeRem = Math.min(2.6, fontSizeRem + 0.14);
