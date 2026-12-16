@@ -321,40 +321,20 @@
       </div>
     </div>
 
-    <!-- استمع وتابع (تمييز الآيات بالأزرق - مخفية افتراضياً وتظهر عند الضغط) -->
-    <section class="listen-subpanel">
+    <!-- زر واحد لفتح وإغلاق قسم استمع وتابع الآيات بالكامل -->
+    <div style="margin-bottom:1rem; text-align:center;">
+      <button type="button" id="toggleFollowSectionBtn" class="pro-btn" style="padding:0.7rem 1.4rem; font-size:0.95rem;">🔵 فتح قسم استمع وتابع الآيات</button>
+    </div>
+
+    <section class="listen-subpanel" id="followWholePanel" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
         <h3 style="margin:0;">🔵 استمع وتابع الآيات</h3>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-          <button type="button" id="toggleFollowBoxBtn" class="pro-btn">👁️ عرض الآيات للمتابعة</button>
           <button type="button" id="followPlayAyahsBtn" class="pro-btn pro-btn-main">▶️ تلاوة وتظليل الآيات</button>
           <button type="button" id="openInMushafBtn" class="pro-btn">📖 افتح في المصحف</button>
         </div>
       </div>
-      <div id="followVersesBox" class="follow-verses-box" hidden>جاري تحميل آيات السورة...</div>
-    </section>
-
-    <!-- إحصائيات الاستماع -->
-    <section class="listen-subpanel">
-      <h3 style="margin-top:0;">📊 إحصائيات الاستماع وإنجازاتك</h3>
-      <div class="listen-stats-grid">
-        <div class="listen-stat-box">
-          <span class="listen-stat-val" id="lStatHours">0 د</span>
-          <span class="listen-stat-lbl">إجمالي وقت الاستماع</span>
-        </div>
-        <div class="listen-stat-box">
-          <span class="listen-stat-val" id="lStatSurahs">0</span>
-          <span class="listen-stat-lbl">سور استمعت إليها</span>
-        </div>
-        <div class="listen-stat-box">
-          <span class="listen-stat-val" id="lStatTopReciter" style="font-size:0.98rem;">--</span>
-          <span class="listen-stat-lbl">أكثر قارئ استمعت إليه</span>
-        </div>
-        <div class="listen-stat-box">
-          <span class="listen-stat-val" id="lStatStreak">0 يوم 🔥</span>
-          <span class="listen-stat-lbl">أيام الاستمرار المتتالية</span>
-        </div>
-      </div>
+      <div id="followVersesBox" class="follow-verses-box">جاري تحميل آيات السورة...</div>
     </section>
   `;
 
@@ -421,61 +401,6 @@
   document.getElementById('listenBackHomeBtn').addEventListener('click', () => {
     if (window.KonApp && window.KonApp.switchView) window.KonApp.switchView('home');
   });
-
-  // إدارة الإحصائيات
-  function loadListenStats() {
-    try {
-      return JSON.parse(localStorage.getItem(LISTEN_STATS_KEY) || '{}');
-    } catch {
-      return {};
-    }
-  }
-
-  function saveListenStats(st) {
-    localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(st));
-  }
-
-  function renderListenStats() {
-    const st = loadListenStats();
-    const totalMins = Math.floor((st.totalSeconds || 0) / 60);
-    const hrs = Math.floor(totalMins / 60);
-    const mins = totalMins % 60;
-    document.getElementById('lStatHours').textContent = hrs > 0 ? `${hrs} س ${mins} د` : `${mins} دقيقة`;
-    document.getElementById('lStatSurahs').textContent = String((st.surahsList || []).length);
-
-    let topRec = '--';
-    let maxS = 0;
-    Object.entries(st.reciterCounts || {}).forEach(([name, sec]) => {
-      if (sec > maxS) {
-        maxS = sec;
-        topRec = name.split('—')[0].trim();
-      }
-    });
-    document.getElementById('lStatTopReciter').textContent = topRec;
-    document.getElementById('lStatStreak').textContent = `${st.streakDays || 0} يوم 🔥`;
-  }
-
-  let lastStatTick = 0;
-  function tickListeningStat(surahNum, reciterName) {
-    const now = Date.now();
-    if (now - lastStatTick < 5000) return;
-    lastStatTick = now;
-
-    const st = loadListenStats();
-    st.totalSeconds = (st.totalSeconds || 0) + 5;
-    st.surahsList = Array.isArray(st.surahsList) ? st.surahsList : [];
-    if (!st.surahsList.includes(surahNum)) st.surahsList.push(surahNum);
-    st.reciterCounts = st.reciterCounts || {};
-    st.reciterCounts[reciterName] = (st.reciterCounts[reciterName] || 0) + 5;
-
-    const today = new Date().toISOString().slice(0, 10);
-    if (st.lastDay !== today) {
-      st.streakDays = (st.streakDays || 0) + 1;
-      st.lastDay = today;
-    }
-    saveListenStats(st);
-    renderListenStats();
-  }
 
   // استكمال الاستماع (Resume)
   function saveResumeState() {
@@ -579,7 +504,6 @@
     if (dur > 0) {
       document.getElementById('proSeekSlider').value = String((cur / dur) * 100);
     }
-    tickListeningStat(currentSurah, currentReciter.name);
     if (Math.floor(cur) % 5 === 0) saveResumeState();
   });
 
@@ -880,17 +804,17 @@
   });
 
   function setFollowBoxVisible(show) {
-    const box = document.getElementById('followVersesBox');
-    const btn = document.getElementById('toggleFollowBoxBtn');
-    if (!box || !btn) return;
-    box.hidden = !show;
-    btn.textContent = show ? '🙈 إخفاء الآيات' : '👁️ عرض الآيات للمتابعة';
+    const panel = document.getElementById('followWholePanel');
+    const btn = document.getElementById('toggleFollowSectionBtn');
+    if (!panel || !btn) return;
+    panel.hidden = !show;
+    btn.textContent = show ? '🙈 إغلاق قسم استمع وتابع الآيات' : '🔵 فتح قسم استمع وتابع الآيات';
     btn.classList.toggle('active', show);
   }
 
-  document.getElementById('toggleFollowBoxBtn').addEventListener('click', () => {
-    const box = document.getElementById('followVersesBox');
-    setFollowBoxVisible(box.hidden);
+  document.getElementById('toggleFollowSectionBtn').addEventListener('click', () => {
+    const panel = document.getElementById('followWholePanel');
+    setFollowBoxVisible(panel.hidden);
   });
 
   document.getElementById('followPlayAyahsBtn').addEventListener('click', () => {
@@ -1120,7 +1044,6 @@
   loadSurahs().then(() => {
     renderResumeCard();
     renderLibrary();
-    renderListenStats();
     loadTrack(false);
     loadAllAudioLibraries();
   });
