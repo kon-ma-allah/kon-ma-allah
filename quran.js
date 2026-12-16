@@ -117,6 +117,7 @@
 
     <div class="quran-tabs" role="tablist">
       <button type="button" class="quran-tab-btn active" data-qtab="reader">📖 المصحف التفاعلي</button>
+      <button type="button" class="quran-tab-btn" data-qtab="listen">🎧 قسم الاستماع</button>
       <button type="button" class="quran-tab-btn" data-qtab="khatma">📅 خطط الختمة</button>
       <button type="button" class="quran-tab-btn" data-qtab="stats">📊 إحصاءات القراءة</button>
     </div>
@@ -141,14 +142,7 @@
               <button type="button" id="quranGoPageBtn" class="q-btn">انتقال</button>
             </div>
           </div>
-          <div class="quran-field">
-            <label for="quranReciterSearch">بحث عن قارئ</label>
-            <input id="quranReciterSearch" type="text" placeholder="اكتب اسم القارئ..." class="quran-input" />
-          </div>
-          <div class="quran-field">
-            <label for="quranReciterSelect">القارئ المختار</label>
-            <select id="quranReciterSelect" class="quran-select"></select>
-          </div>
+
         </div>
 
         <div class="quran-toolbar">
@@ -158,7 +152,6 @@
             <button type="button" id="qPaperToggleBtn" class="q-btn">📜 ورق المصحف</button>
           </div>
           <div class="quran-btn-group">
-            <button type="button" id="qPlayContinuousBtn" class="q-btn q-btn-primary">▶️ تشغيل التلاوة المتواصلة</button>
             <button type="button" id="qMarkPageReadBtn" class="q-btn">✅ احتساب الصفحة في وردي</button>
           </div>
         </div>
@@ -205,7 +198,52 @@
       </div>
     </section>
 
-    <!-- التبويب 2: خطط الختمة -->
+    <!-- التبويب 2: قسم الاستماع المستقل -->
+    <section class="quran-panel" id="qpanel-listen" hidden>
+      <div class="listen-studio-card">
+        <h3 style="margin-top:0;">🎧 قسم الاستماع للقرآن الكريم</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-top:0;">اختر السورة والقارئ واستمع للتلاوة المتواصلة مع عرض الآية وتكرارها أو ضبط مؤقت النوم.</p>
+
+        <div class="quran-controls-grid">
+          <div class="quran-field">
+            <label for="listenSurahSelect">السورة (114 سورة)</label>
+            <select id="listenSurahSelect" class="quran-select"></select>
+          </div>
+          <div class="quran-field">
+            <label for="quranReciterSearch">بحث عن قارئ</label>
+            <input id="quranReciterSearch" type="text" placeholder="اكتب اسم القارئ..." class="quran-input" />
+          </div>
+          <div class="quran-field">
+            <label for="quranReciterSelect">القارئ المختار</label>
+            <select id="quranReciterSelect" class="quran-select"></select>
+          </div>
+          <div class="quran-field">
+            <label for="listenSleepSelect">مؤقت النوم</label>
+            <select id="listenSleepSelect" class="quran-select">
+              <option value="0">بدون مؤقت</option>
+              <option value="10">إيقاف بعد 10 دقائق</option>
+              <option value="20">إيقاف بعد 20 دقيقة</option>
+              <option value="30">إيقاف بعد 30 دقيقة</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="listen-now-box">
+          <div class="listen-now-ref" id="listenNowRef">اختر سورة واضغط تشغيل للاستماع</div>
+          <div class="listen-now-ayah" id="listenNowAyah">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</div>
+          <div class="listen-controls-bar">
+            <button type="button" id="listenPrevBtn" class="q-btn">⏮️ الآية السابقة</button>
+            <button type="button" id="qPlayContinuousBtn" class="listen-play-main">▶️ تشغيل السورة</button>
+            <button type="button" id="listenNextBtn" class="q-btn">⏭️ الآية التالية</button>
+            <button type="button" id="listenLoopBtn" class="q-btn">🔁 تكرار الآية: متوقف</button>
+          </div>
+        </div>
+
+        <div id="listenAyahList" class="listen-ayah-list"></div>
+      </div>
+    </section>
+
+    <!-- التبويب 3: خطط الختمة -->
     <section class="quran-panel" id="qpanel-khatma" hidden>
       <div class="quran-card">
         <h3 style="margin-top:0;">📅 صمّم خطة ختمتك للقرآن الكريم (604 صفحة)</h3>
@@ -315,10 +353,11 @@
           localStorage.setItem(SURAHS_CACHE_KEY, JSON.stringify(surahs));
         }
       }
-      const sel = document.getElementById('quranSurahSelect');
-      sel.innerHTML = surahs
+      const optionsHtml = surahs
         .map((s) => `<option value="${s.number}">${s.number}. ${s.name} (${s.numberOfAyahs} آية)</option>`)
         .join('');
+      document.getElementById('quranSurahSelect').innerHTML = optionsHtml;
+      document.getElementById('listenSurahSelect').innerHTML = optionsHtml;
     } catch {
       toast('تعذر تحميل قائمة السور، تأكد من الاتصال بالإنترنت');
     }
@@ -385,6 +424,7 @@
     currentMode = 'surah';
     currentSurah = Math.max(1, Math.min(114, Number(num) || 1));
     document.getElementById('quranSurahSelect').value = String(currentSurah);
+    document.getElementById('listenSurahSelect').value = String(currentSurah);
     const flow = document.getElementById('mushafTextFlow');
     flow.textContent = 'جاري تحميل الآيات الكريمة...';
     stopContinuousAudio();
@@ -434,6 +474,7 @@
         if (firstAyah && firstAyah.surahNumber) {
           currentSurah = firstAyah.surahNumber;
           document.getElementById('quranSurahSelect').value = String(currentSurah);
+    document.getElementById('listenSurahSelect').value = String(currentSurah);
         }
         document.getElementById('mushafMetaTitle').textContent = firstAyah?.surahName ? `${firstAyah.surahName}` : `صفحة ${currentPage}`;
         document.getElementById('mushafMetaJuz').textContent = `صفحة ${currentPage} • الجزء ${firstAyah?.juz || 1}`;
@@ -485,6 +526,7 @@
       flow.appendChild(ayahSpan);
       flow.appendChild(document.createTextNode(' '));
     });
+    renderListenList();
   }
 
   async function selectAyahAndWord(idx, word, wordEl) {
@@ -589,17 +631,45 @@
     }
   });
 
-  // التشغيل المتواصل
+  // قسم الاستماع المستقل والتشغيل المتواصل
+  let isLoopingAyah = false;
+  let sleepTimerId = null;
+
+  function renderListenList() {
+    const listEl = document.getElementById('listenAyahList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    currentAyahs.forEach((ayah, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'listen-ayah-item' + (idx === playingIndex ? ' active' : '');
+      btn.dataset.lidx = String(idx);
+      btn.innerHTML = `<span>${ayah.text}</span><span style="color:var(--accent); font-family:'Cairo',sans-serif; font-size:0.85rem; flex-shrink:0;">(${ayah.numberInSurah})</span>`;
+      btn.addEventListener('click', () => {
+        isPlayingContinuous = true;
+        document.getElementById('qPlayContinuousBtn').textContent = '⏸️ إيقاف التلاوة';
+        playAyahAtIndex(idx);
+      });
+      listEl.appendChild(btn);
+    });
+    if (currentAyahs.length && playingIndex < 0) {
+      const first = currentAyahs[0];
+      document.getElementById('listenNowRef').textContent = `${first.surahName || ''} • آية ${first.numberInSurah}`;
+      document.getElementById('listenNowAyah').textContent = first.text;
+    }
+  }
+
   function stopContinuousAudio() {
     isPlayingContinuous = false;
     playingIndex = -1;
     audioEl.pause();
-    document.getElementById('qPlayContinuousBtn').textContent = '▶️ تشغيل التلاوة المتواصلة';
+    document.getElementById('qPlayContinuousBtn').textContent = '▶️ تشغيل السورة';
     container.querySelectorAll('.q-ayah-span').forEach((el) => el.classList.remove('playing-ayah'));
+    container.querySelectorAll('.listen-ayah-item').forEach((el) => el.classList.remove('active'));
   }
 
   function playAyahAtIndex(idx) {
-    if (!isPlayingContinuous || idx >= currentAyahs.length) {
+    if (!isPlayingContinuous || idx < 0 || idx >= currentAyahs.length) {
       stopContinuousAudio();
       return;
     }
@@ -607,10 +677,17 @@
     const ayah = currentAyahs[idx];
     container.querySelectorAll('.q-ayah-span').forEach((el) => el.classList.remove('playing-ayah'));
     const el = container.querySelector(`.q-ayah-span[data-idx="${idx}"]`);
-    if (el) {
-      el.classList.add('playing-ayah');
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (el) el.classList.add('playing-ayah');
+
+    container.querySelectorAll('.listen-ayah-item').forEach((item) => {
+      item.classList.toggle('active', Number(item.dataset.lidx) === idx);
+    });
+    const activeListenItem = container.querySelector(`.listen-ayah-item[data-lidx="${idx}"]`);
+    if (activeListenItem) activeListenItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    document.getElementById('listenNowRef').textContent = `${ayah.surahName || ''} • آية ${ayah.numberInSurah}`;
+    document.getElementById('listenNowAyah').textContent = ayah.text;
+
     if (ayah && ayah.audio) {
       audioEl.src = ayah.audio;
       audioEl.play().then(() => recordAyahListened()).catch(() => stopContinuousAudio());
@@ -621,7 +698,8 @@
 
   audioEl.addEventListener('ended', () => {
     if (isPlayingContinuous) {
-      playAyahAtIndex(playingIndex + 1);
+      if (isLoopingAyah) playAyahAtIndex(playingIndex);
+      else playAyahAtIndex(playingIndex + 1);
     }
   });
 
@@ -632,8 +710,43 @@
       if (!currentAyahs.length) return;
       isPlayingContinuous = true;
       document.getElementById('qPlayContinuousBtn').textContent = '⏸️ إيقاف التلاوة';
-      playAyahAtIndex(0);
+      playAyahAtIndex(playingIndex >= 0 ? playingIndex : 0);
     }
+  });
+
+  document.getElementById('listenPrevBtn').addEventListener('click', () => {
+    if (!currentAyahs.length) return;
+    isPlayingContinuous = true;
+    document.getElementById('qPlayContinuousBtn').textContent = '⏸️ إيقاف التلاوة';
+    playAyahAtIndex(Math.max(0, (playingIndex >= 0 ? playingIndex : 0) - 1));
+  });
+
+  document.getElementById('listenNextBtn').addEventListener('click', () => {
+    if (!currentAyahs.length) return;
+    isPlayingContinuous = true;
+    document.getElementById('qPlayContinuousBtn').textContent = '⏸️ إيقاف التلاوة';
+    playAyahAtIndex(Math.min(currentAyahs.length - 1, (playingIndex >= 0 ? playingIndex : 0) + 1));
+  });
+
+  document.getElementById('listenLoopBtn').addEventListener('click', () => {
+    isLoopingAyah = !isLoopingAyah;
+    document.getElementById('listenLoopBtn').textContent = isLoopingAyah ? '🔁 تكرار الآية: مفعّل' : '🔁 تكرار الآية: متوقف';
+  });
+
+  document.getElementById('listenSleepSelect').addEventListener('change', (e) => {
+    if (sleepTimerId) clearTimeout(sleepTimerId);
+    const mins = Number(e.target.value) || 0;
+    if (mins > 0) {
+      sleepTimerId = setTimeout(() => {
+        stopContinuousAudio();
+        toast('تم إيقاف التلاوة تلقائياً حسب مؤقت النوم 🌙');
+      }, mins * 60000);
+      toast(`تم ضبط مؤقت النوم على ${mins} دقيقة ⏱️`);
+    }
+  });
+
+  document.getElementById('listenSurahSelect').addEventListener('change', (e) => {
+    fetchSurah(e.target.value);
   });
 
   // أدوات التحكم بالمصحف
