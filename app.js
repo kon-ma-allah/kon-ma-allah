@@ -962,6 +962,272 @@
   enhanceAllSelects(document);
   domObserver.observe(document.body, { childList: true, subtree: true });
 
+  // ==============================================================
+  // مركز التحكم الشخصي، البحث الشامل، مساعد البداية، والجولة التعريفية
+  // ==============================================================
+  const LAST_SECTION_KEY = 'kon_last_section_v1';
+  const ONBOARD_DONE_KEY = 'kon_onboard_done_v1';
+  const USER_GOAL_KEY = 'kon_user_goal_v1';
+  const TOURED_KEY = 'kon_toured_sections_v1';
+
+  const SECTION_LABELS = {
+    home: 'الرئيسية',
+    quran: 'المصحف والختمة',
+    listen: 'الاستماع للقرآن',
+    tarteel: 'التلاوة الذكية',
+    adhkar: 'الأذكار والمسبحة',
+    prayer: 'الصلاة والقبلة',
+    traveler: 'قسم المسافر',
+    reels: 'صانع الفيديوهات'
+  };
+
+  const SECTION_TOURS = {
+    quran: {
+      title: '📖 المصحف الشريف وخطط الختمة',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> مصحف المدينة (604 صفحات) مع التفسير، نطق الكلمات، ونظام خطط الختمة.',
+        '<strong>ماذا تفعل به؟</strong> اقرأ، ابحث عن أي آية، احفظ العلامات والملاحظات، وتابع ختمتك اليومية.',
+        '<strong>كيف تبدأ؟</strong> اسحب الصفحة يميناً أو يساراً للتقليب أو اختر سورة/جزء من الشريط العلوي.'
+      ]
+    },
+    listen: {
+      title: '🎧 الاستماع للقرآن الكريم',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> مكتبة صوتية لقراء متعددين وإذاعات مباشرة مع مشغل مصغر مستمر.',
+        '<strong>ماذا تفعل به؟</strong> استمع للسور، كرر الآيات للحفظ، واضبط مؤقت النوم.',
+        '<strong>كيف تبدأ؟</strong> اختر القارئ والسورة أو الإذاعة ثم اضغط تشغيل.'
+      ]
+    },
+    tarteel: {
+      title: '🎙️ التلاوة الذكية',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> مساعد تلاوة صوتي لمتابعة قراءتك وتحديد موضع السورة.',
+        '<strong>ماذا تفعل به؟</strong> درّب نفسك على القراءة وحسّن استمراريتك.',
+        '<strong>كيف تبدأ؟</strong> اضغط «ابدأ التلاوة» واسمح للميكروفون عند الطلب.'
+      ]
+    },
+    adhkar: {
+      title: '📿 الأذكار والمسبحة والمحاسبة والزكاة',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> أذكار الصباح والمساء والحج والعمرة مع مسبحة إلكترونية وحاسبة زكاة.',
+        '<strong>ماذا تفعل به؟</strong> واظب على أذكارك اليومية واحسب زكاتك بسهولة.',
+        '<strong>كيف تبدأ؟</strong> اختر فئة الأذكار أو افتح المسبحة وابدأ العد.'
+      ]
+    },
+    prayer: {
+      title: '🕌 مواقيت الصلاة والقبلة',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> مواقيت الصلاة الدقيقة واتجاه القبلة حسب موقعك.',
+        '<strong>ماذا تفعل به؟</strong> تعرف على وقت الصلاة القادمة واتجاه القبلة بدقة.',
+        '<strong>كيف تبدأ؟</strong> فعّل الموقع أو اختر مدينتك.'
+      ]
+    },
+    traveler: {
+      title: '✈️ مساعد السفر الإسلامي العالمي',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> لوحة المسافر الذكية، وضع السفر، صلاة الطائرة، المساجد، والمطاعم الحلال.',
+        '<strong>ماذا تفعل به؟</strong> حافظ على عبادتك في أي مدينة حول العالم حتى بدون إنترنت.',
+        '<strong>كيف تبدأ؟</strong> فعّل «وضع السفر» أو اختر التبويب المناسب لرحلتك.'
+      ]
+    },
+    reels: {
+      title: '🎬 صانع الفيديوهات والريلز الدينية',
+      items: [
+        '<strong>ما هذه الميزة؟</strong> تصميم مقاطع تلاوة أو أدعية جاهزة للنشر مجاناً.',
+        '<strong>ماذا تفعل به؟</strong> اختر الآيات، الخلفية، الخط، والقارئ، ثم صدّر فيديو أو صورة.',
+        '<strong>كيف تبدأ؟</strong> اختر السورة والآيات ثم اضغط «معاينة» أو «إنشاء وتحميل الفيديو».'
+      ]
+    }
+  };
+
+  const SEARCH_INDEX = [
+    { label: 'المصحف الشريف (604 صفحات)', tag: 'القرآن الكريم', nav: 'quran' },
+    { label: 'خطط الختمة ورفيق الختمة', tag: 'القرآن الكريم', nav: 'quran' },
+    { label: 'البحث في آيات القرآن', tag: 'القرآن الكريم', nav: 'quran' },
+    { label: 'الاستماع للقرآن الكريم', tag: 'القرآن الكريم', nav: 'listen' },
+    { label: 'التلاوة الذكية', tag: 'القرآن الكريم', nav: 'tarteel' },
+    { label: 'أذكار الصباح والمساء', tag: 'العبادة اليومية', nav: 'adhkar' },
+    { label: 'المسبحة الإلكترونية', tag: 'العبادة اليومية', nav: 'adhkar' },
+    { label: 'حاسبة الزكاة ومحاسبة النفس', tag: 'العبادة اليومية', nav: 'adhkar' },
+    { label: 'مواقيت الصلاة والأذان', tag: 'العبادة اليومية', nav: 'prayer' },
+    { label: 'اتجاه القبلة', tag: 'العبادة اليومية', nav: 'prayer' },
+    { label: 'وضع السفر ومواقيت الطائرة', tag: 'خدمات المسلم', nav: 'traveler' },
+    { label: 'أقرب المساجد والمصليات', tag: 'خدمات المسلم', nav: 'traveler' },
+    { label: 'دليل المطاعم الحلال', tag: 'خدمات المسلم', nav: 'traveler' },
+    { label: 'حقيبة المسافر وأذكار السفر', tag: 'خدمات المسلم', nav: 'traveler' },
+    { label: 'صانع الفيديوهات والريلز الدينية', tag: 'خدمات المسلم', nav: 'reels' },
+    { label: 'رحلتك اليوم مع اللَّه (الصلوات والورد)', tag: 'الرئيسية', nav: 'home', jumpHabits: true }
+  ];
+
+  function refreshHomeSummary() {
+    try {
+      const bm = JSON.parse(localStorage.getItem('kon_quran_bookmark_v1') || 'null');
+      const lastReadTitle = document.getElementById('homeLastReadTitle');
+      if (lastReadTitle && bm && bm.page) {
+        lastReadTitle.textContent = `${bm.surahName ? bm.surahName + ' • ' : ''}صفحة ${bm.page}`;
+      }
+    } catch {}
+
+    try {
+      const k = JSON.parse(localStorage.getItem('kon_quran_khatma_v2') || '{}');
+      const daily = Math.max(1, Math.ceil(604 / Math.max(1, k.days || 30)));
+      const done = Math.min(daily, k.currentPage || 0);
+      const progEl = document.getElementById('homeKhatmaProgressText');
+      if (progEl) progEl.textContent = `${done} من ${daily} صفحة اليوم`;
+    } catch {}
+
+    const lastSec = localStorage.getItem(LAST_SECTION_KEY) || 'home';
+    const actEl = document.getElementById('homeLastActivityText');
+    if (actEl) actEl.textContent = `آخر قسم استخدمته: ${SECTION_LABELS[lastSec] || 'الرئيسية'}`;
+  }
+
+  function applyGoalShortcuts() {
+    const goal = localStorage.getItem(USER_GOAL_KEY);
+    const wrap = document.getElementById('homeQuickShortcuts');
+    if (!wrap || !goal) return;
+    const ordered = [
+      { nav: 'quran', text: '📖 اقرأ المصحف' },
+      { nav: 'adhkar', text: '📿 الأذكار' },
+      { nav: 'listen', text: '🎧 استمع للقرآن' },
+      { nav: 'tarteel', text: '🎙️ التلاوة الذكية' }
+    ];
+    if (goal === 'habits') {
+      wrap.innerHTML = `<button type="button" class="home-qchip" data-jump-habits="1">🌅 وردك اليومي</button>` +
+        ordered.slice(0, 3).map((x) => `<button type="button" class="home-qchip" data-nav="${x.nav}">${x.text}</button>`).join('');
+      return;
+    }
+    ordered.sort((a, b) => (a.nav === goal ? -1 : b.nav === goal ? 1 : 0));
+    wrap.innerHTML = ordered.map((x) => `<button type="button" class="home-qchip" data-nav="${x.nav}">${x.text}</button>`).join('');
+    bindQuickChips();
+  }
+
+  function maybeShowSectionTour(target) {
+    const tour = SECTION_TOURS[target];
+    if (!tour) return;
+    let toured = [];
+    try { toured = JSON.parse(localStorage.getItem(TOURED_KEY) || '[]'); } catch {}
+    if (toured.includes(target)) return;
+    toured.push(target);
+    try { localStorage.setItem(TOURED_KEY, JSON.stringify(toured)); } catch {}
+
+    const modal = document.getElementById('sectionTourModal');
+    const titleEl = document.getElementById('tourTitle');
+    const bodyEl = document.getElementById('tourBody');
+    if (!modal || !titleEl || !bodyEl) return;
+    titleEl.textContent = tour.title;
+    bodyEl.innerHTML = tour.items.map((line) => `<p style="margin:0 0 0.45rem;">• ${line}</p>`).join('');
+    modal.hidden = false;
+  }
+
+  // تتبع آخر قسم وجولة تعريفية
+  const origSwitchView = switchView;
+  switchView = function (target) {
+    origSwitchView(target);
+    try { localStorage.setItem(LAST_SECTION_KEY, target); } catch {}
+    refreshHomeSummary();
+    if (target !== 'home') maybeShowSectionTour(target);
+  };
+  window.KonApp = window.KonApp || {};
+
+  // البحث الشامل
+  const gSearchInput = document.getElementById('globalSearchInput');
+  const gSearchResults = document.getElementById('globalSearchResults');
+  if (gSearchInput && gSearchResults) {
+    gSearchInput.addEventListener('input', () => {
+      const q = gSearchInput.value.trim().toLowerCase();
+      if (!q) { gSearchResults.hidden = true; return; }
+      const matches = SEARCH_INDEX.filter((item) => item.label.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q));
+      gSearchResults.hidden = false;
+      gSearchResults.innerHTML = matches.length
+        ? matches.map((m, i) => `<button type="button" class="home-gsearch-item" data-gidx="${i}"><span>${m.label}</span><small style="color:var(--accent);">${m.tag}</small></button>`).join('')
+        : '<div style="padding:0.5rem; font-size:0.84rem; color:var(--text-muted);">لا توجد نتائج مطابقة — جرّب كلمة أخرى.</div>';
+
+      gSearchResults.querySelectorAll('.home-gsearch-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = matches[Number(btn.dataset.gidx)];
+          gSearchResults.hidden = true;
+          gSearchInput.value = '';
+          if (!item) return;
+          if (item.jumpHabits) {
+            switchView('home');
+            const jc = document.querySelector('.journey-card');
+            if (jc) jc.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            switchView(item.nav);
+          }
+        });
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!gSearchResults.contains(e.target) && e.target !== gSearchInput) {
+        gSearchResults.hidden = true;
+      }
+    });
+  }
+
+  function bindQuickChips() {
+    document.querySelectorAll('.home-qchip, .daily-step-btn').forEach((btn) => {
+      btn.onclick = () => {
+        if (btn.dataset.jumpHabits) {
+          switchView('home');
+          const jc = document.querySelector('.journey-card');
+          if (jc) jc.scrollIntoView({ behavior: 'smooth' });
+        } else if (btn.dataset.nav) {
+          switchView(btn.dataset.nav);
+        }
+      };
+    });
+  }
+  bindQuickChips();
+
+  // أزرار المتابعة وابدأ يومك مع الله
+  const resumeBtn = document.getElementById('homeResumeReadBtn');
+  if (resumeBtn) resumeBtn.onclick = () => switchView('quran');
+  const openKhatmaBtn = document.getElementById('homeOpenKhatmaBtn');
+  if (openKhatmaBtn) openKhatmaBtn.onclick = () => switchView('quran');
+
+  const startDayBtn = document.getElementById('startDayWithAllahBtn');
+  const dailyPathCard = document.getElementById('dailyPathCard');
+  const closeDailyPathBtn = document.getElementById('closeDailyPathBtn');
+  if (startDayBtn && dailyPathCard) {
+    startDayBtn.onclick = () => { dailyPathCard.hidden = !dailyPathCard.hidden; };
+  }
+  if (closeDailyPathBtn && dailyPathCard) {
+    closeDailyPathBtn.onclick = () => { dailyPathCard.hidden = true; };
+  }
+
+  // مساعد البداية لأول مرة
+  const onboardModal = document.getElementById('onboardingModal');
+  const openOnboardBtn = document.getElementById('openOnboardingBtn');
+  const skipOnboardBtn = document.getElementById('skipOnboardingBtn');
+  if (openOnboardBtn && onboardModal) openOnboardBtn.onclick = () => { onboardModal.hidden = false; };
+  if (skipOnboardBtn && onboardModal) {
+    skipOnboardBtn.onclick = () => {
+      localStorage.setItem(ONBOARD_DONE_KEY, '1');
+      onboardModal.hidden = true;
+    };
+  }
+  document.querySelectorAll('.onboard-choice').forEach((ch) => {
+    ch.onclick = () => {
+      localStorage.setItem(USER_GOAL_KEY, ch.dataset.goal);
+      localStorage.setItem(ONBOARD_DONE_KEY, '1');
+      onboardModal.hidden = true;
+      applyGoalShortcuts();
+      showToast('تم تخصيص اختصاراتك في الصفحة الرئيسية ✓');
+    };
+  });
+  if (onboardModal && !localStorage.getItem(ONBOARD_DONE_KEY)) {
+    onboardModal.hidden = false;
+  }
+
+  const closeTourBtn = document.getElementById('closeTourBtn');
+  const tourModal = document.getElementById('sectionTourModal');
+  if (closeTourBtn && tourModal) closeTourBtn.onclick = () => { tourModal.hidden = true; };
+
+  applyGoalShortcuts();
+  refreshHomeSummary();
+
   // واجهة عامة للوحدات المستقلة
   window.KonApp = {
     showToast,

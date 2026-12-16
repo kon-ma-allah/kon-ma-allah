@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=30" />
-  <link rel="stylesheet" href="prayer.css?v=30" />
-  <link rel="stylesheet" href="tarteel.css?v=30" />
-  <link rel="stylesheet" href="traveler.css?v=30" />
-  <link rel="stylesheet" href="adhkar.css?v=30" />
-  <link rel="stylesheet" href="quran.css?v=30" />
-  <link rel="stylesheet" href="listen.css?v=30" />
-  <link rel="stylesheet" href="reels.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=34" />
+  <link rel="stylesheet" href="prayer.css?v=34" />
+  <link rel="stylesheet" href="tarteel.css?v=34" />
+  <link rel="stylesheet" href="traveler.css?v=34" />
+  <link rel="stylesheet" href="adhkar.css?v=34" />
+  <link rel="stylesheet" href="quran.css?v=34" />
+  <link rel="stylesheet" href="listen.css?v=34" />
+  <link rel="stylesheet" href="reels.css?v=34" />
 </head>
 <body>
   <div class="app-shell">
@@ -47,6 +47,7 @@
           <span class="nav-label">الرئيسية</span>
         </a>
 
+        <div class="sidebar-group-title">📖 القرآن الكريم</div>
         <a href="#quran" class="nav-item" data-nav="quran">
           <span class="nav-icon">📖</span>
           <span class="nav-label">المصحف والختمة</span>
@@ -59,20 +60,22 @@
           <span class="nav-icon">🎙️</span>
           <span class="nav-label">التلاوة الذكية</span>
         </a>
+
+        <div class="sidebar-group-title">🤲 العبادة اليومية</div>
         <a href="#adhkar" class="nav-item" data-nav="adhkar">
           <span class="nav-icon">📿</span>
           <span class="nav-label">الأذكار والمسبحة</span>
         </a>
-
         <a href="#prayer" class="nav-item" data-nav="prayer">
           <span class="nav-icon">🕌</span>
           <span class="nav-label">الصلاة والقبلة</span>
         </a>
+
+        <div class="sidebar-group-title">✈️ خدمات المسلم</div>
         <a href="#traveler" class="nav-item" data-nav="traveler">
           <span class="nav-icon">✈️</span>
           <span class="nav-label">قسم المسافر</span>
         </a>
-
         <a href="#reels" class="nav-item" data-nav="reels">
           <span class="nav-icon">🎬</span>
           <span class="nav-label">صانع الفيديوهات</span>
@@ -131,6 +134,96 @@
 
       <!-- عرض الصفحة الرئيسية -->
       <main id="home" class="main-content app-view" data-view="home">
+        <!-- مركز التحكم الشخصي وبداية اليوم -->
+        <section class="home-control-hero" aria-label="مركز التحكم الشخصي">
+          <div class="home-hero-top">
+            <div>
+              <div class="home-greet-tag">السلام عليكم 🌿</div>
+              <h2 class="home-hero-title">أهلًا بك في كن مع اللَّه — ابدأ رحلتك مع القرآن والذكر</h2>
+              <p class="home-hero-sub">اجعل لك اليوم نصيبًا من القرآن والذكر، وتابع تقدمك وخطواتك بهدوء.</p>
+            </div>
+            <div class="home-hero-actions">
+              <button type="button" id="startDayWithAllahBtn" class="home-cta-primary">✨ ابدأ يومك مع اللَّه</button>
+              <button type="button" id="openOnboardingBtn" class="home-cta-secondary">🧭 مساعد البداية</button>
+            </div>
+          </div>
+
+          <!-- بحث شامل فوري -->
+          <div class="home-global-search-wrap">
+            <input type="search" id="globalSearchInput" class="home-global-search" placeholder="🔍 ابحث عن سورة أو ميزة أو خدمة (مثال: المصحف، أذكار الصباح، القبلة، الزكاة، الختمة)..." autocomplete="off" />
+            <div id="globalSearchResults" class="home-global-results" hidden></div>
+          </div>
+
+          <!-- متابعة آخر نشاط وورد اليوم -->
+          <div class="home-resume-grid">
+            <div class="home-resume-card">
+              <span class="home-resume-label">📖 متابعة من حيث وصلت</span>
+              <strong id="homeLastReadTitle" class="home-resume-title">سورة الفاتحة • صفحة 1</strong>
+              <span id="homeLastReadSub" class="home-resume-sub">آخر موضع قراءة محفوظ تلقائياً</span>
+              <button type="button" id="homeResumeReadBtn" class="home-mini-link">متابعة القراءة ←</button>
+            </div>
+
+            <div class="home-resume-card">
+              <span class="home-resume-label">📅 وردك وختمتك اليوم</span>
+              <strong id="homeKhatmaProgressText" class="home-resume-title">0 من 20 صفحة اليوم</strong>
+              <span id="homeLastActivityText" class="home-resume-sub">آخر نشاط: الرئيسية</span>
+              <button type="button" id="homeOpenKhatmaBtn" class="home-mini-link">إدارة الختمة ←</button>
+            </div>
+
+            <div class="home-resume-card">
+              <span class="home-resume-label">⚡ ماذا تريد أن تفعل اليوم؟</span>
+              <div id="homeQuickShortcuts" class="home-quick-chips">
+                <button type="button" class="home-qchip" data-nav="quran">📖 اقرأ المصحف</button>
+                <button type="button" class="home-qchip" data-nav="listen">🎧 استمع للقرآن</button>
+                <button type="button" class="home-qchip" data-nav="tarteel">🎙️ تدرّب على التلاوة</button>
+                <button type="button" class="home-qchip" data-nav="adhkar">📿 الأذكار</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- مسار ابدأ يومك مع الله التفاعلي -->
+          <div id="dailyPathCard" class="daily-path-card" hidden>
+            <div class="daily-path-head">
+              <strong>🌿 مسار «ابدأ يومك مع اللَّه»</strong>
+              <button type="button" id="closeDailyPathBtn" class="mood-close-btn" aria-label="إغلاق">✕</button>
+            </div>
+            <div class="daily-path-steps">
+              <button type="button" class="daily-step-btn" data-nav="quran">1. ورد القرآن اليومي</button>
+              <button type="button" class="daily-step-btn" data-nav="adhkar">2. أذكار الصباح والمساء</button>
+              <button type="button" class="daily-step-btn" data-nav="prayer">3. الصلاة ومواقيتها</button>
+              <button type="button" class="daily-step-btn" data-jump-habits="1">4. متابعة إنجاز اليوم</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- نافذة مساعد البداية لأول مرة -->
+        <div id="onboardingModal" class="kon-modal-backdrop" hidden>
+          <div class="kon-modal-card" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+            <div class="kon-modal-top">
+              <h3 id="onboardTitle">مرحبًا بك في كن مع اللَّه 🌿</h3>
+              <button type="button" id="skipOnboardingBtn" class="kon-skip-btn">تخطي ✕</button>
+            </div>
+            <p class="kon-modal-sub">كيف تحب أن تبدأ رحلتك؟ سنرتب لك الاختصارات المناسبة في الصفحة الرئيسية (ويمكنك تغييرها في أي وقت).</p>
+            <div class="onboard-choices">
+              <button type="button" class="onboard-choice" data-goal="quran">📖 أريد قراءة القرآن</button>
+              <button type="button" class="onboard-choice" data-goal="adhkar">📿 أريد المحافظة على الأذكار</button>
+              <button type="button" class="onboard-choice" data-goal="listen">🎧 أريد الاستماع للقرآن</button>
+              <button type="button" class="onboard-choice" data-goal="tarteel">🎙️ أريد تعلم التلاوة</button>
+              <button type="button" class="onboard-choice" data-goal="habits">🌅 أريد تنظيم عبادتي اليومية</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- نافذة الجولة التعريفية السريعة للقسم -->
+        <div id="sectionTourModal" class="kon-modal-backdrop" hidden>
+          <div class="kon-modal-card" role="dialog" aria-modal="true">
+            <div class="kon-modal-top">
+              <h3 id="tourTitle">جولة سريعة</h3>
+              <button type="button" id="closeTourBtn" class="kon-skip-btn">فهمت ✓</button>
+            </div>
+            <div id="tourBody" class="tour-body"></div>
+          </div>
+        </div>
         <!-- لوحة آية اليوم البصرية المتغيرة (من كامل المصحف + خلفيات طبيعية ومقدسة) -->
         <section class="ayah-banner-wrap" aria-label="آية اليوم">
           <div id="ayahBanner" class="ayah-banner">
@@ -498,13 +591,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=30"></script>
-  <script src="prayer.js?v=30"></script>
-  <script src="tarteel.js?v=30"></script>
-  <script src="traveler.js?v=30"></script>
-  <script src="adhkar.js?v=30"></script>
-  <script src="quran.js?v=30"></script>
-  <script src="listen.js?v=30"></script>
-  <script src="reels.js?v=30"></script>
+  <script src="app.js?v=34"></script>
+  <script src="prayer.js?v=34"></script>
+  <script src="tarteel.js?v=34"></script>
+  <script src="traveler.js?v=34"></script>
+  <script src="adhkar.js?v=34"></script>
+  <script src="quran.js?v=34"></script>
+  <script src="listen.js?v=34"></script>
+  <script src="reels.js?v=34"></script>
 </body>
 </html>
