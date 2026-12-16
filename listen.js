@@ -260,9 +260,7 @@
           <p id="proTrackReciter" class="pro-track-reciter">عبد الرحمن السديس — إمام الحرم المكي</p>
           <div class="pro-track-badges">
             <span class="pro-mini-badge" id="proCurrentAyahBadge">تلاوة متكاملة</span>
-            <button type="button" class="pro-btn" id="proFavToggleBtn">🤍 أضف للمفضلة</button>
-            <button type="button" class="pro-btn" id="proAddPlaylistBtn">➕ لقائمة تشغيل</button>
-            <button type="button" class="pro-btn" id="proFullscreenBtn">⛶ ملء الشاشة</button>
+
           </div>
         </div>
       </div>
@@ -557,11 +555,7 @@
     e.currentTarget.textContent = isLoopSurah ? '🔁 تكرار: مفعّل' : '🔁 تكرار';
   });
 
-  document.getElementById('proFullscreenBtn').addEventListener('click', (e) => {
-    const card = document.getElementById('proPlayerCard');
-    const isFs = card.classList.toggle('fullscreen-mode');
-    e.currentTarget.textContent = isFs ? '✕ خروج من ملء الشاشة' : '⛶ ملء الشاشة';
-  });
+
 
   // مؤقت النوم التفاعلي مع عد تنازلي حي
   container.querySelectorAll('.sleep-pill').forEach((btn) => {
@@ -619,10 +613,11 @@
   function updateFavButtonState() {
     const favs = getFavorites();
     const exists = favs.some((f) => f.surah === currentSurah && f.reciterId === currentReciter.id);
-    document.getElementById('proFavToggleBtn').textContent = exists ? '❤️ في المفضلة' : '🤍 أضف للمفضلة';
+    const _fb = document.getElementById('proFavToggleBtn'); if (_fb) _fb.textContent = exists ? '❤️ في المفضلة' : '🤍 أضف للمفضلة';
   }
 
-  document.getElementById('proFavToggleBtn').addEventListener('click', () => {
+  const _favBtnEl = document.getElementById('proFavToggleBtn');
+  if (_favBtnEl) _favBtnEl.addEventListener('click', () => {
     const favs = getFavorites();
     const idx = favs.findIndex((f) => f.surah === currentSurah && f.reciterId === currentReciter.id);
     if (idx >= 0) {
@@ -660,7 +655,8 @@
     toast(`تم إنشاء قائمة «${name}»`);
   });
 
-  document.getElementById('proAddPlaylistBtn').addEventListener('click', () => {
+  const _plBtnEl = document.getElementById('proAddPlaylistBtn');
+  if (_plBtnEl) _plBtnEl.addEventListener('click', () => {
     let pls = getPlaylists();
     if (!pls.length) {
       pls = [{ id: Date.now(), name: 'تلاواتي المختارة', items: [] }];
