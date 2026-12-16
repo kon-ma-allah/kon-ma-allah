@@ -289,6 +289,12 @@
       container.querySelectorAll('.traveler-panel').forEach((p) => {
         p.hidden = p.id !== `tpanel-${target}`;
       });
+      const locKeyNow = `${state.lat.toFixed(3)},${state.lon.toFixed(3)}`;
+      if (target === 'mosques' && document.getElementById('mosquesList').dataset.locKey !== locKeyNow) {
+        searchMosques();
+      } else if (target === 'halal' && document.getElementById('halalList').dataset.locKey !== locKeyNow) {
+        searchHalal();
+      }
     });
   });
 
@@ -347,12 +353,13 @@
     const q = document.getElementById('trvCityInput').value.trim();
     if (!q) return;
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`);
       const arr = await res.json();
       if (arr && arr[0]) {
         state.lat = parseFloat(arr[0].lat);
         state.lon = parseFloat(arr[0].lon);
         state.city = arr[0].display_name.split(',')[0];
+        if (arr[0].address && arr[0].address.country_code) state.countryCode = arr[0].address.country_code.toUpperCase();
         toast(`تم تحديد الموقع: ${state.city} 🌍`);
         refreshPrayerAndQibla();
       } else {
@@ -436,37 +443,121 @@
   document.getElementById('calcFiqhBtn').addEventListener('click', calcFiqh);
   calcFiqh();
 
+  // مساعد استعلام الخرائط عبر عدة خوادم Overpass مع مهلة زمنية + بديل Nominatim
+  async function fetchOverpass(query) {
+    const mirrors = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+    ];
+    for (const url of mirrors) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: 'data=' + encodeURIComponent(query),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const json = await res.json();
+        if (json && Array.isArray(json.elements)) return json.elements;
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  }
+
+  async function fetchNominatimNearby(keywords) {
+    const d = 0.08; // ~8-9 كم حول الموقع
+    const viewbox = `${state.lon - d},${state.lat + d},${state.lon + d},${state.lat - d}`;
+    const results = [];
+    for (const kw of keywords) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=10&bounded=1&viewbox=${viewbox}&q=${encodeURIComponent(kw)}`;
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const arr = await res.json();
+        if (Array.isArray(arr)) results.push(...arr);
+      } catch {}
+    }
+    return results;
+  }
+
   // 3. المساجد القريبة + تلحق الصلاة
-  document.getElementById('findMosquesBtn').addEventListener('click', async () => {
+  async function searchMosques() {
     const listEl = document.getElementById('mosquesList');
-    listEl.innerHTML = 'جاري البحث عن أقرب المساجد ومصليات المطار...';
-    const q = `[out:json][timeout:12];(node["amenity"="place_of_worship"]["religion"="muslim"](around:6000,${state.lat},${state.lon});way["amenity"="place_of_worship"]["religion"="muslim"](around:6000,${state.lat},${state.lon}););out center 12;`;
-    try {
-      const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q));
-      const json = await res.json();
-      const elems = (json.elements || []).map((e) => {
+    listEl.dataset.locKey = `${state.lat.toFixed(3)},${state.lon.toFixed(3)}`;
+    listEl.innerHTML = `<p style="color:var(--text-muted);">جاري البحث عن أقرب المساجد ومصليات المطار حول <strong>${state.city}</strong>...</p>`;
+
+    const q = `[out:json][timeout:12];(
+      node["amenity"="place_of_worship"]["religion"="muslim"](around:7000,${state.lat},${state.lon});
+      way["amenity"="place_of_worship"]["religion"="muslim"](around:7000,${state.lat},${state.lon});
+      node["building"="mosque"](around:7000,${state.lat},${state.lon});
+      way["building"="mosque"](around:7000,${state.lat},${state.lon});
+      node["amenity"="place_of_worship"]["name"~"مسجد|جامع|مصلى|mosque|masjid|musalla|prayer",i](around:7000,${state.lat},${state.lon});
+      way["amenity"="place_of_worship"]["name"~"مسجد|جامع|مصلى|mosque|masjid|musalla|prayer",i](around:7000,${state.lat},${state.lon});
+    );out center 18;`;
+
+    let elems = [];
+    const raw = await fetchOverpass(q);
+    if (raw && raw.length) {
+      const seen = new Set();
+      elems = raw.map((e) => {
         const lat = e.lat || (e.center && e.center.lat);
         const lon = e.lon || (e.center && e.center.lon);
+        const name = (e.tags && (e.tags['name:ar'] || e.tags.name || e.tags['name:en'])) || 'مسجد / مصلى';
         const km = lat ? haversineKm(state.lat, state.lon, lat, lon) : 99;
-        return { name: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مسجد / مصلى', lat, lon, km };
+        return { name, lat, lon, km };
+      }).filter((m) => {
+        if (!m.lat) return false;
+        const k = `${m.name}_${m.lat.toFixed(4)}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
       }).sort((a, b) => a.km - b.km);
-
-      if (!elems.length) {
-        listEl.innerHTML = '<p style="color:var(--text-muted);">لم يتم العثور على مساجد مسجلة في هذا النطاق (6 كم).</p>';
-        return;
-      }
-      document.getElementById('dashNearestMosque').textContent = `${elems[0].name} (${elems[0].km.toFixed(1)} كم)`;
-      listEl.innerHTML = elems.slice(0, 8).map((m) => `
-        <div class="trv-place-card">
-          <strong>🕌 ${m.name}</strong>
-          <span style="font-size:0.82rem; color:var(--text-muted);">المسافة: ${m.km.toFixed(2)} كم (~${Math.max(1, Math.round(m.km * 12))} دقيقة مشياً)</span>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}" target="_blank" rel="noopener" class="trv-btn" style="text-align:center; text-decoration:none;">🗺️ فتح الاتجاهات</a>
-        </div>
-      `).join('');
-    } catch {
-      listEl.innerHTML = '<p style="color:var(--text-muted);">تعذر الاتصال بخدمة الخرائط حالياً.</p>';
     }
-  });
+
+    // بديل تلقائي عبر Nominatim إذا لم يرجع Overpass نتائج
+    if (!elems.length) {
+      const nom = await fetchNominatimNearby(['mosque', 'مسجد']);
+      const seen = new Set();
+      elems = nom.map((n) => {
+        const lat = parseFloat(n.lat);
+        const lon = parseFloat(n.lon);
+        const name = (n.display_name || 'مسجد').split(',')[0];
+        return { name, lat, lon, km: haversineKm(state.lat, state.lon, lat, lon) };
+      }).filter((m) => {
+        const k = `${m.name}_${m.lat.toFixed(4)}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).sort((a, b) => a.km - b.km);
+    }
+
+    const gmapsAll = `https://www.google.com/maps/search/mosque+OR+مسجد/@${state.lat},${state.lon},14z`;
+    const gmapsHeader = `<div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.25rem;">
+      <span style="font-size:0.84rem; color:var(--text-muted);">النتائج حول: <strong>${state.city}</strong></span>
+      <a href="${gmapsAll}" target="_blank" rel="noopener" class="trv-btn" style="text-decoration:none;">🗺️ عرض كل المساجد على خرائط جوجل</a>
+    </div>`;
+
+    if (!elems.length) {
+      listEl.innerHTML = gmapsHeader + '<p style="color:var(--text-muted);">لم يتم العثور على مساجد مسجلة في خرائط OpenStreetMap لهذا النطاق، يمكنك فتح خرائط جوجل مباشرة من الزر أعلاه.</p>';
+      return;
+    }
+    document.getElementById('dashNearestMosque').textContent = `${elems[0].name} (${elems[0].km.toFixed(1)} كم)`;
+    listEl.innerHTML = gmapsHeader + elems.slice(0, 10).map((m) => `
+      <div class="trv-place-card">
+        <strong>🕌 ${m.name}</strong>
+        <span style="font-size:0.82rem; color:var(--text-muted);">المسافة: ${m.km.toFixed(2)} كم (~${Math.max(1, Math.round(m.km * 12))} دقيقة مشياً)</span>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}" target="_blank" rel="noopener" class="trv-btn" style="text-align:center; text-decoration:none;">🗺️ فتح الاتجاهات</a>
+      </div>
+    `).join('');
+  }
+  document.getElementById('findMosquesBtn').addEventListener('click', searchMosques);
 
   document.getElementById('catchPrayerBtn').addEventListener('click', () => {
     const box = document.getElementById('catchPrayerResult');
@@ -477,44 +568,99 @@
   });
 
   // 4. المطاعم الحلال العالمية
-  document.getElementById('findHalalBtn').addEventListener('click', async () => {
-    const listEl = document.getElementById('halalList');
-    listEl.innerHTML = 'جاري البحث عن المطاعم الحلال القريبة...';
-    const q = `[out:json][timeout:12];(node["amenity"="restaurant"]["diet:halal"="yes"](around:7000,${state.lat},${state.lon});node["amenity"="restaurant"]["cuisine"~"halal|middle_eastern|arabic|turkish|pakistani",i](around:7000,${state.lat},${state.lon}););out 12;`;
-    try {
-      const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q));
-      const json = await res.json();
-      const elems = (json.elements || []).map((e) => {
-        const isConfirmed = e.tags && e.tags['diet:halal'] === 'yes';
-        const km = haversineKm(state.lat, state.lon, e.lat, e.lon);
-        return {
-          name: (e.tags && (e.tags['name:ar'] || e.tags.name)) || 'مطعم',
-          isConfirmed,
-          cuisine: (e.tags && e.tags.cuisine) || 'متنوع',
-          lat: e.lat,
-          lon: e.lon,
-          km
-        };
-      }).sort((a, b) => a.km - b.km);
+  const MUSLIM_COUNTRIES = new Set(['SA','AE','EG','KW','QA','BH','OM','JO','MA','TN','DZ','IQ','LB','SY','YE','SD','LY','TR','MY','ID','PK','BD']);
 
-      if (!elems.length) {
-        listEl.innerHTML = '<p style="color:var(--text-muted);">لم يتم العثور على مطاعم موسومة كحلال في نطاق 7 كم.</p>';
-        return;
+  async function searchHalal() {
+    const listEl = document.getElementById('halalList');
+    listEl.dataset.locKey = `${state.lat.toFixed(3)},${state.lon.toFixed(3)}`;
+    listEl.innerHTML = `<p style="color:var(--text-muted);">جاري البحث عن المطاعم الحلال القريبة حول <strong>${state.city}</strong>...</p>`;
+
+    const qHalal = `[out:json][timeout:12];(
+      node["amenity"="restaurant"]["diet:halal"="yes"](around:7000,${state.lat},${state.lon});
+      way["amenity"="restaurant"]["diet:halal"="yes"](around:7000,${state.lat},${state.lon});
+      node["amenity"="restaurant"]["cuisine"~"halal|middle_eastern|arabic|turkish|pakistani|indian|lebanese|syrian|egyptian|saudi|kebab",i](around:7000,${state.lat},${state.lon});
+      way["amenity"="restaurant"]["cuisine"~"halal|middle_eastern|arabic|turkish|pakistani|indian|lebanese|syrian|egyptian|saudi|kebab",i](around:7000,${state.lat},${state.lon});
+    );out center 18;`;
+
+    let raw = await fetchOverpass(qHalal);
+    // في الدول الإسلامية غالباً لا تُوسم المطاعم بـ diet:halal، فنبحث عن المطاعم القريبة مع توضيح الحالة
+    if ((!raw || !raw.length) && MUSLIM_COUNTRIES.has((state.countryCode || '').toUpperCase())) {
+      const qLocal = `[out:json][timeout:12];(
+        node["amenity"="restaurant"](around:5000,${state.lat},${state.lon});
+        way["amenity"="restaurant"](around:5000,${state.lat},${state.lon});
+      );out center 15;`;
+      raw = await fetchOverpass(qLocal);
+    }
+
+    let elems = [];
+    if (raw && raw.length) {
+      const seen = new Set();
+      elems = raw.map((e) => {
+        const lat = e.lat || (e.center && e.center.lat);
+        const lon = e.lon || (e.center && e.center.lon);
+        const tags = e.tags || {};
+        const isConfirmed = tags['diet:halal'] === 'yes';
+        const isMuslimCountry = MUSLIM_COUNTRIES.has((state.countryCode || '').toUpperCase());
+        const name = tags['name:ar'] || tags.name || tags['name:en'] || 'مطعم';
+        const km = lat ? haversineKm(state.lat, state.lon, lat, lon) : 99;
+        return { name, isConfirmed, isMuslimCountry, cuisine: tags.cuisine || 'متنوع', lat, lon, km };
+      }).filter((r) => {
+        if (!r.lat) return false;
+        const k = `${r.name}_${r.lat.toFixed(4)}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).sort((a, b) => a.km - b.km);
+    }
+
+    // بديل Nominatim عند تعذر Overpass أو قلة النتائج
+    if (!elems.length) {
+      const nom = await fetchNominatimNearby(['halal restaurant', 'مطعم']);
+      const seen = new Set();
+      const isMuslimCountry = MUSLIM_COUNTRIES.has((state.countryCode || '').toUpperCase());
+      elems = nom.map((n) => {
+        const lat = parseFloat(n.lat);
+        const lon = parseFloat(n.lon);
+        const name = (n.display_name || 'مطعم').split(',')[0];
+        return { name, isConfirmed: false, isMuslimCountry, cuisine: 'مطعم', lat, lon, km: haversineKm(state.lat, state.lon, lat, lon) };
+      }).filter((r) => {
+        const k = `${r.name}_${r.lat.toFixed(4)}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).sort((a, b) => a.km - b.km);
+    }
+
+    const gmapsAll = `https://www.google.com/maps/search/halal+restaurant/@${state.lat},${state.lon},14z`;
+    const gmapsHeader = `<div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.25rem;">
+      <span style="font-size:0.84rem; color:var(--text-muted);">النتائج حول: <strong>${state.city}</strong></span>
+      <a href="${gmapsAll}" target="_blank" rel="noopener" class="trv-btn" style="text-decoration:none;">🗺️ بحث مطاعم حلال في خرائط جوجل</a>
+    </div>`;
+
+    if (!elems.length) {
+      listEl.innerHTML = gmapsHeader + '<p style="color:var(--text-muted);">لم يتم العثور على مطاعم موسومة كحلال في قاعدة OpenStreetMap لهذا النطاق، يمكنك البحث مباشرة عبر خرائط جوجل من الزر أعلاه.</p>';
+      return;
+    }
+    listEl.innerHTML = gmapsHeader + elems.slice(0, 10).map((r) => {
+      let badgeHtml = '';
+      if (r.isConfirmed) {
+        badgeHtml = `<span class="trv-badge-verified">✓ موثق كحلال في OpenStreetMap (diet:halal=yes)</span>`;
+      } else if (r.isMuslimCountry) {
+        badgeHtml = `<span class="trv-badge-verified">🕌 ضمن دولة إسلامية — يُرجى التحقق عند اللزوم</span>`;
+      } else {
+        badgeHtml = `<span class="trv-badge-warn">⚠️ لم يوثق كحلال رسمياً — تأكد من الشهادة قبل الطلب</span>`;
       }
-      listEl.innerHTML = elems.slice(0, 8).map((r) => `
+      return `
         <div class="trv-place-card">
           <strong>🍽️ ${r.name}</strong>
-          <span class="${r.isConfirmed ? 'trv-badge-verified' : 'trv-badge-warn'}">
-            ${r.isConfirmed ? '✓ موثق كحلال في OpenStreetMap' : '⚠️ مطبخ شرقي/حلال محتمل — تأكد من الشهادة'}
-          </span>
+          ${badgeHtml}
           <span style="font-size:0.82rem; color:var(--text-muted);">المسافة: ${r.km.toFixed(2)} كم • التصنيف: ${r.cuisine}</span>
           <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}" target="_blank" rel="noopener" class="trv-btn" style="text-align:center; text-decoration:none;">🗺️ الاتجاهات</a>
         </div>
-      `).join('');
-    } catch {
-      listEl.innerHTML = '<p style="color:var(--text-muted);">تعذر جلب المطاعم حالياً.</p>';
-    }
-  });
+      `;
+    }).join('');
+  }
+  document.getElementById('findHalalBtn').addEventListener('click', searchHalal);
 
   // 5. البوصلة الحية
   document.getElementById('enableLiveCompassBtn').addEventListener('click', () => {
