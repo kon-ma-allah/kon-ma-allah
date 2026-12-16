@@ -321,16 +321,17 @@
       </div>
     </div>
 
-    <!-- استمع وتابع (تمييز الآيات بالأزرق) -->
+    <!-- استمع وتابع (تمييز الآيات بالأزرق - مخفية افتراضياً وتظهر عند الضغط) -->
     <section class="listen-subpanel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem;">
         <h3 style="margin:0;">🔵 استمع وتابع الآيات</h3>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" id="toggleFollowBoxBtn" class="pro-btn">👁️ عرض الآيات للمتابعة</button>
           <button type="button" id="followPlayAyahsBtn" class="pro-btn pro-btn-main">▶️ تلاوة وتظليل الآيات</button>
           <button type="button" id="openInMushafBtn" class="pro-btn">📖 افتح في المصحف</button>
         </div>
       </div>
-      <div id="followVersesBox" class="follow-verses-box">جاري تحميل آيات السورة...</div>
+      <div id="followVersesBox" class="follow-verses-box" hidden>جاري تحميل آيات السورة...</div>
     </section>
 
     <!-- إحصائيات الاستماع -->
@@ -858,7 +859,8 @@
       if (nextIdx <= repeatTo - 1 && nextIdx < followAyahs.length) {
         playFollowAyahAt(nextIdx, repeatTargetCount);
       } else {
-        playFollowAyahAt(repeatFrom - 1, repeatTargetCount);
+        setFollowBoxVisible(true);
+    playFollowAyahAt(repeatFrom - 1, repeatTargetCount);
       }
     } else if (ayahAutoAdvance && followActiveIdx + 1 < followAyahs.length) {
       playFollowAyahAt(followActiveIdx + 1, 1);
@@ -873,10 +875,26 @@
     repeatDoneCount = 0;
     isAyahRepeatMode = true;
     document.getElementById('repeatStatusText').textContent = `جاري تكرار الآيات من ${repeatFrom} إلى ${repeatTo} (${repeatTargetCount} مرات لكل آية)...`;
+    setFollowBoxVisible(true);
     playFollowAyahAt(repeatFrom - 1, repeatTargetCount);
   });
 
+  function setFollowBoxVisible(show) {
+    const box = document.getElementById('followVersesBox');
+    const btn = document.getElementById('toggleFollowBoxBtn');
+    if (!box || !btn) return;
+    box.hidden = !show;
+    btn.textContent = show ? '🙈 إخفاء الآيات' : '👁️ عرض الآيات للمتابعة';
+    btn.classList.toggle('active', show);
+  }
+
+  document.getElementById('toggleFollowBoxBtn').addEventListener('click', () => {
+    const box = document.getElementById('followVersesBox');
+    setFollowBoxVisible(box.hidden);
+  });
+
   document.getElementById('followPlayAyahsBtn').addEventListener('click', () => {
+    setFollowBoxVisible(true);
     if (!followAyahs.length) return;
     isAyahRepeatMode = false;
     repeatDoneCount = 0;
