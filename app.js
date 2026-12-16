@@ -774,9 +774,167 @@
     applyTheme('dark', DEFAULT_ACCENT);
   });
 
+
+  // محوّل القوائم المنسدلة الاحترافي لجميع أقسام التطبيق
+  function closeAllKonSelects(exceptEl) {
+    document.querySelectorAll('.kon-select.open').forEach((el) => {
+      if (el !== exceptEl) el.classList.remove('open');
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.kon-select')) {
+      closeAllKonSelects(null);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllKonSelects(null);
+  });
+
+  function enhanceSelect(selectEl) {
+    if (!selectEl || selectEl.dataset.konEnhanced === '1') return;
+    selectEl.dataset.konEnhanced = '1';
+    selectEl.classList.add('kon-native-select-hidden');
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'kon-select';
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'kon-select-trigger';
+    trigger.innerHTML = '<span class="kon-select-label"></span><span class="kon-select-chevron">▾</span>';
+    wrapper.appendChild(trigger);
+
+    const menu = document.createElement('div');
+    menu.className = 'kon-select-menu';
+    const searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'kon-select-search';
+    searchInput.placeholder = 'ابحث داخل القائمة...';
+    const optionsBox = document.createElement('div');
+    optionsBox.className = 'kon-select-options';
+    menu.appendChild(searchInput);
+    menu.appendChild(optionsBox);
+    wrapper.appendChild(menu);
+
+    const labelSpan = trigger.querySelector('.kon-select-label');
+
+    function syncLabel() {
+      const opt = selectEl.options[selectEl.selectedIndex];
+      labelSpan.textContent = opt ? opt.textContent : 'اختر...';
+    }
+
+    function renderOptions(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const allOpts = Array.from(selectEl.options);
+      searchInput.hidden = allOpts.length <= 10;
+      const matches = q
+        ? allOpts.filter((o) => o.textContent.toLowerCase().includes(q))
+        : allOpts;
+
+      const MAX_SHOW = 150;
+      const slice = matches.slice(0, MAX_SHOW);
+      optionsBox.innerHTML = '';
+
+      if (!slice.length) {
+        const empty = document.createElement('div');
+        empty.className = 'kon-select-more-hint';
+        empty.textContent = 'لا توجد نتائج مطابقة';
+        optionsBox.appendChild(empty);
+        return;
+      }
+
+      slice.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSel = opt.value === selectEl.value;
+        btn.className = 'kon-select-option' + (isSel ? ' selected' : '');
+        btn.innerHTML = `<span>${opt.textContent}</span>${isSel ? '<span>✓</span>' : ''}`;
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          selectEl.value = opt.value;
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          syncLabel();
+          wrapper.classList.remove('open');
+        });
+        optionsBox.appendChild(btn);
+      });
+
+      if (matches.length > MAX_SHOW) {
+        const hint = document.createElement('div');
+        hint.className = 'kon-select-more-hint';
+        hint.textContent = `يتم عرض أول ${MAX_SHOW} عنصر — استخدم البحث أعلاه للوصول للباقي (${matches.length})`;
+        optionsBox.appendChild(hint);
+      }
+    }
+
+    trigger.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const willOpen = !wrapper.classList.contains('open');
+      closeAllKonSelects(wrapper);
+      if (willOpen) {
+        searchInput.value = '';
+        renderOptions('');
+        wrapper.classList.add('open');
+        if (!searchInput.hidden) {
+          setTimeout(() => searchInput.focus(), 20);
+        }
+      } else {
+        wrapper.classList.remove('open');
+      }
+    });
+
+    searchInput.addEventListener('click', (ev) => ev.stopPropagation());
+    searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+
+    selectEl.addEventListener('change', syncLabel);
+
+    // مزامنة تلقائية عند تغيير القيمة برمجياً أو تحديث الخيارات ديناميكياً
+    const nativeDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (nativeDesc && nativeDesc.set) {
+      Object.defineProperty(selectEl, 'value', {
+        get() { return nativeDesc.get.call(this); },
+        set(v) {
+          nativeDesc.set.call(this, v);
+          syncLabel();
+        }
+      });
+    }
+
+    const optObserver = new MutationObserver(() => {
+      syncLabel();
+      if (wrapper.classList.contains('open')) renderOptions(searchInput.value);
+    });
+    optObserver.observe(selectEl, { childList: true, subtree: true, attributes: true });
+
+    syncLabel();
+  }
+
+  function enhanceAllSelects(root = document) {
+    root.querySelectorAll('select').forEach(enhanceSelect);
+  }
+
+  const domObserver = new MutationObserver((mutations) => {
+    mutations.forEach((m) => {
+      m.addedNodes.forEach((node) => {
+        if (node.nodeType === 1) {
+          if (node.tagName === 'SELECT') enhanceSelect(node);
+          else if (node.querySelectorAll) enhanceAllSelects(node);
+        }
+      });
+    });
+  });
+
+  enhanceAllSelects(document);
+  domObserver.observe(document.body, { childList: true, subtree: true });
+
   // واجهة عامة للوحدات المستقلة
   window.KonApp = {
     showToast,
-    switchView
+    switchView,
+    enhanceAllSelects
   };
 })();
