@@ -4,18 +4,49 @@
   if (!container) return;
 
   const SURAHS_CACHE_KEY = 'kon_quran_surahs_v1';
-  const MP3QURAN_CACHE_KEY = 'kon_mp3quran_reciters_v4';
+  const MP3QURAN_CACHE_KEY = 'kon_mp3quran_reciters_v5';
+  const SAUDI_KEYWORDS = [
+    'السديس', 'الشريم', 'المعيقلي', 'الدوسري', 'القطامي', 'بليلة', 'الجليل', 'الجهني',
+    'الغامدي', 'العجمي', 'الحذيفي', 'جابر', 'أيوب', 'المحيسني', 'اللحيدان', 'الكلباني',
+    'البدير', 'القاسم', 'حنيف', 'المطرود', 'خياط', 'الأخضر', 'الأحمد', 'الزامل', 'ريان',
+    'المغامسي', 'الشهري', 'الزهراني', 'المالكي', 'القحطاني', 'الغزاوي', 'المزعل', 'الثبيتي',
+    'آل طالب', 'بعاج', 'السبيعي', 'الحارثي', 'السالم', 'العسيري', 'الدعيع', 'الحربي'
+  ];
+
+  function isSaudiReciterName(name) {
+    return SAUDI_KEYWORDS.some((kw) => (name || '').includes(kw));
+  }
+
   const FALLBACK_RECITERS = [
-    { id: 'server8.mp3quran.net/afs/', name: 'مشاري راشد العفاسي — حفص عن عاصم', server: 'https://server8.mp3quran.net/afs/', surahList: '' },
-    { id: 'server13.mp3quran.net/husr/', name: 'محمود خليل الحصري — حفص عن عاصم', server: 'https://server13.mp3quran.net/husr/', surahList: '' },
-    { id: 'server10.mp3quran.net/minsh/', name: 'محمد صديق المنشاوي — حفص عن عاصم', server: 'https://server10.mp3quran.net/minsh/', surahList: '' },
-    { id: 'server7.mp3quran.net/basit/', name: 'عبد الباسط عبد الصمد — حفص عن عاصم', server: 'https://server7.mp3quran.net/basit/', surahList: '' },
-    { id: 'server11.mp3quran.net/sds/', name: 'عبد الرحمن السديس — حفص عن عاصم', server: 'https://server11.mp3quran.net/sds/', surahList: '' },
-    { id: 'server12.mp3quran.net/maher/', name: 'ماهر المعيقلي — حفص عن عاصم', server: 'https://server12.mp3quran.net/maher/', surahList: '' },
-    { id: 'server11.mp3quran.net/yasser/', name: 'ياسر الدوسري — حفص عن عاصم', server: 'https://server11.mp3quran.net/yasser/', surahList: '' },
-    { id: 'server6.mp3quran.net/qtm/', name: 'ناصر القطامي — حفص عن عاصم', server: 'https://server6.mp3quran.net/qtm/', surahList: '' },
-    { id: 'server7.mp3quran.net/shur/', name: 'سعود الشريم — حفص عن عاصم', server: 'https://server7.mp3quran.net/shur/', surahList: '' },
-    { id: 'server10.mp3quran.net/ajm/', name: 'أحمد بن علي العجمي — حفص عن عاصم', server: 'https://server10.mp3quran.net/ajm/', surahList: '' }
+    { id: 'https://server11.mp3quran.net/sds/', name: '🇸🇦 عبد الرحمن السديس — إمام الحرم المكي', server: 'https://server11.mp3quran.net/sds/', isSaudi: true },
+    { id: 'https://server7.mp3quran.net/shur/', name: '🇸🇦 سعود الشريم — إمام الحرم المكي', server: 'https://server7.mp3quran.net/shur/', isSaudi: true },
+    { id: 'https://server12.mp3quran.net/maher/', name: '🇸🇦 ماهر المعيقلي — إمام الحرم المكي', server: 'https://server12.mp3quran.net/maher/', isSaudi: true },
+    { id: 'https://server11.mp3quran.net/yasser/', name: '🇸🇦 ياسر الدوسري — إمام الحرم المكي', server: 'https://server11.mp3quran.net/yasser/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/qtm/', name: '🇸🇦 ناصر القطامي — الرياض', server: 'https://server6.mp3quran.net/qtm/', isSaudi: true },
+    { id: 'https://server10.mp3quran.net/jleel/', name: '🇸🇦 خالد الجليل — الرياض', server: 'https://server10.mp3quran.net/jleel/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/balilah/', name: '🇸🇦 بندر بليلة — إمام الحرم المكي', server: 'https://server6.mp3quran.net/balilah/', isSaudi: true },
+    { id: 'https://server13.mp3quran.net/jhn/', name: '🇸🇦 عبد الله عواد الجهني — إمام الحرم المكي', server: 'https://server13.mp3quran.net/jhn/', isSaudi: true },
+    { id: 'https://server7.mp3quran.net/s_gmd/', name: '🇸🇦 سعد الغامدي — الدمام', server: 'https://server7.mp3quran.net/s_gmd/', isSaudi: true },
+    { id: 'https://server10.mp3quran.net/ajm/', name: '🇸🇦 أحمد بن علي العجمي — الخبر', server: 'https://server10.mp3quran.net/ajm/', isSaudi: true },
+    { id: 'https://server9.mp3quran.net/hthfi/', name: '🇸🇦 علي بن عبد الرحمن الحذيفي — إمام الحرم النبوي', server: 'https://server9.mp3quran.net/hthfi/', isSaudi: true },
+    { id: 'https://server11.mp3quran.net/a_jbr/', name: '🇸🇦 علي عبد الله جابر — إمام الحرم المكي رحمه الله', server: 'https://server11.mp3quran.net/a_jbr/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/ayyub/', name: '🇸🇦 محمد أيوب — إمام الحرم النبوي رحمه الله', server: 'https://server8.mp3quran.net/ayyub/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/buayjan/', name: '🇸🇦 عبد الله البعيجان — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/buayjan/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/budair/', name: '🇸🇦 صلاح البدير — إمام الحرم النبوي', server: 'https://server6.mp3quran.net/budair/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/qasm/', name: '🇸🇦 عبد المحسن القاسم — إمام الحرم النبوي', server: 'https://server8.mp3quran.net/qasm/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/lhdan/', name: '🇸🇦 محمد اللحيدان — الرياض', server: 'https://server8.mp3quran.net/lhdan/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/mhsny/', name: '🇸🇦 محمد المحيسني — مكة المكرمة', server: 'https://server6.mp3quran.net/mhsny/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/klbani/', name: '🇸🇦 عادل الكلباني — الرياض', server: 'https://server8.mp3quran.net/klbani/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/wdood/', name: '🇸🇦 عبد الودود حنيف — المدينة المنورة', server: 'https://server8.mp3quran.net/wdood/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/mtrod/', name: '🇸🇦 عبد الله المطرود — الرياض', server: 'https://server8.mp3quran.net/mtrod/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/akdr/', name: '🇸🇦 إبراهيم الأخضر — المدينة المنورة', server: 'https://server6.mp3quran.net/akdr/', isSaudi: true },
+    { id: 'https://server12.mp3quran.net/kyat/', name: '🇸🇦 عبد الله خياط — إمام الحرم المكي رحمه الله', server: 'https://server12.mp3quran.net/kyat/', isSaudi: true },
+    { id: 'https://server6.mp3quran.net/ryan/', name: '🇸🇦 عادل ريان — جدة', server: 'https://server6.mp3quran.net/ryan/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/a_ahmed/', name: '🇸🇦 عبد العزيز الأحمد — القصيم', server: 'https://server8.mp3quran.net/a_ahmed/', isSaudi: true },
+    { id: 'https://server8.mp3quran.net/afs/', name: 'مشاري راشد العفاسي — حفص عن عاصم', server: 'https://server8.mp3quran.net/afs/', isSaudi: false },
+    { id: 'https://server13.mp3quran.net/husr/', name: 'محمود خليل الحصري — حفص عن عاصم', server: 'https://server13.mp3quran.net/husr/', isSaudi: false },
+    { id: 'https://server10.mp3quran.net/minsh/', name: 'محمد صديق المنشاوي — حفص عن عاصم', server: 'https://server10.mp3quran.net/minsh/', isSaudi: false },
+    { id: 'https://server7.mp3quran.net/basit/', name: 'عبد الباسط عبد الصمد — حفص عن عاصم', server: 'https://server7.mp3quran.net/basit/', isSaudi: false }
   ];
 
   let surahs = [];
@@ -44,6 +75,11 @@
     </div>
 
     <div class="listen-card">
+      <div class="listen-filter-pills" id="listenFilterPills">
+        <button type="button" class="listen-filter-pill active" data-lfilter="all">🌍 جميع القراء</button>
+        <button type="button" class="listen-filter-pill" data-lfilter="saudi">🇸🇦 قراء السعودية والحرمين</button>
+        <button type="button" class="listen-filter-pill" data-lfilter="radio">📻 إذاعات القرآن المباشرة</button>
+      </div>
       <div class="listen-controls-grid">
         <div class="listen-field">
           <label for="listenSurahSelect">اختر السورة (114 سورة)</label>
@@ -100,6 +136,9 @@
   function getSurahAudioUrl(reciter, surahNum) {
     if (reciter.type === 'radio') {
       return reciter.url;
+    }
+    if (reciter.type === 'qiraat10') {
+      return `https://qiraat10.com/api/v1/reciters/${reciter.qiraatId}/chapters/${Number(surahNum)}`;
     }
     if (reciter.type === 'template') {
       const sPad = String(surahNum).padStart(3, '0');
@@ -223,15 +262,32 @@
     currentReciterIndex = 0;
   }
 
-  document.getElementById('listenReciterSearch').addEventListener('input', (e) => {
-    const q = e.target.value.trim();
-    if (!q) {
-      renderReciterOptions(reciters);
-    } else {
-      const matches = reciters.filter((r) => r.name.includes(q));
-      renderReciterOptions(matches);
+  let activeQuickFilter = 'all';
+
+  function applyReciterFilters() {
+    const q = (document.getElementById('listenReciterSearch').value || '').trim().toLowerCase();
+    let list = reciters;
+    if (activeQuickFilter === 'saudi') {
+      list = list.filter((r) => r.isSaudi || isSaudiReciterName(r.name));
+    } else if (activeQuickFilter === 'radio') {
+      list = list.filter((r) => r.type === 'radio');
     }
+    if (q) {
+      list = list.filter((r) => (r.name || '').toLowerCase().includes(q));
+    }
+    renderReciterOptions(list);
+  }
+
+  document.getElementById('listenFilterPills').addEventListener('click', (e) => {
+    const pill = e.target.closest('.listen-filter-pill');
+    if (!pill) return;
+    document.querySelectorAll('#listenFilterPills .listen-filter-pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    activeQuickFilter = pill.dataset.lfilter || 'all';
+    applyReciterFilters();
   });
+
+  document.getElementById('listenReciterSearch').addEventListener('input', applyReciterFilters);
 
   document.getElementById('listenReciterSelect').addEventListener('change', (e) => {
     currentReciterIndex = Number(e.target.value) || 0;
@@ -275,12 +331,13 @@
       }
 
       // جلب كافة القراء والروايات والإذاعات من 5 مصادر مفتوحة CORS للوصول لأكثر من 1000 قارئ ومصدر صوتي
-      const [arRes, radiosRes, risanRes, cdnRes, alqRes] = await Promise.allSettled([
+      const [arRes, radiosRes, risanRes, cdnRes, alqRes, q10Res] = await Promise.allSettled([
         fetch('https://www.mp3quran.net/api/v3/reciters?language=ar').then((r) => r.json()),
         fetch('https://www.mp3quran.net/api/v3/radios?language=ar').then((r) => r.json()),
         fetch('https://quran-json.risanb.com/audio/reciters.json').then((r) => r.json()),
         fetch('https://raw.githubusercontent.com/islamic-network/cdn/master/info/cdn_surah_audio.json').then((r) => r.json()),
-        fetch('https://api.alquran.cloud/v1/edition?format=audio').then((r) => r.json())
+        fetch('https://api.alquran.cloud/v1/edition?format=audio').then((r) => r.json()),
+        fetch('https://qiraat10.com/api/v1/reciters?language=ar').then((r) => r.json())
       ]);
 
       const map = new Map();
@@ -297,6 +354,7 @@
               map.set(srv, {
                 id: srv,
                 name: `${rec.name} — ${m.name || 'حفص عن عاصم'}`,
+                isSaudi: isSaudiReciterName(rec.name),
                 server: srv,
                 surahList: m.surah_list || ''
               });
@@ -367,6 +425,24 @@
               type: 'islamic',
               identifier: item.identifier,
               name: `${item.name || item.englishName || item.identifier} (${item.language || 'ar'})`
+            });
+          }
+        });
+      }
+
+      if (q10Res.status === 'fulfilled' && q10Res.value) {
+        const qList = Array.isArray(q10Res.value.data) ? q10Res.value.data : (Array.isArray(q10Res.value) ? q10Res.value : []);
+        qList.forEach((item) => {
+          if (!item || !item.id) return;
+          const key = `q10:${item.id}`;
+          if (!map.has(key)) {
+            const rName = item.name || item.arabic_name || `قارئ ${item.id}`;
+            map.set(key, {
+              id: key,
+              type: 'qiraat10',
+              qiraatId: item.id,
+              name: `${rName} (القراءات العشر)`,
+              isSaudi: isSaudiReciterName(rName)
             });
           }
         });
