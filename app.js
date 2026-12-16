@@ -528,23 +528,34 @@
     }
   });
 
-  downloadAyahImgBtn.addEventListener('click', () => {
-    const target = activeShareAyah || currentAyah;
+  function renderAndDownloadCard(target, bgImgEl) {
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 1080;
     const ctx = canvas.getContext('2d');
 
-    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
-    grad.addColorStop(0, '#0f192d');
-    grad.addColorStop(0.5, '#1b2c4d');
-    grad.addColorStop(1, '#0d1628');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1080, 1080);
+    if (bgImgEl) {
+      const scale = Math.max(1080 / bgImgEl.width, 1080 / bgImgEl.height);
+      const w = bgImgEl.width * scale;
+      const h = bgImgEl.height * scale;
+      ctx.drawImage(bgImgEl, (1080 - w) / 2, (1080 - h) / 2, w, h);
+      ctx.fillStyle = 'rgba(10, 18, 34, 0.58)';
+      ctx.fillRect(0, 0, 1080, 1080);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+      grad.addColorStop(0, '#0f192d');
+      grad.addColorStop(0.5, '#1b2c4d');
+      grad.addColorStop(1, '#0d1628');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1080);
+    }
 
     ctx.strokeStyle = '#e0b04b';
     ctx.lineWidth = 6;
     ctx.strokeRect(42, 42, 996, 996);
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 12;
 
     ctx.fillStyle = '#e0b04b';
     ctx.font = 'bold 34px Cairo, sans-serif';
@@ -576,12 +587,32 @@
     ctx.font = 'bold 36px Cairo, sans-serif';
     ctx.fillText(target.ref, 540, startY + lines.length * 84 + 30);
 
-    const link = document.createElement('a');
-    link.download = `kon-ma-allah-${target.id}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    showToast('تم تحميل بطاقة الآية 🖼️');
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `kon-ma-allah-${target.id}.png`;
+      link.href = dataUrl;
+      link.click();
+      showToast('تم تحميل بطاقة الآية بالخلفية 🖼️');
+    } catch {
+      if (bgImgEl) renderAndDownloadCard(target, null);
+    }
     closeShareModal();
+  }
+
+  downloadAyahImgBtn.addEventListener('click', () => {
+    const target = activeShareAyah || currentAyah;
+    const src = bannerBgImg && bannerBgImg.src ? bannerBgImg.src : '';
+    if (!src) {
+      renderAndDownloadCard(target, null);
+      return;
+    }
+    showToast('جاري تجهيز الصورة بالخلفية...');
+    const corsImg = new Image();
+    corsImg.crossOrigin = 'anonymous';
+    corsImg.onload = () => renderAndDownloadCard(target, corsImg);
+    corsImg.onerror = () => renderAndDownloadCard(target, null);
+    corsImg.src = src + (src.includes('?') ? '&' : '?') + 'cors=1';
   });
 
   // 7. بطاقة رحلتك اليوم مع الله
