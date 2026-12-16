@@ -569,3 +569,175 @@
   gap: 0.4rem;
   flex-shrink: 0;
 }
+
+
+/* تنظيم احترافي متجاوب للهاتف (Mobile-First Polish) */
+@media (max-width: 768px) {
+  .listen-hero {
+    padding: 0.95rem 1rem;
+    border-radius: 16px;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .listen-hero h2 {
+    font-size: 1.25rem;
+  }
+
+  .listen-hero p {
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .listen-hero .back-home-btn {
+    width: 100%;
+    text-align: center;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.85rem;
+  }
+
+  .listen-resume-card {
+    padding: 0.85rem 0.95rem;
+    border-radius: 14px;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .listen-resume-card .pro-btn-main {
+    width: 100%;
+    text-align: center;
+  }
+
+  /* شبكة 2×2 متناسقة على الموبايل */
+  .listen-quick-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.55rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .listen-quick-tile {
+    padding: 0.7rem 0.75rem;
+    border-radius: 14px;
+    gap: 0.15rem;
+  }
+
+  .listen-quick-icon {
+    font-size: 1.25rem;
+  }
+
+  .listen-quick-title {
+    font-size: 0.86rem;
+  }
+
+  .listen-quick-sub {
+    font-size: 0.72rem;
+  }
+
+  .listen-subpanel {
+    padding: 0.85rem;
+    border-radius: 16px;
+    margin-bottom: 0.8rem;
+  }
+
+  /* شريط أفقي قابل للتمرير للأزرار دون تكدّس */
+  .listen-filter-pills,
+  .sleep-pills-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+
+  .listen-filter-pills::-webkit-scrollbar,
+  .sleep-pills-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .listen-filter-pill,
+  .sleep-pills-bar .pro-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .listen-controls-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  /* تنظيم المشغل على الموبايل */
+  .pro-player-card {
+    padding: 0.85rem;
+    border-radius: 16px;
+  }
+
+  .pro-player-top {
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+
+  .pro-artwork {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    font-size: 1.15rem;
+  }
+
+  .pro-track-surah {
+    font-size: 1.2rem;
+  }
+
+  .pro-track-reciter {
+    font-size: 0.78rem;
+  }
+
+  .pro-track-badges {
+    gap: 0.35rem;
+  }
+
+  .pro-controls-row {
+    gap: 0.4rem;
+  }
+
+  .pro-btn {
+    padding: 0.38rem 0.65rem;
+    font-size: 0.76rem;
+  }
+
+  .pro-btn-main {
+    padding: 0.48rem 1rem;
+    font-size: 0.84rem;
+  }
+
+  /* اقتراحات ذكية 2×2 على الموبايل */
+  .smart-suggestions-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.55rem;
+  }
+
+  .smart-suggest-card {
+    padding: 0.7rem;
+    border-radius: 14px;
+  }
+
+  .smart-suggest-card strong {
+    font-size: 0.82rem;
+  }
+
+  .smart-suggest-card span {
+    font-size: 0.72rem;
+  }
+
+  /* المشغل المصغر على الموبايل */
+  .kon-mini-player {
+    left: 10px;
+    right: 10px;
+    padding: 0.5rem 0.7rem;
+    border-radius: 14px;
+  }
+
+  #miniBack10Btn,
+  #miniFwd10Btn {
+    display: none;
+  }
+}
