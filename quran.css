@@ -1,0 +1,386 @@
+/* قسم المصحف الشريف التفاعلي وخطط الختمة — ملف مستقل (quran.css) */
+
+.quran-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+
+.quran-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.45rem;
+}
+
+.quran-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.quran-tabs {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+
+.quran-tab-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  padding: 0.62rem 1.05rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  transition: all 0.2s ease;
+}
+
+.quran-tab-btn:hover {
+  border-color: var(--accent);
+}
+
+.quran-tab-btn.active {
+  background: var(--accent);
+  color: #0f172a;
+  border-color: var(--accent);
+}
+
+.quran-panel[hidden] {
+  display: none !important;
+}
+
+.quran-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.quran-resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  background: var(--accent-soft, rgba(224, 176, 75, 0.12));
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.quran-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 0.9rem;
+}
+
+.quran-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.quran-field label {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.quran-select,
+.quran-input {
+  width: 100%;
+  padding: 0.62rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-main, rgba(15, 23, 42, 0.45));
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.quran-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.quran-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.q-btn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.86rem;
+  transition: all 0.2s ease;
+}
+
+.q-btn:hover {
+  border-color: var(--accent);
+}
+
+.q-btn-primary {
+  background: var(--accent);
+  color: #0f172a;
+  border-color: var(--accent);
+}
+
+.quran-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(270px, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .quran-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mushaf-surface {
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1.35rem 1.25rem;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.mushaf-surface.paper-mode {
+  background: #fdf6e3;
+  color: #1e293b;
+  border-color: #d6c59c;
+}
+
+.mushaf-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.mushaf-surface.paper-mode .mushaf-meta-bar {
+  color: #64748b;
+  border-bottom-color: #e2d4b3;
+}
+
+.mushaf-bismillah {
+  text-align: center;
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0.3rem 0 1rem;
+}
+
+.mushaf-surface.paper-mode .mushaf-bismillah {
+  color: #92400e;
+}
+
+.mushaf-text-flow {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: var(--mushaf-font-size, 1.58rem);
+  line-height: 2.35;
+  text-align: justify;
+  word-spacing: 0.08em;
+}
+
+.q-ayah-span {
+  border-radius: 8px;
+  padding: 0.1rem 0.15rem;
+  transition: background 0.2s ease;
+  cursor: pointer;
+}
+
+.q-ayah-span.active-ayah,
+.q-ayah-span.playing-ayah {
+  background: rgba(224, 176, 75, 0.22);
+}
+
+.mushaf-surface.paper-mode .q-ayah-span.active-ayah,
+.mushaf-surface.paper-mode .q-ayah-span.playing-ayah {
+  background: rgba(217, 119, 6, 0.18);
+}
+
+.q-word {
+  display: inline;
+  border-radius: 5px;
+  padding: 0 2px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.q-word:hover {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.q-word.selected-word {
+  background: var(--accent);
+  color: #0f172a;
+}
+
+.q-ayah-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.72em;
+  color: var(--accent);
+  margin: 0 0.25rem;
+  font-weight: 800;
+}
+
+.mushaf-surface.paper-mode .q-ayah-num {
+  color: #92400e;
+}
+
+.mushaf-page-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.inspector-card {
+  position: sticky;
+  top: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1.1rem;
+}
+
+.inspector-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.08rem;
+}
+
+.inspector-word-box {
+  background: rgba(224, 176, 75, 0.1);
+  border: 1px solid rgba(224, 176, 75, 0.35);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.inspector-word-text {
+  font-family: 'Amiri', serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.inspector-tafsir-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  margin-top: 0.75rem;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+/* خطط الختمة */
+.khatma-presets {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.khatma-preset-btn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  padding: 0.55rem 0.95rem;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.khatma-preset-btn.active {
+  background: var(--accent);
+  color: #0f172a;
+  border-color: var(--accent);
+}
+
+.khatma-stats-grid,
+.monthly-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.85rem;
+  margin: 1rem 0;
+}
+
+.q-stat-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.9rem;
+  text-align: center;
+}
+
+.q-stat-val {
+  display: block;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+
+.q-stat-lbl {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.q-progress-track {
+  width: 100%;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.7rem 0;
+}
+
+.q-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
