@@ -39,10 +39,42 @@
     return String(str || '')
       .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
       .replace(/[أإآٱ]/g, 'ا')
+      .replace(/[ؤئء]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')
       .replace(/[^\u0621-\u064A]/g, '')
       .trim();
+  }
+
+  // مسافة ليفنشتاين للمقارنة المرنة (عدم التدقيق الزائد في النطق)
+  function editDistance(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[m][n];
+  }
+
+  function isFuzzyMatch(expectedNorm, spokenNorm) {
+    if (!expectedNorm || !spokenNorm) return false;
+    if (expectedNorm === spokenNorm) return true;
+    // تجاهل الألف الوسطى للرسم العثماني (مثل العلمين / العالمين)
+    const stripAlef = (s) => s.replace(/ا/g, '');
+    if (stripAlef(expectedNorm) === stripAlef(spokenNorm)) return true;
+    if (expectedNorm.includes(spokenNorm) || spokenNorm.includes(expectedNorm)) {
+      if (Math.min(expectedNorm.length, spokenNorm.length) >= 2) return true;
+    }
+    const maxLen = Math.max(expectedNorm.length, spokenNorm.length);
+    const dist = editDistance(expectedNorm, spokenNorm);
+    const similarity = 1 - dist / maxLen;
+    return similarity >= 0.55 || (maxLen <= 4 && dist <= 2);
   }
 
   // صوت إشعار تنبيهي بسيط ولطيف عند الخطأ
@@ -432,7 +464,7 @@
       if (cursorIndex >= flatWords.length) return;
       const expected = flatWords[cursorIndex];
 
-      if (expected.norm === token || (expected.norm.length > 2 && token.includes(expected.norm))) {
+      if (isFuzzyMatch(expected.norm, token)) {
         expected.revealed = true;
         expected.mistakeNow = false;
         fadeHistoricalMistake(expected);
@@ -441,18 +473,17 @@
           cursorIndex += 1;
         }
         detectedPill.textContent = `📖 ${expected.surahName} • آية ${expected.ayahNum}`;
-      } else if (cursorIndex + 1 < flatWords.length && flatWords[cursorIndex + 1].norm === token) {
-        // نسي كلمة -> يظهرها باللون الأحمر ويعمل صوت تنبيه ويكمل
+      } else if (cursorIndex + 1 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 1].norm, token)) {
+        // تجاوز كلمة -> يظهرها باللون الأحمر ويعمل صوت تنبيه ويكمل
         expected.revealed = true;
         expected.mistakeNow = true;
         playErrorBeep();
         recordMistake(expected);
         cursorIndex += 1;
-        // نكشف الكلمة التالية اللي نطقها صح
         flatWords[cursorIndex].revealed = true;
         cursorIndex += 1;
-      } else if (isFinal && token.length >= 3) {
-        // خطأ في الكلمة الحالية -> يلونها أحمر + صوت تنبيه
+      } else if (cursorIndex + 2 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 2].norm, token)) {
+        // تسامح لو نطق كلمة بعد كلمتين
         expected.revealed = true;
         expected.mistakeNow = true;
         playErrorBeep();
