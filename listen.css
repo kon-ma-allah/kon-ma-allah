@@ -1,0 +1,143 @@
+/* قسم الاستماع للقرآن الكريم — ملف مستقل (listen.css) */
+
+.listen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+
+.listen-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.45rem;
+}
+
+.listen-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.listen-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34d399;
+  font-size: 0.84rem;
+  font-weight: 700;
+  margin-top: 0.4rem;
+}
+
+.listen-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.35rem;
+  margin-bottom: 1rem;
+}
+
+.listen-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.listen-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.listen-field label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.listen-select,
+.listen-input {
+  width: 100%;
+  padding: 0.68rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-main, rgba(15, 23, 42, 0.45));
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.94rem;
+}
+
+.listen-player-box {
+  background: rgba(224, 176, 75, 0.08);
+  border: 1px solid rgba(224, 176, 75, 0.35);
+  border-radius: 18px;
+  padding: 1.4rem 1.2rem;
+  text-align: center;
+}
+
+.listen-now-surah {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 0.25rem;
+}
+
+.listen-now-reciter {
+  font-size: 0.96rem;
+  color: var(--text-muted);
+  margin: 0 0 1rem;
+}
+
+.listen-audio-native {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto 1rem;
+  display: block;
+  border-radius: 12px;
+}
+
+.listen-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.listen-btn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  padding: 0.58rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.listen-btn:hover {
+  border-color: var(--accent);
+}
+
+.listen-btn-primary {
+  background: var(--accent);
+  color: #0f172a;
+  border-color: var(--accent);
+  padding: 0.65rem 1.45rem;
+  font-size: 0.96rem;
+}
+
+.listen-btn.active {
+  background: rgba(224, 176, 75, 0.2);
+  border-color: var(--accent);
+  color: var(--accent);
+}

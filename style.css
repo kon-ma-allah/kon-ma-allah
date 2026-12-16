@@ -1289,3 +1289,65 @@ html.senior-mode .mood-card {
   background: rgba(16, 185, 129, 0.18);
   color: #34d399;
 }
+
+
+/* تحسين احترافي لقوائم التطبيق الجانبية والسفلية */
+.nav-group-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+  padding: 0.75rem 0.85rem 0.25rem;
+  opacity: 0.8;
+  user-select: none;
+}
+
+.sidebar.collapsed .nav-group-label {
+  display: none;
+}
+
+.nav-item {
+  position: relative;
+  border-radius: 12px;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3.5px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.nav-soon-tag {
+  margin-right: auto;
+  font-size: 0.68rem;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.sidebar.collapsed .nav-soon-tag {
+  display: none;
+}
+
+.bottom-item {
+  position: relative;
+}
+
+.bottom-item.active::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 25%;
+  right: 25%;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: var(--accent);
+}

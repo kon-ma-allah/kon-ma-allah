@@ -9,12 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
-  <link rel="stylesheet" href="prayer.css?v=9" />
-  <link rel="stylesheet" href="tarteel.css?v=9" />
-  <link rel="stylesheet" href="traveler.css?v=9" />
-  <link rel="stylesheet" href="adhkar.css?v=9" />
-  <link rel="stylesheet" href="quran.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="prayer.css?v=10" />
+  <link rel="stylesheet" href="tarteel.css?v=10" />
+  <link rel="stylesheet" href="traveler.css?v=10" />
+  <link rel="stylesheet" href="adhkar.css?v=10" />
+  <link rel="stylesheet" href="quran.css?v=10" />
+  <link rel="stylesheet" href="listen.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -44,37 +45,50 @@
           <span class="nav-icon">🏠</span>
           <span class="nav-label">الرئيسية</span>
         </a>
+
+        <div class="nav-group-label">القرآن والذكر</div>
         <a href="#quran" class="nav-item" data-nav="quran">
           <span class="nav-icon">📖</span>
           <span class="nav-label">المصحف والختمة</span>
+        </a>
+        <a href="#listen" class="nav-item" data-nav="listen">
+          <span class="nav-icon">🎧</span>
+          <span class="nav-label">الاستماع للقرآن</span>
         </a>
         <a href="#tarteel" class="nav-item" data-nav="tarteel">
           <span class="nav-icon">🎙️</span>
           <span class="nav-label">التلاوة الذكية</span>
         </a>
-        <a href="#prayer" class="nav-item" data-nav="prayer">
-          <span class="nav-icon">🕌</span>
-          <span class="nav-label">الصلاة والقبلة</span>
-        </a>
         <a href="#adhkar" class="nav-item" data-nav="adhkar">
           <span class="nav-icon">📿</span>
           <span class="nav-label">الأذكار والمسبحة</span>
+        </a>
+
+        <div class="nav-group-label">الصلاة والسفر</div>
+        <a href="#prayer" class="nav-item" data-nav="prayer">
+          <span class="nav-icon">🕌</span>
+          <span class="nav-label">الصلاة والقبلة</span>
         </a>
         <a href="#traveler" class="nav-item" data-nav="traveler">
           <span class="nav-icon">✈️</span>
           <span class="nav-label">قسم المسافر</span>
         </a>
+
+        <div class="nav-group-label">المعرفة والإبداع</div>
         <a href="#reels" class="nav-item" data-nav="reels">
           <span class="nav-icon">🎬</span>
           <span class="nav-label">صانع الفيديوهات</span>
+          <span class="nav-soon-tag">قريباً</span>
         </a>
         <a href="#kids" class="nav-item" data-nav="kids">
           <span class="nav-icon">🌱</span>
           <span class="nav-label">المسلم الصغير</span>
+          <span class="nav-soon-tag">قريباً</span>
         </a>
         <a href="#library" class="nav-item" data-nav="library">
           <span class="nav-icon">📚</span>
           <span class="nav-label">المكتبة والمساعد</span>
+          <span class="nav-soon-tag">قريباً</span>
         </a>
       </nav>
 
@@ -297,7 +311,14 @@
             <article id="quran" class="module-card module-card-ready" data-nav="quran" role="button" tabindex="0">
               <div class="module-icon">📖</div>
               <h3>المصحف الشريف والختمة</h3>
-              <p>قراءة، نطق وتفسير أي كلمة بالضغط عليها، قراء متعددون، خطط ختم وإحصاءات شهرية.</p>
+              <p>قراءة، نطق وتفسير أي كلمة بالضغط عليها، خطط ختم ذكية، وإحصاءات قراءة شهرية.</p>
+              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
+            </article>
+
+            <article id="listen" class="module-card module-card-ready" data-nav="listen" role="button" tabindex="0">
+              <div class="module-icon">🎧</div>
+              <h3>الاستماع للقرآن الكريم</h3>
+              <p>مكتبة صوتية شاملة بأصوات مئات القراء والروايات مع بحث سريع، تكرار السورة، ومؤقت النوم.</p>
               <span class="status-pill status-pill-ready">متاح الآن ✓</span>
             </article>
 
@@ -359,6 +380,7 @@
       <section id="view-traveler" class="main-content app-view" data-view="traveler" hidden></section>
       <section id="view-adhkar" class="main-content app-view" data-view="adhkar" hidden></section>
       <section id="view-quran" class="main-content app-view" data-view="quran" hidden></section>
+      <section id="view-listen" class="main-content app-view" data-view="listen" hidden></section>
 
       <footer class="footer">
         <p class="footer-brand">كن مع اللَّه | ترَ اللَّه معك</p>
@@ -377,6 +399,10 @@
       <span class="bottom-icon">📖</span>
       <span class="bottom-label">المصحف</span>
     </a>
+    <a href="#listen" class="bottom-item" data-nav="listen">
+      <span class="bottom-icon">🎧</span>
+      <span class="bottom-label">الاستماع</span>
+    </a>
     <a href="#prayer" class="bottom-item" data-nav="prayer">
       <span class="bottom-icon">🕌</span>
       <span class="bottom-label">الصلاة</span>
@@ -384,10 +410,6 @@
     <a href="#adhkar" class="bottom-item" data-nav="adhkar">
       <span class="bottom-icon">📿</span>
       <span class="bottom-label">الأذكار</span>
-    </a>
-    <a href="#all-sections" class="bottom-item" data-nav="library">
-      <span class="bottom-icon">☰</span>
-      <span class="bottom-label">الأقسام</span>
     </a>
   </nav>
 
@@ -486,11 +508,12 @@
     </div>
   </div>
 
-  <script src="app.js?v=9"></script>
-  <script src="prayer.js?v=9"></script>
-  <script src="tarteel.js?v=9"></script>
-  <script src="traveler.js?v=9"></script>
-  <script src="adhkar.js?v=9"></script>
-  <script src="quran.js?v=9"></script>
+  <script src="app.js?v=10"></script>
+  <script src="prayer.js?v=10"></script>
+  <script src="tarteel.js?v=10"></script>
+  <script src="traveler.js?v=10"></script>
+  <script src="adhkar.js?v=10"></script>
+  <script src="quran.js?v=10"></script>
+  <script src="listen.js?v=10"></script>
 </body>
 </html>
