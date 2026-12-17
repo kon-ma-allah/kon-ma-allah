@@ -47,6 +47,24 @@
   let wordLearnMode = false;
   let isPlayingContinuous = false;
   let playingIdx = -1;
+  const EVERYAYAH_FOLDERS = {
+    'ar.alafasy': 'Alafasy_128kbps',
+    'ar.husary': 'Husary_128kbps',
+    'ar.minshawi': 'Minshawy_Murattal_128kbps',
+    'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
+    'ar.abdurrahmaansudais': 'Abdurrahmaan_As-Sudais_192kbps',
+    'ar.saoodshuraym': 'Saood_ash-Shuraym_128kbps',
+    'ar.mahermuaiqly': 'Maher_AlMuaiqly_128kbps',
+    'ar.yasseraldossari': 'Yasser_Ad-Dussary_128kbps'
+  };
+
+  function getEveryAyahUrl(reciterId, surahNum, ayahNum) {
+    const folder = EVERYAYAH_FOLDERS[reciterId] || 'Alafasy_128kbps';
+    const s = String(surahNum || 1).padStart(3, '0');
+    const a = String(ayahNum || 1).padStart(3, '0');
+    return `https://everyayah.com/data/${folder}/${s}${a}.mp3`;
+  }
+
   const audioEl = new Audio();
 
   function toast(msg) {
@@ -539,8 +557,33 @@
     stopAudio();
     playingIdx = idx;
     renderPageAyahs();
-    audioEl.src = `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`;
-    audioEl.play().then(() => recordAyahListened()).catch(() => toast('تعذر تشغيل التلاوة'));
+    const sNum = (ayah.surah && ayah.surah.number) ? ayah.surah.number : 1;
+    const aNum = ayah.numberInSurah || 1;
+    const primaryUrl = getEveryAyahUrl(currentReciter, sNum, aNum);
+    const fallbackUrl = `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`;
+
+    let triedFallback = false;
+    audioEl.src = primaryUrl;
+    audioEl.play().then(() => recordAyahListened()).catch(() => {
+      if (!triedFallback) {
+        triedFallback = true;
+        audioEl.src = fallbackUrl;
+        audioEl.play().then(() => recordAyahListened()).catch(() => {
+          if (isPlayingContinuous && idx + 1 < currentAyahs.length) {
+            playSingleAyah(idx + 1);
+          } else {
+            stopAudio();
+          }
+        });
+      }
+    });
+    audioEl.onerror = () => {
+      if (!triedFallback) {
+        triedFallback = true;
+        audioEl.src = fallbackUrl;
+        audioEl.play().catch(() => {});
+      }
+    };
     audioEl.onended = () => {
       if (isPlayingContinuous && idx + 1 < currentAyahs.length) {
         playSingleAyah(idx + 1);
