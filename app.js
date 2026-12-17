@@ -10,14 +10,14 @@
     return `${y}-${m}-${d}`;
   }
 
-  // إخفاء الشاشة الترحيبية تلقائياً بعد 3 ثوانٍ
+  // شاشة ترحيبية كاملة تظهر قبل التطبيق وتنتقل تلقائياً بعد 3 ثوانٍ
   const splashEl = document.getElementById('welcomeSplash');
   const skipSplashBtn = document.getElementById('skipSplashBtn');
   function hideSplash() {
     if (!splashEl || splashEl.dataset.hidden === '1') return;
     splashEl.dataset.hidden = '1';
     splashEl.classList.add('fade-out');
-    setTimeout(() => { splashEl.hidden = true; }, 480);
+    setTimeout(() => { splashEl.style.display = 'none'; }, 420);
   }
   if (splashEl) {
     setTimeout(hideSplash, 3000);
@@ -794,7 +794,7 @@
 
   themeBtn.addEventListener('click', openModal);
   closeModalBtn.addEventListener('click', closeModal);
-  modalBackdrop.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (ev) => { if (ev.target === modalBackdrop) closeModal(); });
 
   modeButtons.forEach((btn) => {
     btn.addEventListener('click', () => {

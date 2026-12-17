@@ -9,24 +9,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=37" />
-  <link rel="stylesheet" href="prayer.css?v=37" />
-  <link rel="stylesheet" href="tarteel.css?v=37" />
-  <link rel="stylesheet" href="traveler.css?v=37" />
-  <link rel="stylesheet" href="adhkar.css?v=37" />
-  <link rel="stylesheet" href="quran.css?v=37" />
-  <link rel="stylesheet" href="listen.css?v=37" />
-  <link rel="stylesheet" href="reels.css?v=37" />
+  <link rel="stylesheet" href="style.css?v=38" />
+  <link rel="stylesheet" href="prayer.css?v=38" />
+  <link rel="stylesheet" href="tarteel.css?v=38" />
+  <link rel="stylesheet" href="traveler.css?v=38" />
+  <link rel="stylesheet" href="adhkar.css?v=38" />
+  <link rel="stylesheet" href="quran.css?v=38" />
+  <link rel="stylesheet" href="listen.css?v=38" />
+  <link rel="stylesheet" href="reels.css?v=38" />
 </head>
 <body>
-  <!-- شاشة ترحيبية لمدة 3 ثوانٍ عند فتح التطبيق -->
-  <div id="welcomeSplash" class="welcome-splash" role="dialog" aria-label="ترحيب كن مع اللَّه">
+  <!-- شاشة ترحيبية كاملة قبل ظهور التطبيق -->
+  <div id="welcomeSplash" class="welcome-splash" role="dialog" aria-modal="true" aria-label="ترحيب">
     <div class="welcome-splash-inner">
       <div class="welcome-splash-logo">🌿</div>
       <h1 class="welcome-splash-brand">كن مع اللَّه</h1>
       <p class="welcome-splash-slogan">ترَ اللَّه معك</p>
-      <p class="welcome-splash-sub">السلام عليكم ورحمة الله وبركاته • رحلة هادئة مع القرآن والذكر</p>
-      <button type="button" id="skipSplashBtn" class="welcome-splash-skip">دخول مباشر</button>
+      <p class="welcome-splash-sub">السلام عليكم ورحمة الله وبركاته • أهلًا بك في رفيقك اليومي للقرآن والذكر والصلاة</p>
+      <button type="button" id="skipSplashBtn" class="welcome-splash-enter">دخول التطبيق ←</button>
     </div>
   </div>
 
@@ -145,6 +145,43 @@
 
       <!-- عرض الصفحة الرئيسية -->
       <main id="home" class="main-content app-view" data-view="home">
+        <!-- لوحة آية اليوم البصرية المتغيرة -->
+        <section class="ayah-banner-wrap" aria-label="آية اليوم">
+          <div id="ayahBanner" class="ayah-banner">
+            <img id="bannerBgImg" class="banner-bg-img" alt="" aria-hidden="true" />
+            <div class="banner-scrim"></div>
+            <div class="banner-ornament" aria-hidden="true"></div>
+
+            <div class="banner-content">
+              <div class="banner-badge">
+                <span class="banner-line"></span>
+                <span class="banner-pill">📖 آية اليوم</span>
+                <span class="banner-line"></span>
+              </div>
+
+              <blockquote id="bannerAyahText" class="banner-ayah">
+                ﴿ وَاصْبِرْ لِحُكْمِ رَبِّكَ فَإِنَّكَ بِأَعْيُنِنَا ﴾
+              </blockquote>
+              <p id="bannerAyahRef" class="banner-ref">(سورة الطور : 48)</p>
+
+              <div class="banner-actions">
+                <button id="shareAyahBtn" class="pill-btn" type="button">
+                  <span>🔗</span>
+                  <span>مشاركة</span>
+                </button>
+                <button id="listenAyahBtn" class="pill-btn" type="button">
+                  <span>🔊</span>
+                  <span id="listenAyahLabel">استماع</span>
+                </button>
+                <button id="nextBannerBtn" class="pill-btn" type="button" title="آية وخلفية جديدة">
+                  <span>↻</span>
+                  <span>آية أخرى</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- بطاقة رحلتك اليوم مع الله -->
         <!-- شبكة أقسام التطبيق -->
         <section id="all-sections" class="sections-area">
@@ -355,13 +392,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=37"></script>
-  <script src="prayer.js?v=37"></script>
-  <script src="tarteel.js?v=37"></script>
-  <script src="traveler.js?v=37"></script>
-  <script src="adhkar.js?v=37"></script>
-  <script src="quran.js?v=37"></script>
-  <script src="listen.js?v=37"></script>
-  <script src="reels.js?v=37"></script>
+  <script src="app.js?v=38"></script>
+  <script src="prayer.js?v=38"></script>
+  <script src="tarteel.js?v=38"></script>
+  <script src="traveler.js?v=38"></script>
+  <script src="adhkar.js?v=38"></script>
+  <script src="quran.js?v=38"></script>
+  <script src="listen.js?v=38"></script>
+  <script src="reels.js?v=38"></script>
 </body>
 </html>
