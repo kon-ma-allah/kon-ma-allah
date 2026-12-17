@@ -500,134 +500,184 @@
   const closeShareBtn = document.getElementById('closeShareBtn');
   const sharePreviewText = document.getElementById('sharePreviewText');
   const shareWhatsApp = document.getElementById('shareWhatsApp');
-  const shareTelegram = document.getElementById('shareTelegram');
+  const shareTwitter = document.getElementById('shareTwitter');
   const shareX = document.getElementById('shareX');
+  const shareFacebook = document.getElementById('shareFacebook');
+  const shareInstagram = document.getElementById('shareInstagram');
+  const shareTikTok = document.getElementById('shareTikTok');
   const copyAyahBtn = document.getElementById('copyAyahBtn');
   const downloadAyahImgBtn = document.getElementById('downloadAyahImgBtn');
 
   function openShareModal(ayahToShare) {
+    if (!shareModal) return;
     activeShareAyah = ayahToShare || currentAyah;
-    const fullText = `${activeShareAyah.text}\n${activeShareAyah.ref}\n— تطبيق كن مع اللَّه\nhttps://kon-ma-allah.github.io/kon-ma-allah/`;
+    const pageUrl = 'https://kon-ma-allah.github.io/kon-ma-allah/';
+    const fullText = `${activeShareAyah.text}\n${activeShareAyah.ref}\n— تطبيق كن مع اللَّه\n${pageUrl}`;
     const encoded = encodeURIComponent(fullText);
 
-    sharePreviewText.textContent = `${activeShareAyah.text} — ${activeShareAyah.ref}`;
-    shareWhatsApp.href = `https://wa.me/?text=${encoded}`;
-    shareTelegram.href = `https://t.me/share/url?url=${encodeURIComponent('https://kon-ma-allah.github.io/kon-ma-allah/')}&text=${encodeURIComponent(activeShareAyah.text + '\n' + activeShareAyah.ref)}`;
-    shareX.href = `https://twitter.com/intent/tweet?text=${encoded}`;
+    if (sharePreviewText) sharePreviewText.textContent = `${activeShareAyah.text} — ${activeShareAyah.ref}`;
+    if (shareWhatsApp) shareWhatsApp.href = `https://wa.me/?text=${encoded}`;
+    if (shareTwitter) shareTwitter.href = `https://twitter.com/intent/tweet?text=${encoded}`;
+    if (shareX) shareX.href = `https://x.com/intent/tweet?text=${encoded}`;
+    if (shareFacebook) shareFacebook.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}&quote=${encodeURIComponent(activeShareAyah.text + ' ' + activeShareAyah.ref)}`;
 
     shareModal.hidden = false;
     shareModal.setAttribute('aria-hidden', 'false');
-    closeShareBtn.focus();
+    if (closeShareBtn) closeShareBtn.focus();
   }
 
   function closeShareModal() {
-    shareAyahBtn.focus();
+    if (!shareModal) return;
     shareModal.hidden = true;
     shareModal.setAttribute('aria-hidden', 'true');
+    if (shareAyahBtn) shareAyahBtn.focus();
   }
 
-  shareAyahBtn.addEventListener('click', () => openShareModal(currentAyah));
-  closeShareBtn.addEventListener('click', closeShareModal);
-  shareBackdrop.addEventListener('click', closeShareModal);
+  if (shareAyahBtn) shareAyahBtn.addEventListener('click', () => openShareModal(currentAyah));
+  if (closeShareBtn) closeShareBtn.addEventListener('click', closeShareModal);
+  if (shareBackdrop) shareBackdrop.addEventListener('click', (ev) => { if (ev.target === shareBackdrop) closeShareModal(); });
 
-  copyAyahBtn.addEventListener('click', async () => {
-    const target = activeShareAyah || currentAyah;
-    const text = `${target.text}\n${target.ref}\n— تطبيق كن مع اللَّه`;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('تم نسخ الآية بنجاح 📋');
-      closeShareModal();
-    } catch {
-      showToast('تعذّر النسخ التلقائي');
-    }
-  });
-
-  function renderAndDownloadCard(target, bgImgEl) {
+  function buildCardCanvas(target, bgImgEl) {
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 1080;
     const ctx = canvas.getContext('2d');
 
-    if (bgImgEl) {
+    if (bgImgEl && bgImgEl.width && bgImgEl.height) {
       const scale = Math.max(1080 / bgImgEl.width, 1080 / bgImgEl.height);
       const w = bgImgEl.width * scale;
       const h = bgImgEl.height * scale;
       ctx.drawImage(bgImgEl, (1080 - w) / 2, (1080 - h) / 2, w, h);
-      ctx.fillStyle = 'rgba(10, 18, 34, 0.58)';
-      ctx.fillRect(0, 0, 1080, 1080);
     } else {
       const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
       grad.addColorStop(0, '#0f192d');
-      grad.addColorStop(0.5, '#1b2c4d');
-      grad.addColorStop(1, '#0d1628');
+      grad.addColorStop(1, '#1d3557');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1080, 1080);
     }
 
-    ctx.strokeStyle = '#e0b04b';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(42, 42, 996, 996);
+    // طبقة تظليل هادئة للحفاظ على وضوح الخلفية وإبراز النص
+    ctx.fillStyle = 'rgba(8, 15, 28, 0.56)';
+    ctx.fillRect(0, 0, 1080, 1080);
 
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-    ctx.shadowBlur = 12;
-
-    ctx.fillStyle = '#e0b04b';
-    ctx.font = 'bold 34px Cairo, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('كن مع اللَّه | ترَ اللَّه معك', 540, 130);
+    ctx.strokeStyle = 'rgba(224, 176, 75, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(48, 48, 984, 984);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 54px Amiri, serif';
+    ctx.font = 'bold 52px Amiri, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = 'rtl';
+
     const words = target.text.split(' ');
     const lines = [];
     let line = '';
-    for (const w of words) {
-      const test = line ? `${line} ${w}` : w;
-      if (ctx.measureText(test).width > 860) {
+    for (const word of words) {
+      const testLine = line ? line + ' ' + word : word;
+      if (ctx.measureText(testLine).width > 880) {
         lines.push(line);
-        line = w;
+        line = word;
       } else {
-        line = test;
+        line = testLine;
       }
     }
     if (line) lines.push(line);
 
-    const startY = 540 - ((lines.length - 1) * 42);
+    const startY = 520 - ((lines.length - 1) * 44);
     lines.forEach((l, i) => {
-      ctx.fillText(l, 540, startY + i * 84);
+      ctx.fillText(l, 540, startY + i * 88);
     });
 
     ctx.fillStyle = '#e0b04b';
     ctx.font = 'bold 36px Cairo, sans-serif';
-    ctx.fillText(target.ref, 540, startY + lines.length * 84 + 30);
+    ctx.fillText(target.ref, 540, startY + lines.length * 88 + 34);
 
-    try {
-      const dataUrl = canvas.toDataURL('image/png');
-      const link = document.createElement('a');
-      link.download = `kon-ma-allah-${target.id}.png`;
-      link.href = dataUrl;
-      link.click();
-      showToast('تم تحميل بطاقة الآية بالخلفية 🖼️');
-    } catch {
-      if (bgImgEl) renderAndDownloadCard(target, null);
-    }
-    closeShareModal();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = 'bold 24px Cairo, sans-serif';
+    ctx.fillText('كن مع اللَّه | ترَ اللَّه معك', 540, 975);
+
+    return canvas;
   }
 
-  downloadAyahImgBtn.addEventListener('click', () => {
+  function exportCardWithBg(shareOnly = false, platformName = '') {
     const target = activeShareAyah || currentAyah;
+    const finalize = (bgImgEl) => {
+      const canvas = buildCardCanvas(target, bgImgEl);
+      canvas.toBlob(async (blob) => {
+        if (shareOnly && blob && navigator.share && navigator.canShare) {
+          const file = new File([blob], `kon-ma-allah-${target.id}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                title: 'آية اليوم — كن مع اللَّه',
+                text: `${target.text} ${target.ref}`,
+                files: [file]
+              });
+              showToast(`تمت المشاركة عبر ${platformName || 'تطبيقاتك'} ✓`);
+              closeShareModal();
+              return;
+            } catch {}
+          }
+        }
+        try {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.download = `kon-ma-allah-${target.id}.png`;
+          link.href = url;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          showToast(platformName ? `تم تحميل الصورة بالخلفية لرفعها على ${platformName} 📸` : 'تم تحميل بطاقة الآية بالخلفية 🖼️');
+        } catch {
+          showToast('تعذّر تحميل الصورة');
+        }
+        closeShareModal();
+      }, 'image/png');
+    };
+
     const src = bannerBgImg && bannerBgImg.src ? bannerBgImg.src : '';
     if (!src) {
-      renderAndDownloadCard(target, null);
+      finalize(null);
       return;
     }
     showToast('جاري تجهيز الصورة بالخلفية...');
     const corsImg = new Image();
     corsImg.crossOrigin = 'anonymous';
-    corsImg.onload = () => renderAndDownloadCard(target, corsImg);
-    corsImg.onerror = () => renderAndDownloadCard(target, null);
-    corsImg.src = src + (src.includes('?') ? '&' : '?') + 'cors=1';
-  });
+    corsImg.onload = () => finalize(corsImg);
+    corsImg.onerror = () => {
+      if (bannerBgImg.complete && bannerBgImg.naturalWidth > 0) {
+        finalize(bannerBgImg);
+      } else {
+        finalize(null);
+      }
+    };
+    corsImg.src = src + (src.includes('?') ? '&' : '?') + 'vbg=' + Date.now();
+  }
+
+  if (shareInstagram) {
+    shareInstagram.addEventListener('click', () => exportCardWithBg(true, 'إنستغرام'));
+  }
+  if (shareTikTok) {
+    shareTikTok.addEventListener('click', () => exportCardWithBg(true, 'تيك توك'));
+  }
+
+  if (copyAyahBtn) {
+    copyAyahBtn.addEventListener('click', async () => {
+      const target = activeShareAyah || currentAyah;
+      const text = `${target.text}\n${target.ref}\n— تطبيق كن مع اللَّه`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('تم نسخ الآية بنجاح 📋');
+        closeShareModal();
+      } catch {
+        showToast('تعذّر النسخ التلقائي');
+      }
+    });
+  }
+
+  if (downloadAyahImgBtn) {
+    downloadAyahImgBtn.addEventListener('click', () => exportCardWithBg(true, 'المشاركة'));
+  }
 
   // 7. بطاقة رحلتك اليوم مع الله
   const todayStr = getLocalDateStr();
