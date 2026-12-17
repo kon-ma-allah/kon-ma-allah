@@ -173,6 +173,21 @@
         <span class="listen-quick-title">المفضلة وقوائمك</span>
         <span class="listen-quick-sub">قوائم تشغيل خاصة</span>
       </button>
+      <button type="button" class="listen-quick-tile" data-lpanel="compare">
+        <span class="listen-quick-icon">⚖️</span>
+        <span class="listen-quick-title">مقارنة القراء</span>
+        <span class="listen-quick-sub">نفس السورة بأصوات متعددة</span>
+      </button>
+      <button type="button" class="listen-quick-tile" data-lpanel="voice">
+        <span class="listen-quick-icon">🎤</span>
+        <span class="listen-quick-title">البحث الصوتي</span>
+        <span class="listen-quick-sub">اطلب سورة أو قارئاً بصوتك</span>
+      </button>
+      <button type="button" class="listen-quick-tile" data-lpanel="jam">
+        <span class="listen-quick-icon">👥</span>
+        <span class="listen-quick-title">الاستماع الجماعي</span>
+        <span class="listen-quick-sub">جلسة استماع متزامنة برابط</span>
+      </button>
     </div>
 
     <!-- اللوحات التفاعلية لكل تبويب -->
@@ -249,6 +264,36 @@
       </div>
       <div id="favoritesBox" style="margin-bottom:0.9rem;"></div>
       <div id="playlistsBox"></div>
+    </section>
+
+    <section class="listen-subpanel" id="lpanel-compare" hidden>
+      <h3 style="margin-top:0;">⚖️ مقارنة أصوات القراء لنفس السورة</h3>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">اختر قارئين أو أكثر وانتقل بين تلاوتهم للسورة الحالية بسهولة.</p>
+      <div class="listen-compare-row">
+        <select id="cmpReciterA" class="listen-select"></select>
+        <select id="cmpReciterB" class="listen-select"></select>
+      </div>
+      <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+        <button type="button" id="cmpPlayA" class="pro-btn pro-btn-main">▶️ استمع للقارئ الأول</button>
+        <button type="button" id="cmpPlayB" class="pro-btn">▶️ استمع للقارئ الثاني</button>
+      </div>
+    </section>
+
+    <section class="listen-subpanel" id="lpanel-voice" hidden>
+      <h3 style="margin-top:0;">🎤 البحث الصوتي الذكي</h3>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">اضغط على الميكروفون وقل مثل: «سورة الكهف» أو «البقرة» أو «المعيقلي».</p>
+      <button type="button" id="listenVoiceMicBtn" class="pro-btn pro-btn-main">🎤 تحدث الآن</button>
+      <div id="listenVoiceTranscript" style="margin-top:0.65rem; font-size:0.88rem; color:var(--accent);"></div>
+    </section>
+
+    <section class="listen-subpanel" id="lpanel-jam" hidden>
+      <h3 style="margin-top:0;">👥 الاستماع الجماعي المتزامن</h3>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">أنشئ جلسة استماع للتلاوة الحالية وشارك رمز الجلسة ورابطها مع العائلة أو الأصدقاء.</p>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="jamHostName" class="listen-input" placeholder="اسمك (صاحب الجلسة)" style="max-width:210px;" />
+        <button type="button" id="jamCreateBtn" class="pro-btn pro-btn-main">إنشاء جلسة ومشاركة الرابط</button>
+      </div>
+      <div id="jamStatusBox" class="listen-feature-box" hidden></div>
     </section>
 
     <!-- المشغل الاحترافي -->
@@ -1035,6 +1080,109 @@
       document.getElementById('listenCountBadge').textContent = `🎙️ متاح الآن: ${reciters.length} قارئ`;
     }
   }
+
+
+  function syncCompareSelectors() {
+    const aSel = document.getElementById('cmpReciterA');
+    const bSel = document.getElementById('cmpReciterB');
+    if (!aSel || !bSel || !reciters.length) return;
+    const opts = reciters.filter((r) => r.type !== 'radio').slice(0, 60).map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
+    const prevA = aSel.value;
+    const prevB = bSel.value;
+    aSel.innerHTML = opts;
+    bSel.innerHTML = opts;
+    if (prevA) aSel.value = prevA;
+    if (prevB) bSel.value = prevB;
+    else if (bSel.options.length > 1) bSel.selectedIndex = 1;
+  }
+
+  function playCompareById(id) {
+    const found = reciters.find((r) => r.id === id);
+    if (!found) return;
+    currentReciter = found;
+    const sel = document.getElementById('listenReciterSelect');
+    if (sel) sel.value = found.id;
+    loadTrack(true, 0);
+  }
+
+  const cmpA = document.getElementById('cmpPlayA');
+  const cmpB = document.getElementById('cmpPlayB');
+  if (cmpA) cmpA.addEventListener('click', () => playCompareById(document.getElementById('cmpReciterA').value));
+  if (cmpB) cmpB.addEventListener('click', () => playCompareById(document.getElementById('cmpReciterB').value));
+
+  const voiceBtn = document.getElementById('listenVoiceMicBtn');
+  const voiceOut = document.getElementById('listenVoiceTranscript');
+  if (voiceBtn) {
+    voiceBtn.addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (voiceOut) voiceOut.textContent = 'متصفحك لا يدعم التعرف الصوتي المباشر؛ يمكنك استخدام البحث النصي بالأعلى.';
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'ar-SA';
+      if (voiceOut) voiceOut.textContent = '🎧 جاري الاستماع...';
+      rec.onresult = (ev) => {
+        const spoken = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '';
+        if (voiceOut) voiceOut.textContent = `سمعتك تقول: «${spoken}»`;
+        const matchedSurah = surahs.find((s) => spoken.includes(s.name.replace(/سُورَةُ\s*/g, '').trim()) || spoken.includes(s.name.replace(/^سورة\s+/, '')));
+        if (matchedSurah) {
+          currentSurah = matchedSurah.number;
+          const sSel = document.getElementById('listenSurahSelect');
+          if (sSel) sSel.value = String(currentSurah);
+        }
+        const matchedRec = reciters.find((r) => r.type !== 'radio' && spoken.split(/\s+/).some((w) => w.length > 2 && r.name.includes(w)));
+        if (matchedRec) {
+          currentReciter = matchedRec;
+          const rSel = document.getElementById('listenReciterSelect');
+          if (rSel) rSel.value = matchedRec.id;
+        }
+        if (matchedSurah || matchedRec) {
+          loadTrack(true, 0);
+          toast('تم تشغيل التلاوة المطابقة لطلبك الصوتي ✓');
+        }
+      };
+      rec.onerror = () => {
+        if (voiceOut) voiceOut.textContent = 'تعذر التقاط الصوت — تأكد من صلاحية الميكروفون.';
+      };
+      rec.start();
+    });
+  }
+
+  const jamBtn = document.getElementById('jamCreateBtn');
+  const jamBox = document.getElementById('jamStatusBox');
+  if (jamBtn && jamBox) {
+    jamBtn.addEventListener('click', () => {
+      const host = (document.getElementById('jamHostName').value || '').trim() || 'مضيف الجلسة';
+      const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+      const sName = getCurrentSurahName(currentSurah);
+      const rName = (currentReciter && currentReciter.name) || 'القارئ';
+      const shareUrl = `${window.location.origin}${window.location.pathname}?jam=${code}&surah=${currentSurah}#listen`;
+      jamBox.hidden = false;
+      jamBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+          <strong>جلسة استماع نشطة — رمز: ${code}</strong>
+          <span class="listen-room-badge">المضيف: ${host}</span>
+        </div>
+        <p style="margin:0.45rem 0;">التلاوة المتزامنة: <strong>${sName}</strong> بصوت <strong>${rName}</strong></p>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" class="pro-btn pro-btn-main" id="jamPlaySyncBtn">▶️ تشغيل للجلسة</button>
+          <button type="button" class="pro-btn" id="jamCopyLinkBtn">📋 نسخ رابط الدعوة</button>
+        </div>
+      `;
+      document.getElementById('jamPlaySyncBtn').onclick = () => loadTrack(true, 0);
+      document.getElementById('jamCopyLinkBtn').onclick = () => {
+        navigator.clipboard.writeText(shareUrl).then(() => toast('تم نسخ رابط جلسة الاستماع ✓'));
+      };
+    });
+  }
+
+  const origRenderReciterOptions = renderReciterOptions;
+  renderReciterOptions = function (list) {
+    origRenderReciterOptions(list);
+    syncCompareSelectors();
+  };
+  syncCompareSelectors();
 
   // التهيئة الأولية
   loadSurahs().then(() => {

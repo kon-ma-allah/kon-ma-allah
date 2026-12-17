@@ -747,3 +747,36 @@
     display: none;
   }
 }
+
+/* بطاقات مقارنة القراء والبحث الصوتي والاستماع الجماعي */
+.listen-feature-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+.listen-compare-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.6rem;
+}
+
+.listen-room-badge {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .listen-compare-row {
+    grid-template-columns: 1fr;
+  }
+}
