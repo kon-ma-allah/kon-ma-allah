@@ -473,17 +473,17 @@
     });
   });
 
-  closeMoodBtn.addEventListener('click', () => {
-    moodResult.hidden = true;
+  if (closeMoodBtn) closeMoodBtn.addEventListener('click', () => {
+    if (moodResult) moodResult.hidden = true;
     moodChips.forEach((c) => c.classList.remove('active'));
   });
 
-  moodListenBtn.addEventListener('click', () => {
+  if (moodListenBtn) moodListenBtn.addEventListener('click', () => {
     if (!selectedMoodData) return;
     playAyahAudio(selectedMoodData.audioUrl);
   });
 
-  moodCopyBtn.addEventListener('click', async () => {
+  if (moodCopyBtn) moodCopyBtn.addEventListener('click', async () => {
     if (!selectedMoodData) return;
     const text = `${selectedMoodData.text}\n${selectedMoodData.ref}\n\n${selectedMoodData.dua}\n— تطبيق كن مع اللَّه`;
     try {
@@ -788,7 +788,7 @@
     localStorage.setItem('kon_senior_mode', enabled ? '1' : '0');
   }
   applySeniorMode(localStorage.getItem('kon_senior_mode') === '1');
-  seniorModeBtn.addEventListener('click', () => {
+  if (seniorModeBtn) seniorModeBtn.addEventListener('click', () => {
     applySeniorMode(!document.documentElement.classList.contains('senior-mode'));
   });
 
@@ -842,8 +842,8 @@
     themeModal.setAttribute('aria-hidden', 'true');
   }
 
-  themeBtn.addEventListener('click', openModal);
-  closeModalBtn.addEventListener('click', closeModal);
+  if (themeBtn) themeBtn.addEventListener('click', openModal);
+  if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
   modalBackdrop.addEventListener('click', (ev) => { if (ev.target === modalBackdrop) closeModal(); });
 
   modeButtons.forEach((btn) => {

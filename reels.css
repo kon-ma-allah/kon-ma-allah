@@ -1,0 +1,478 @@
+/* ================================================================
+   قسم صانع الفيديوهات والريلز الدينية المجاني — reels.css
+   متوافق مع الهوية البصرية (داكن / فاتح / ألوان مخصصة) والموبايل
+   ================================================================ */
+
+.reels-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0.5rem 0 2.5rem;
+}
+
+.reels-hero {
+  background: linear-gradient(135deg, rgba(224, 176, 75, 0.14), rgba(27, 44, 77, 0.85));
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+body.light-mode .reels-hero {
+  background: linear-gradient(135deg, rgba(224, 176, 75, 0.16), #ffffff);
+}
+
+.reels-hero h2 {
+  font-size: 1.38rem;
+  margin: 0 0 0.25rem;
+  color: var(--text-main);
+}
+
+.reels-hero p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.reels-free-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 999px;
+  padding: 0.38rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+body.light-mode .reels-free-badge {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+/* التخطيط الرئيسي: معاينة + لوحة تحكم */
+.reels-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+/* بطاقة المعاينة */
+.reels-preview-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1rem;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 1rem;
+}
+
+.reels-canvas-stage {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at center, rgba(224, 176, 75, 0.08), rgba(0, 0, 0, 0.25));
+  border-radius: 16px;
+  padding: 0.75rem;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+#reelsCanvas {
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background: #0b1322;
+}
+
+.reels-playback-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  justify-content: center;
+}
+
+.reels-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  padding: 0.62rem 1rem;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.reels-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.reels-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.reels-btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+.reels-btn-record {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  border-color: transparent;
+}
+
+.reels-btn-record.recording {
+  animation: reelsPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes reelsPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+
+.reels-status {
+  margin-top: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+  min-height: 1.3em;
+}
+
+.reels-progress-wrap {
+  margin-top: 0.5rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+
+body.light-mode .reels-progress-wrap {
+  background: rgba(15, 25, 45, 0.1);
+}
+
+.reels-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), #f59e0b);
+  transition: width 0.25s ease;
+}
+
+/* لوحة التحكم */
+.reels-controls-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.reels-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.reels-tab-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 12px;
+  padding: 0.55rem 0.35rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.reels-tab-btn.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+.reels-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.reels-panel[hidden] {
+  display: none !important;
+}
+
+.reels-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.reels-field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.reels-field label span.reels-val {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.reels-input,
+.reels-select,
+.reels-textarea {
+  width: 100%;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.6rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.reels-textarea {
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.75;
+}
+
+.reels-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.reels-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.reels-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+  background: var(--bg-surface);
+  padding: 0.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.reels-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 0.5rem;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.reels-mode-btn.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.reels-ratio-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 12px;
+  padding: 0.55rem 0.4rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.reels-ratio-btn.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+/* شبكة الخلفيات */
+.reels-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.reels-bg-thumb {
+  position: relative;
+  aspect-ratio: 9 / 12;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  background: #0f192d;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.reels-bg-thumb:hover {
+  transform: scale(1.03);
+}
+
+.reels-bg-thumb.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(224, 176, 75, 0.35);
+}
+
+.reels-bg-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.reels-bg-thumb .reels-bg-label {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+  padding: 0.6rem 0.25rem 0.3rem;
+  text-align: center;
+}
+
+.reels-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.reels-check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.reels-color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.reels-color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  padding: 0;
+}
+
+.reels-color-swatch.active {
+  border-color: var(--accent);
+  transform: scale(1.12);
+}
+
+.reels-range {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.reels-upload-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.reels-upload-label input {
+  display: none;
+}
+
+.reels-ayah-preview {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  font-family: 'Amiri', serif;
+  font-size: 1.15rem;
+  line-height: 1.85;
+  color: var(--text-main);
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.reels-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  background: rgba(224, 176, 75, 0.08);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+}
+
+/* استجابة الموبايل */
+@media (max-width: 860px) {
+  .reels-studio-grid {
+    grid-template-columns: 1fr;
+  }
+  .reels-preview-card {
+    position: static;
+  }
+  .reels-canvas-stage {
+    min-height: 280px;
+  }
+  #reelsCanvas {
+    max-height: 52vh;
+  }
+  .reels-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reels-playback-bar .reels-btn {
+    flex: 1 1 calc(50% - 0.3rem);
+    font-size: 0.84rem;
+    padding: 0.6rem 0.5rem;
+  }
+}
