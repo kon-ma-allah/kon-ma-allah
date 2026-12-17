@@ -733,6 +733,7 @@
   }
 
   function renderHabits(justCompleted = false) {
+    if (!habitButtons.length) return;
     const doneList = getTodayHabits();
     const total = habitButtons.length;
     const count = doneList.length;
@@ -746,20 +747,22 @@
       btn.classList.toggle('done', doneList.includes(btn.dataset.habit));
     });
 
-    habitsCountBadge.textContent = `${count} / ${total}`;
-    streakBadge.textContent = `🔥 ${streak} ${streak === 1 || streak === 2 || streak > 10 ? 'يوم' : 'أيام'} متتالية`;
-    journeyBarFill.style.width = `${pct}%`;
-    ringPercent.textContent = `${pct}%`;
-    ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
+    if (habitsCountBadge) habitsCountBadge.textContent = `${count} / ${total}`;
+    if (streakBadge) streakBadge.textContent = `🔥 ${streak} ${streak === 1 || streak === 2 || streak > 10 ? 'يوم' : 'أيام'} متتالية`;
+    if (journeyBarFill) journeyBarFill.style.width = `${pct}%`;
+    if (ringPercent) ringPercent.textContent = `${pct}%`;
+    if (ringProgress) ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct / 100));
 
-    if (count === 0) {
-      journeyMotivation.textContent = 'ابدأ يومك بأول صلاة وذكر في وردك اليومي';
-    } else if (count < total) {
-      journeyMotivation.textContent = 'أحسنت! استمر، خطواتك اليوم في ميزان حسناتك 🌿';
-    } else {
-      journeyMotivation.textContent = 'ما شاء اللَّه! أكملت صلواتك ووردك اليومي كاملاً 🌷';
-      if (justCompleted) {
-        showToast(`ما شاء اللَّه! 🔥 سلسلتك الآن ${streak} يوم`);
+    if (journeyMotivation) {
+      if (count === 0) {
+        journeyMotivation.textContent = 'ابدأ يومك بأول صلاة وذكر في وردك اليومي';
+      } else if (count < total) {
+        journeyMotivation.textContent = 'أحسنت! استمر، خطواتك اليوم في ميزان حسناتك 🌿';
+      } else {
+        journeyMotivation.textContent = 'ما شاء اللَّه! أكملت صلواتك ووردك اليومي كاملاً 🌷';
+        if (justCompleted) {
+          showToast(`ما شاء اللَّه! 🔥 سلسلتك الآن ${streak} يوم`);
+        }
       }
     }
   }
