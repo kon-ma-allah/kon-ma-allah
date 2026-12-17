@@ -10,6 +10,20 @@
     return `${y}-${m}-${d}`;
   }
 
+  // إخفاء الشاشة الترحيبية تلقائياً بعد 3 ثوانٍ
+  const splashEl = document.getElementById('welcomeSplash');
+  const skipSplashBtn = document.getElementById('skipSplashBtn');
+  function hideSplash() {
+    if (!splashEl || splashEl.dataset.hidden === '1') return;
+    splashEl.dataset.hidden = '1';
+    splashEl.classList.add('fade-out');
+    setTimeout(() => { splashEl.hidden = true; }, 480);
+  }
+  if (splashEl) {
+    setTimeout(hideSplash, 3000);
+    if (skipSplashBtn) skipSplashBtn.addEventListener('click', hideSplash);
+  }
+
   // إشعار خفيف
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
@@ -1059,47 +1073,7 @@
     { label: 'رحلتك اليوم مع اللَّه (الصلوات والورد)', tag: 'الرئيسية', nav: 'home', jumpHabits: true }
   ];
 
-  function refreshHomeSummary() {
-    try {
-      const bm = JSON.parse(localStorage.getItem('kon_quran_bookmark_v1') || 'null');
-      const lastReadTitle = document.getElementById('homeLastReadTitle');
-      if (lastReadTitle && bm && bm.page) {
-        lastReadTitle.textContent = `${bm.surahName ? bm.surahName + ' • ' : ''}صفحة ${bm.page}`;
-      }
-    } catch {}
 
-    try {
-      const k = JSON.parse(localStorage.getItem('kon_quran_khatma_v2') || '{}');
-      const daily = Math.max(1, Math.ceil(604 / Math.max(1, k.days || 30)));
-      const done = Math.min(daily, k.currentPage || 0);
-      const progEl = document.getElementById('homeKhatmaProgressText');
-      if (progEl) progEl.textContent = `${done} من ${daily} صفحة اليوم`;
-    } catch {}
-
-    const lastSec = localStorage.getItem(LAST_SECTION_KEY) || 'home';
-    const actEl = document.getElementById('homeLastActivityText');
-    if (actEl) actEl.textContent = `آخر قسم استخدمته: ${SECTION_LABELS[lastSec] || 'الرئيسية'}`;
-  }
-
-  function applyGoalShortcuts() {
-    const goal = localStorage.getItem(USER_GOAL_KEY);
-    const wrap = document.getElementById('homeQuickShortcuts');
-    if (!wrap || !goal) return;
-    const ordered = [
-      { nav: 'quran', text: '📖 اقرأ المصحف' },
-      { nav: 'adhkar', text: '📿 الأذكار' },
-      { nav: 'listen', text: '🎧 استمع للقرآن' },
-      { nav: 'tarteel', text: '🎙️ التلاوة الذكية' }
-    ];
-    if (goal === 'habits') {
-      wrap.innerHTML = `<button type="button" class="home-qchip" data-jump-habits="1">🌅 وردك اليومي</button>` +
-        ordered.slice(0, 3).map((x) => `<button type="button" class="home-qchip" data-nav="${x.nav}">${x.text}</button>`).join('');
-      return;
-    }
-    ordered.sort((a, b) => (a.nav === goal ? -1 : b.nav === goal ? 1 : 0));
-    wrap.innerHTML = ordered.map((x) => `<button type="button" class="home-qchip" data-nav="${x.nav}">${x.text}</button>`).join('');
-    bindQuickChips();
-  }
 
   function maybeShowSectionTour(target) {
     const tour = SECTION_TOURS[target];
@@ -1124,8 +1098,7 @@
   switchView = function (target) {
     origSwitchView(target);
     try { localStorage.setItem(LAST_SECTION_KEY, target); } catch {}
-    refreshHomeSummary();
-    if (target !== 'home') maybeShowSectionTour(target);
+      if (target !== 'home') maybeShowSectionTour(target);
   };
   window.KonApp = window.KonApp || {};
 
@@ -1150,8 +1123,7 @@
           if (!item) return;
           if (item.jumpHabits) {
             switchView('home');
-            const jc = document.querySelector('.journey-card');
-            if (jc) jc.scrollIntoView({ behavior: 'smooth' });
+            switchView('adhkar');
           } else {
             switchView(item.nav);
           }
@@ -1166,20 +1138,6 @@
     });
   }
 
-  function bindQuickChips() {
-    document.querySelectorAll('.home-qchip, .daily-step-btn').forEach((btn) => {
-      btn.onclick = () => {
-        if (btn.dataset.jumpHabits) {
-          switchView('home');
-          const jc = document.querySelector('.journey-card');
-          if (jc) jc.scrollIntoView({ behavior: 'smooth' });
-        } else if (btn.dataset.nav) {
-          switchView(btn.dataset.nav);
-        }
-      };
-    });
-  }
-  bindQuickChips();
 
   // أزرار المتابعة وابدأ يومك مع الله
   const resumeBtn = document.getElementById('homeResumeReadBtn');
@@ -1213,8 +1171,7 @@
       localStorage.setItem(USER_GOAL_KEY, ch.dataset.goal);
       localStorage.setItem(ONBOARD_DONE_KEY, '1');
       onboardModal.hidden = true;
-      applyGoalShortcuts();
-      showToast('تم تخصيص اختصاراتك في الصفحة الرئيسية ✓');
+          showToast('تم تخصيص اختصاراتك في الصفحة الرئيسية ✓');
     };
   });
   if (onboardModal && !localStorage.getItem(ONBOARD_DONE_KEY)) {
@@ -1225,8 +1182,6 @@
   const tourModal = document.getElementById('sectionTourModal');
   if (closeTourBtn && tourModal) closeTourBtn.onclick = () => { tourModal.hidden = true; };
 
-  applyGoalShortcuts();
-  refreshHomeSummary();
 
   // واجهة عامة للوحدات المستقلة
   window.KonApp = {
