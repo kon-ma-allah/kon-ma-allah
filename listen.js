@@ -945,7 +945,7 @@
         fetch('https://www.mp3quran.net/api/v3/reciters?language=ar').then((r) => r.json()),
         fetch('https://www.mp3quran.net/api/v3/radios?language=ar').then((r) => r.json()),
         fetch('https://quran-json.risanb.com/audio/reciters.json').then((r) => r.json()),
-        fetch('https://raw.githubusercontent.com/islamic-network/cdn/master/info/cdn_surah_audio.json').then((r) => r.json()),
+        Promise.resolve(null),
         fetch('https://api.alquran.cloud/v1/edition?format=audio').then((r) => r.json()),
         fetch('https://qiraat10.com/api/v1/reciters?language=ar').then((r) => r.json())
       ]);
