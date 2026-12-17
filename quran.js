@@ -403,41 +403,193 @@
     };
   }
 
+  function buildDetailedSchedule(k) {
+    const startPage = Math.max(1, Math.min(604, (k.startPage || 1)));
+    const endPage = Math.max(startPage, Math.min(604, (k.endPage || 604)));
+    const totalPages = endPage - startPage + 1;
+    const days = Math.max(1, parseInt(k.days, 10) || 30);
+    const includeReview = k.includeReview !== false;
+
+    // إذا كانت الخطة تشمل أيام تثبيت/مراجعة كل 5 أيام إنجاز (مثل خطط الحفظ والمراجعة)
+    const rows = [];
+    let cursor = startPage;
+    let dayNum = 1;
+    let streakNewDays = 0;
+
+    const baseDate = k.startDate ? new Date(k.startDate + 'T00:00:00') : new Date();
+    const fmtDate = (offsetDays) => {
+      const d = new Date(baseDate.getTime() + offsetDays * 86400000);
+      return d.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' });
+    };
+
+    const remainingReadingDays = includeReview ? Math.max(1, Math.floor((days * 5) / 6)) : days;
+    const perDay = Math.max(1, Math.ceil(totalPages / remainingReadingDays));
+
+    while (cursor <= endPage && dayNum <= days) {
+      if (includeReview && streakNewDays > 0 && streakNewDays % 5 === 0) {
+        const revFrom = Math.max(startPage, cursor - perDay * 5);
+        const revTo = Math.max(revFrom, cursor - 1);
+        rows.push({
+          day: dayNum,
+          dateStr: fmtDate(dayNum - 1),
+          pagesLabel: `${revFrom} – ${revTo} (تثبيت)`,
+          reviewLabel: `مراجعة وتسميع الصفحات ${revFrom} – ${revTo}`,
+          isReview: true
+        });
+        streakNewDays = 0;
+        dayNum++;
+        continue;
+      }
+
+      const toP = Math.min(endPage, cursor + perDay - 1);
+      const prevFrom = Math.max(startPage, cursor - perDay);
+      const prevTo = Math.max(startPage, cursor - 1);
+      const revTxt = cursor > startPage ? `مراجعة ورد الأمس (${prevFrom} – ${prevTo}) + ربط أول آية` : 'قراءة متأنية وضبط التشكيل ومواضع الوقف';
+
+      rows.push({
+        day: dayNum,
+        dateStr: fmtDate(dayNum - 1),
+        pagesLabel: cursor === toP ? `صفحة ${cursor}` : `${cursor} – ${toP} (${toP - cursor + 1} ص)`,
+        reviewLabel: revTxt,
+        isReview: false
+      });
+
+      cursor = toP + 1;
+      streakNewDays++;
+      dayNum++;
+    }
+
+    return { rows, totalPages, perDay, startPage, endPage };
+  }
+
   function renderKhatmaView() {
     const el = document.getElementById('qViewKhatma');
     if (!el) return;
-    const k = readJson(KHATMA_KEY, { days: 30, currentPage: 0 });
-    const pct = Math.min(100, Math.round(((k.currentPage || 0) / 604) * 100));
-    const daily = Math.max(1, Math.ceil(604 / Math.max(1, k.days || 30)));
+    const def = {
+      days: 30,
+      startPage: 1,
+      endPage: 604,
+      currentPage: 0,
+      includeReview: false,
+      startDate: new Date().toISOString().slice(0, 10),
+      planTitle: 'ختمة كاملة'
+    };
+    const k = { ...def, ...readJson(KHATMA_KEY, {}) };
+    const total = Math.max(1, (k.endPage || 604) - (k.startPage || 1) + 1);
+    const donePages = Math.max(0, Math.min(total, (k.currentPage || 0) - ((k.startPage || 1) - 1)));
+    const pct = Math.min(100, Math.round((donePages / total) * 100));
+    const plan = buildDetailedSchedule(k);
+
     el.innerHTML = `
       <div class="quran-box-card">
-        <h3 style="margin:0 0 0.4rem;">📅 متابعة الختمة</h3>
-        <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">المدة: ${k.days || 30} يوماً • الورد اليومي: ~${daily} صفحة • المنجز: ${k.currentPage || 0} من 604 صفحة (${pct}%)</p>
-        <div class="quran-khatma-bar"><div class="quran-khatma-fill" style="width:${pct}%;"></div></div>
-        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.6rem;">
-          <button type="button" class="q-btn q-btn-primary" id="qkAdd1">+1 صفحة</button>
-          <button type="button" class="q-btn" id="qkAddDay">+ورد اليوم (${daily})</button>
-          <select id="qkDaysSel" class="q-select">
-            <option value="7" ${k.days == 7 ? 'selected' : ''}>7 أيام</option>
-            <option value="15" ${k.days == 15 ? 'selected' : ''}>15 يوماً</option>
-            <option value="30" ${k.days == 30 ? 'selected' : ''}>30 يوماً</option>
-            <option value="60" ${k.days == 60 ? 'selected' : ''}>60 يوماً</option>
-          </select>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <h3 style="margin:0;">📅 خطط الختمة التفصيلية (${k.planTitle || 'ختمة'})</h3>
+          <span style="font-weight:800; color:var(--accent);">${pct}% مكتمل</span>
         </div>
+        <p style="margin:0.35rem 0 0; font-size:0.86rem; color:var(--text-muted);">
+          النطاق: ص ${plan.startPage} إلى ص ${plan.endPage} (${plan.totalPages} صفحة) • المدة: ${k.days} يوماً • المعدل اليومي: ~${plan.perDay} صفحة
+        </p>
+        <div class="quran-khatma-bar"><div class="quran-khatma-fill" style="width:${pct}%;"></div></div>
+
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin:0.65rem 0;">
+          <button type="button" class="q-btn ${k.days == 7 && plan.totalPages == 604 ? 'q-btn-primary' : ''}" data-preset="7">7 أيام (~86 ص/يوم)</button>
+          <button type="button" class="q-btn ${k.days == 15 && plan.totalPages == 604 ? 'q-btn-primary' : ''}" data-preset="15">15 يوماً (~41 ص/يوم)</button>
+          <button type="button" class="q-btn ${k.days == 30 && plan.totalPages == 604 ? 'q-btn-primary' : ''}" data-preset="30">30 يوماً (~21 ص/يوم)</button>
+          <button type="button" class="q-btn ${k.days == 60 && plan.totalPages == 604 ? 'q-btn-primary' : ''}" data-preset="60">60 يوماً (~11 ص/يوم)</button>
+          <button type="button" class="q-btn ${plan.totalPages < 604 ? 'q-btn-primary' : ''}" data-preset="juz26_28">أجزاء 28–26 (ص 502–561)</button>
+        </div>
+
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.55rem;">
+          <button type="button" class="q-btn q-btn-primary" id="qkAdd1">+1 صفحة</button>
+          <button type="button" class="q-btn" id="qkAddDay">+ورد اليوم (${plan.perDay})</button>
+          <label style="font-size:0.82rem; display:inline-flex; align-items:center; gap:0.3rem;">
+            مدة مخصصة:
+            <input type="number" id="qkCustomDays" class="q-input" min="1" max="365" value="${k.days}" style="width:68px;" />
+          </label>
+          <label style="font-size:0.82rem; display:inline-flex; align-items:center; gap:0.3rem;">
+            من ص:
+            <input type="number" id="qkStartPage" class="q-input" min="1" max="604" value="${plan.startPage}" style="width:68px;" />
+          </label>
+          <label style="font-size:0.82rem; display:inline-flex; align-items:center; gap:0.3rem;">
+            إلى ص:
+            <input type="number" id="qkEndPage" class="q-input" min="1" max="604" value="${plan.endPage}" style="width:68px;" />
+          </label>
+          <button type="button" class="q-btn q-btn-primary" id="qkApplyCustom">تطبيق الخطة</button>
+        </div>
+
+        <div class="khatma-protocol-box">
+          <strong>🌿 بروتوكول يومي مقترح للثبات:</strong>
+          <div>• قسّم وردك على فترتين (مثلاً بعد الفجر وبعد العصر) حتى لا يتداخل عليك الحفظ أو القراءة.</div>
+          <div>• استمع للورد من قارئ متقن مع متابعة النظر في المصحف لضبط التشكيل ومواضع الوقف، واربط نهاية كل مقطع بأول آية مما يليه.</div>
+        </div>
+
+        <div class="khatma-plan-table-wrap">
+          <table class="khatma-plan-table">
+            <thead>
+              <tr>
+                <th>اليوم</th>
+                <th>التاريخ</th>
+                <th>المقرر (الصفحات)</th>
+                <th>ورد المراجعة والربط</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${plan.rows.slice(0, 35).map((r) => `
+                <tr class="${r.isReview ? 'rev-row' : ''}">
+                  <td><strong>يوم ${r.day}</strong></td>
+                  <td>${r.dateStr}</td>
+                  <td>${r.pagesLabel}</td>
+                  <td>${r.reviewLabel}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${plan.rows.length > 35 ? `<p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.4rem;">يُعرض أول 35 يوماً من أصل ${plan.rows.length} يوماً في الجدول.</p>` : ''}
       </div>
     `;
+
+    el.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.onclick = () => {
+        const p = btn.dataset.preset;
+        if (p === 'juz26_28') {
+          k.startPage = 502;
+          k.endPage = 561;
+          k.days = 17;
+          k.includeReview = true;
+          k.planTitle = 'الأجزاء 28–26';
+        } else {
+          k.startPage = 1;
+          k.endPage = 604;
+          k.days = Number(p) || 30;
+          k.includeReview = false;
+          k.planTitle = `ختمة ${k.days} يوماً`;
+        }
+        writeJson(KHATMA_KEY, k);
+        renderKhatmaView();
+      };
+    });
+
+    document.getElementById('qkApplyCustom').onclick = () => {
+      const sP = Math.max(1, Math.min(604, parseInt(document.getElementById('qkStartPage').value, 10) || 1));
+      const eP = Math.max(sP, Math.min(604, parseInt(document.getElementById('qkEndPage').value, 10) || 604));
+      const dN = Math.max(1, Math.min(365, parseInt(document.getElementById('qkCustomDays').value, 10) || 30));
+      k.startPage = sP;
+      k.endPage = eP;
+      k.days = dN;
+      k.planTitle = 'خطة مخصصة';
+      writeJson(KHATMA_KEY, k);
+      renderKhatmaView();
+      toast('تم تحديث جدول الخطة بنجاح ✓');
+    };
+
     document.getElementById('qkAdd1').onclick = () => {
-      k.currentPage = Math.min(604, (k.currentPage || 0) + 1);
+      k.currentPage = Math.max(plan.startPage, Math.min(plan.endPage, (k.currentPage || plan.startPage - 1) + 1));
       writeJson(KHATMA_KEY, k);
       renderKhatmaView();
     };
     document.getElementById('qkAddDay').onclick = () => {
-      k.currentPage = Math.min(604, (k.currentPage || 0) + daily);
-      writeJson(KHATMA_KEY, k);
-      renderKhatmaView();
-    };
-    document.getElementById('qkDaysSel').onchange = (e) => {
-      k.days = Number(e.target.value) || 30;
+      k.currentPage = Math.max(plan.startPage, Math.min(plan.endPage, (k.currentPage || plan.startPage - 1) + plan.perDay));
       writeJson(KHATMA_KEY, k);
       renderKhatmaView();
     };

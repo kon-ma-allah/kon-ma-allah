@@ -436,3 +436,46 @@
     font-size: 1.05rem;
   }
 }
+
+/* جدول خطط الختمة التفصيلية */
+.khatma-plan-table-wrap {
+  margin-top: 0.85rem;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.khatma-plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: right;
+}
+
+.khatma-plan-table th,
+.khatma-plan-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+}
+
+.khatma-plan-table th {
+  background: rgba(224, 176, 75, 0.14);
+  color: var(--accent);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.khatma-plan-table tr.rev-row {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.khatma-protocol-box {
+  margin-top: 0.85rem;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.84rem;
+  line-height: 1.75;
+}
