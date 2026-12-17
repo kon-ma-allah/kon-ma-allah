@@ -559,29 +559,23 @@
     renderPageAyahs();
     const sNum = (ayah.surah && ayah.surah.number) ? ayah.surah.number : 1;
     const aNum = ayah.numberInSurah || 1;
-    const primaryUrl = getEveryAyahUrl(currentReciter, sNum, aNum);
-    const fallbackUrl = `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`;
+    const url = getEveryAyahUrl(currentReciter, sNum, aNum);
 
-    let triedFallback = false;
-    audioEl.src = primaryUrl;
+    audioEl.onerror = null;
+    audioEl.onended = null;
+    audioEl.src = url;
     audioEl.play().then(() => recordAyahListened()).catch(() => {
-      if (!triedFallback) {
-        triedFallback = true;
-        audioEl.src = fallbackUrl;
-        audioEl.play().then(() => recordAyahListened()).catch(() => {
-          if (isPlayingContinuous && idx + 1 < currentAyahs.length) {
-            playSingleAyah(idx + 1);
-          } else {
-            stopAudio();
-          }
-        });
+      if (isPlayingContinuous && idx + 1 < currentAyahs.length) {
+        playSingleAyah(idx + 1);
+      } else {
+        stopAudio();
       }
     });
     audioEl.onerror = () => {
-      if (!triedFallback) {
-        triedFallback = true;
-        audioEl.src = fallbackUrl;
-        audioEl.play().catch(() => {});
+      if (isPlayingContinuous && idx + 1 < currentAyahs.length) {
+        playSingleAyah(idx + 1);
+      } else {
+        stopAudio();
       }
     };
     audioEl.onended = () => {
