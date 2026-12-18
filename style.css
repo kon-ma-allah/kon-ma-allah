@@ -2158,3 +2158,18 @@ html.senior-mode .mood-card {
   font-weight: 800;
   cursor: pointer;
 }
+
+/* دعم الألوان الديناميكية والوضع الليلي/النهاري في شريط التنقل السفلي */
+.bottom-nav {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-color);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-item.active {
+  color: var(--accent);
+}
+
+.bottom-item.active::before {
+  background: var(--accent);
+}

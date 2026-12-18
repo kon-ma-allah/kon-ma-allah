@@ -1236,10 +1236,57 @@
   if (closeTourBtn && tourModal) closeTourBtn.onclick = () => { tourModal.hidden = true; };
 
 
+  // شريط تنقل سفلي يتكيف مع القسم الحالي
+  const bottomNav = document.querySelector('.bottom-nav');
+  const defaultBottomHtml = bottomNav ? bottomNav.innerHTML : '';
+
+  function syncSectionBottomNav(sectionKey) {
+    if (!bottomNav) return;
+    if (sectionKey === 'quran') {
+      bottomNav.innerHTML = `
+        <button type="button" class="bottom-item" data-qbar="home"><span class="bottom-icon">🏠</span><span class="bottom-label">الرئيسية</span></button>
+        <button type="button" class="bottom-item active" data-qbar="surahs"><span class="bottom-icon">📖</span><span class="bottom-label">قائمة السور</span></button>
+        <button type="button" class="bottom-item" data-qbar="mushaf"><span class="bottom-icon">📜</span><span class="bottom-label">صفحة المصحف</span></button>
+        <button type="button" class="bottom-item" data-qbar="khatma"><span class="bottom-icon">📅</span><span class="bottom-label">الختمة</span></button>
+      `;
+      bottomNav.querySelectorAll('[data-qbar]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bottomNav.querySelectorAll('[data-qbar]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const act = btn.dataset.qbar;
+          if (act === 'home') {
+            switchView('home');
+          } else if (window.KonQuran && typeof window.KonQuran.setMode === 'function') {
+            window.KonQuran.setMode(act);
+          }
+        });
+      });
+    } else {
+      bottomNav.innerHTML = defaultBottomHtml;
+      bottomNav.querySelectorAll('[data-nav]').forEach((link) => {
+        link.classList.toggle('active', link.dataset.nav === sectionKey);
+        link.addEventListener('click', (e) => {
+          const t = link.dataset.nav;
+          if (document.querySelector(`.app-view[data-view="${t}"]`)) {
+            e.preventDefault();
+            switchView(t);
+          }
+        });
+      });
+    }
+  }
+
+  const prevSwitch = switchView;
+  switchView = function (target) {
+    prevSwitch(target);
+    syncSectionBottomNav(target);
+  };
+
   // واجهة عامة للوحدات المستقلة
   window.KonApp = {
     showToast,
     switchView,
-    enhanceAllSelects
+    enhanceAllSelects,
+    syncSectionBottomNav
   };
 })();

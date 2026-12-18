@@ -85,7 +85,6 @@
               <button type="button" class="quran-stab-btn ${viewMode === 'surahs' ? 'active' : ''}" data-vmode="surahs">قائمة السور</button>
               <button type="button" class="quran-stab-btn ${viewMode === 'mushaf' ? 'active' : ''}" data-vmode="mushaf">صفحة المصحف</button>
               <button type="button" class="quran-stab-btn ${viewMode === 'khatma' ? 'active' : ''}" data-vmode="khatma">الختمة</button>
-              <button type="button" class="quran-stab-btn ${viewMode === 'marks' ? 'active' : ''}" data-vmode="marks">العلامات</button>
             </div>
           </div>
 
@@ -102,20 +101,7 @@
 
           <div id="qViewMushaf" ${viewMode !== 'mushaf' ? 'hidden' : ''}>
             <div class="mushaf-full-stage ${isPaperMode ? 'paper-mode' : ''}" id="mushafFullStage">
-              <div class="mushaf-floating-toolbar" id="mushafToolbar">
-                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
-                  <button type="button" class="q-btn" id="qBackToSurahsBtn">← السور</button>
-                  <input type="number" id="qJumpPageNum" class="q-input" min="1" max="604" value="${currentPage}" style="width:72px;" />
-                  <button type="button" class="q-btn" id="qJumpPageGo">صفحة</button>
-                  <button type="button" class="q-btn" id="qBookmarkPageBtn">🔖 علامة</button>
-                </div>
-                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
-                  <button type="button" class="q-btn" id="qZoomOutBtn">A-</button>
-                  <button type="button" class="q-btn" id="qZoomInBtn">A+</button>
-                  <button type="button" class="q-btn" id="qPaperToggleBtn">وضع الليل/الورق</button>
-                  <button type="button" class="q-btn" id="qHideBarsBtn">إخفاء الأدوات</button>
-                </div>
-              </div>
+
 
               <div class="mushaf-page-header">
                 <span id="qHeaderSurah">سورة الفاتحة</span>
@@ -137,7 +123,6 @@
           </div>
 
           <div id="qViewKhatma" ${viewMode !== 'khatma' ? 'hidden' : ''}></div>
-          <div id="qViewMarks" ${viewMode !== 'marks' ? 'hidden' : ''}></div>
         </div>
       </div>
 
@@ -764,6 +749,21 @@
     } catch {}
   }
 
+  window.KonQuran = {
+    setMode(m) {
+      if (m === 'mushaf') {
+        viewMode = 'mushaf';
+        renderLayout();
+        if (!currentAyahs.length) {
+          const bm = readJson(BOOKMARK_KEY, { page: 1 });
+          loadPage(bm.page || 1);
+        }
+      } else {
+        viewMode = m;
+        renderLayout();
+      }
+    }
+  };
   renderLayout();
   initSurahs();
 })();
