@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=52" />
-  <link rel="stylesheet" href="prayer.css?v=52" />
-  <link rel="stylesheet" href="tarteel.css?v=52" />
-  <link rel="stylesheet" href="traveler.css?v=52" />
-  <link rel="stylesheet" href="adhkar.css?v=52" />
-  <link rel="stylesheet" href="quran.css?v=52" />
-  <link rel="stylesheet" href="listen.css?v=52" />
-  <link rel="stylesheet" href="reels.css?v=52" />
+  <link rel="stylesheet" href="style.css?v=53" />
+  <link rel="stylesheet" href="prayer.css?v=53" />
+  <link rel="stylesheet" href="tarteel.css?v=53" />
+  <link rel="stylesheet" href="traveler.css?v=53" />
+  <link rel="stylesheet" href="adhkar.css?v=53" />
+  <link rel="stylesheet" href="quran.css?v=53" />
+  <link rel="stylesheet" href="listen.css?v=53" />
+  <link rel="stylesheet" href="reels.css?v=53" />
 </head>
 <body>
   <!-- شاشة ترحيبية كاملة قبل ظهور التطبيق -->
@@ -192,34 +192,6 @@
           </div>
 
           <div class="modules-grid">
-            <article id="quran" class="module-card module-card-ready" data-nav="quran" role="button" tabindex="0">
-              <div class="module-icon">📖</div>
-              <h3>المصحف الشريف والختمة</h3>
-              <p>قراءة، نطق وتفسير أي كلمة بالضغط عليها، خطط ختم ذكية، وإحصاءات قراءة شهرية.</p>
-              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
-            </article>
-
-            <article id="listen" class="module-card module-card-ready" data-nav="listen" role="button" tabindex="0">
-              <div class="module-icon">🎧</div>
-              <h3>الاستماع للقرآن الكريم</h3>
-              <p>مكتبة صوتية شاملة بأصوات مئات القراء والروايات مع بحث سريع، تكرار السورة، ومؤقت النوم.</p>
-              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
-            </article>
-
-            <article id="tarteel" class="module-card module-card-ready" data-nav="tarteel" role="button" tabindex="0">
-              <div class="module-icon">🎙️</div>
-              <h3>التلاوة الذكية</h3>
-              <p>إخفاء الآيات والكشف التدريجي بالصوت، التلميح، ورصد الأخطاء وسجلها التاريخي.</p>
-              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
-            </article>
-
-            <article id="prayer" class="module-card module-card-ready" data-nav="prayer" role="button" tabindex="0">
-              <div class="module-icon">🕌</div>
-              <h3>مواقيت الصلاة والأذان والقبلة</h3>
-              <p>13 طريقة حساب بزوايا ظاهرة، تعديل يدوي لكل صلاة، فاحص الصوت، الثلث الأخير، والقبلة.</p>
-              <span class="status-pill status-pill-ready">متاح الآن ✓</span>
-            </article>
-
             <article id="adhkar" class="module-card module-card-ready" data-nav="adhkar" role="button" tabindex="0">
               <div class="module-icon">📿</div>
               <h3>المسبحة والأذكار والمحاسبة</h3>
@@ -276,23 +248,23 @@
   <!-- شريط الاختصارات السفلي (للموبايل والآيباد فقط) -->
   <nav class="bottom-nav" aria-label="اختصارات الموبايل">
     <a href="#home" class="bottom-item active" data-nav="home">
-      <span class="bottom-icon">🏠</span>
+      <span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg></span>
       <span class="bottom-label">الرئيسية</span>
     </a>
     <a href="#quran" class="bottom-item" data-nav="quran">
-      <span class="bottom-icon">📖</span>
+      <span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C5.5 4.5 9.5 5 12 7c2.5-2 6.5-2.5 10-1.5v13c-3.5-1-7.5-.5-10 1.5-2.5-2-6.5-2.5-10-1.5v-13z"/><line x1="12" y1="7" x2="12" y2="20"/></svg></span>
       <span class="bottom-label">المصحف</span>
     </a>
     <a href="#listen" class="bottom-item" data-nav="listen">
-      <span class="bottom-icon">🎧</span>
+      <span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="13" width="4" height="7" rx="2"/><rect x="18" y="13" width="4" height="7" rx="2"/></svg></span>
       <span class="bottom-label">الاستماع</span>
     </a>
     <a href="#prayer" class="bottom-item" data-nav="prayer">
-      <span class="bottom-icon">🕌</span>
+      <span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l4 5h5v12H3V8h5l4-5z"/><path d="M10 20v-5a2 2 0 0 1 4 0v5"/></svg></span>
       <span class="bottom-label">الصلاة</span>
     </a>
     <a href="#tarteel" class="bottom-item" data-nav="tarteel">
-      <span class="bottom-icon">🎙️</span>
+      <span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></span>
       <span class="bottom-label">التلاوة</span>
     </a>
   </nav>
@@ -404,13 +376,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=52"></script>
-  <script src="prayer.js?v=52"></script>
-  <script src="tarteel.js?v=52"></script>
-  <script src="traveler.js?v=52"></script>
-  <script src="adhkar.js?v=52"></script>
-  <script src="quran.js?v=52"></script>
-  <script src="listen.js?v=52"></script>
-  <script src="reels.js?v=52"></script>
+  <script src="app.js?v=53"></script>
+  <script src="prayer.js?v=53"></script>
+  <script src="tarteel.js?v=53"></script>
+  <script src="traveler.js?v=53"></script>
+  <script src="adhkar.js?v=53"></script>
+  <script src="quran.js?v=53"></script>
+  <script src="listen.js?v=53"></script>
+  <script src="reels.js?v=53"></script>
 </body>
 </html>

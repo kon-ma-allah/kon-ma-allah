@@ -1244,10 +1244,10 @@
     if (!bottomNav) return;
     if (sectionKey === 'quran') {
       bottomNav.innerHTML = `
-        <button type="button" class="bottom-item" data-qbar="home"><span class="bottom-icon">🏠</span><span class="bottom-label">الرئيسية</span></button>
-        <button type="button" class="bottom-item active" data-qbar="surahs"><span class="bottom-icon">📖</span><span class="bottom-label">قائمة السور</span></button>
-        <button type="button" class="bottom-item" data-qbar="mushaf"><span class="bottom-icon">📜</span><span class="bottom-label">صفحة المصحف</span></button>
-        <button type="button" class="bottom-item" data-qbar="khatma"><span class="bottom-icon">📅</span><span class="bottom-label">الختمة</span></button>
+        <button type="button" class="bottom-item" data-qbar="home"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg></span><span class="bottom-label">الرئيسية</span></button>
+        <button type="button" class="bottom-item active" data-qbar="surahs"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C5.5 4.5 9.5 5 12 7c2.5-2 6.5-2.5 10-1.5v13c-3.5-1-7.5-.5-10 1.5-2.5-2-6.5-2.5-10-1.5v-13z"/><line x1="12" y1="7" x2="12" y2="20"/></svg></span><span class="bottom-label">قائمة السور</span></button>
+        <button type="button" class="bottom-item" data-qbar="mushaf"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="bottom-label">صفحة المصحف</span></button>
+        <button type="button" class="bottom-item" data-qbar="khatma"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span class="bottom-label">الختمة</span></button>
       `;
       bottomNav.querySelectorAll('[data-qbar]').forEach((btn) => {
         btn.addEventListener('click', () => {
