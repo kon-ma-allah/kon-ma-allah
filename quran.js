@@ -94,6 +94,7 @@
           </div>
 
           <div id="qViewMushaf" ${viewMode !== 'mushaf' ? 'hidden' : ''}>
+            <button type="button" id="mushafExitChip" class="mushaf-exit-chip" ${viewMode === 'mushaf' ? '' : 'hidden'}>✕ خروج</button>
             <div class="mushaf-full-stage ${isPaperMode ? 'paper-mode' : ''}" id="mushafFullStage">
               <div class="mushaf-floating-toolbar" id="mushafToolbar">
                 <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
@@ -102,11 +103,11 @@
                   <span id="qHeaderPage" style="font-size:0.82rem; font-weight:700;">• ص ${currentPage} / 604</span>
                 </div>
                 <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
-                  <input type="number" id="qJumpPageNum" class="q-input" min="1" max="604" value="${currentPage}" style="width:68px;" />
-                  <button type="button" class="q-btn" id="qJumpPageGo">انتقال</button>
-                  <button type="button" class="q-btn" id="qZoomOutBtn">A-</button>
-                  <button type="button" class="q-btn" id="qZoomInBtn">A+</button>
-                  <button type="button" class="q-btn" id="qPaperToggleBtn">إضاءة</button>
+                  
+                  
+                  
+                  
+                  
                   <button type="button" class="q-btn" id="qHideBarsBtn">إخفاء</button>
                 </div>
               </div>
@@ -173,6 +174,10 @@
   async function openSurahFullScreen(surahNum) {
     viewMode = 'mushaf';
     renderLayout();
+    const stg = document.getElementById('mushafFullStage');
+    if (stg) stg.classList.add('fullscreen-reading');
+    const bnav = document.querySelector('.bottom-nav');
+    if (bnav) bnav.style.display = 'none';
     const contentEl = document.getElementById('qMushafPagesContent');
     if (contentEl) contentEl.textContent = 'جاري فتح صفحة المصحف...';
     try {
@@ -430,165 +435,140 @@
     const def = {
       days: 30,
       currentPage: 0,
-      planTitle: 'ختمة 30 يوماً'
+      startDate: new Date().toISOString().slice(0, 10),
+      completedKhatmas: 0,
+      bestStreak: 0,
+      reminderTimes: ['بعد الفجر', 'بعد المغرب'],
+      completedDaysList: []
     };
     const k = { ...def, ...readJson(KHATMA_KEY, {}) };
-    const total = 604;
-    const pct = Math.min(100, Math.round(((k.currentPage || 0) / total) * 100));
-    const plan = buildDetailedSchedule(k);
+    const totalPages = 604;
+    const donePages = Math.max(0, Math.min(totalPages, k.currentPage || 0));
+    const pct = Math.min(100, Math.round((donePages / totalPages) * 100));
+    const juzDone = Math.floor(donePages / 20);
+    const juzRem = Math.max(0, 30 - juzDone);
+
+    const startMs = new Date((k.startDate || def.startDate) + 'T00:00:00').getTime();
+    const todayMs = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00').getTime();
+    const daysElapsed = Math.max(1, Math.floor((todayMs - startMs) / 86400000) + 1);
+    const daysLeft = Math.max(1, (k.days || 30) - daysElapsed + 1);
+    const dailyGoal = Math.max(1, Math.ceil(totalPages / Math.max(1, k.days || 30)));
+    const expectedDone = Math.min(totalPages, daysElapsed * dailyGoal);
+    const estEndDate = new Date(startMs + Math.max(1, k.days || 30) * 86400000).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+    const estMinutes = Math.round(donePages * 2);
+
+    const calCells = Array.from({ length: Math.min(30, Math.max(7, k.days || 30)) }, (_, idx) => {
+      const dayIdx = idx + 1;
+      const isFuture = dayIdx > daysElapsed;
+      const isDone = (k.completedDaysList || []).includes(dayIdx) || donePages >= dayIdx * dailyGoal;
+      const isPartial = !isFuture && !isDone && donePages > (dayIdx - 1) * dailyGoal;
+      const cls = isFuture ? 'future' : (isDone ? 'done' : (isPartial ? 'partial' : ''));
+      return `<button type="button" class="khatma-day-cell ${cls}" data-kday="${dayIdx}">يوم ${dayIdx}</button>`;
+    }).join('');
 
     el.innerHTML = `
       <div class="quran-box-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-          <h3 style="margin:0;">📅 خطط الختمة (${k.planTitle || `ختمة ${k.days} يوماً`})</h3>
+          <h3 style="margin:0;">📖 بطاقة ختمتي الحالية (${k.days} يوماً)</h3>
           <span style="font-weight:800; color:var(--accent);">${pct}% مكتمل</span>
         </div>
-        <p style="margin:0.35rem 0 0; font-size:0.86rem; color:var(--text-muted);">
-          المدة: ${k.days} يوماً • المعدل اليومي: ~${plan.perDay} صفحة • المنجز: ${k.currentPage || 0} من 604 صفحة
-        </p>
         <div class="quran-khatma-bar"><div class="quran-khatma-fill" style="width:${pct}%;"></div></div>
-
-        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin:0.65rem 0;">
-          <button type="button" class="q-btn ${k.days == 7 ? 'q-btn-primary' : ''}" data-preset="7">7 أيام (~86 ص/يوم)</button>
-          <button type="button" class="q-btn ${k.days == 15 ? 'q-btn-primary' : ''}" data-preset="15">15 يوماً (~41 ص/يوم)</button>
-          <button type="button" class="q-btn ${k.days == 30 ? 'q-btn-primary' : ''}" data-preset="30">30 يوماً (~21 ص/يوم)</button>
-          <button type="button" class="q-btn ${k.days == 60 ? 'q-btn-primary' : ''}" data-preset="60">60 يوماً (~11 ص/يوم)</button>
+        <div class="khatma-grid-2" style="font-size:0.84rem; color:var(--text-muted);">
+          <div>الأجزاء المقروءة: <strong>${juzDone} جزء</strong> • المتبقية: <strong>${juzRem} جزء</strong></div>
+          <div>أيام البدء: <strong>${daysElapsed} يوم</strong> • المتوقع: <strong>${estEndDate}</strong></div>
         </div>
+        ${donePages < expectedDone ? `<p style="margin:0.25rem 0 0; font-size:0.82rem; color:#f59e0b;">تنبيه لطيف: أنت خلف الجدول المتوقع بـ ${expectedDone - donePages} صفحة — يمكنك تعويضها بهدوء.</p>` : '<p style="margin:0.25rem 0 0; font-size:0.82rem; color:#10b981;">ما شاء الله، أنت ملتزم بجدول ختمتك.</p>'}
+      </div>
 
-        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center; margin-top:0.55rem;">
-          <button type="button" class="q-btn q-btn-primary" id="qkAdd1">+1 صفحة</button>
-          <button type="button" class="q-btn" id="qkAddDay">+ورد اليوم (${plan.perDay})</button>
-          <label style="font-size:0.82rem; display:inline-flex; align-items:center; gap:0.3rem;">
-            مدة مخصصة (أيام):
-            <input type="number" id="qkCustomDays" class="q-input" min="1" max="365" value="${k.days}" style="width:72px;" />
-          </label>
-          <button type="button" class="q-btn q-btn-primary" id="qkApplyCustom">تطبيق الخطة</button>
-          <button type="button" class="q-btn" id="qkDownloadPlanBtn">⬇️ تنزيل الخطة</button>
+      <div class="quran-box-card">
+        <h3 style="margin:0 0 0.4rem;">🌿 الورد اليومي</h3>
+        <p style="margin:0 0 0.5rem; font-size:0.86rem; color:var(--text-muted);">المطلوب اليوم: <strong>${dailyGoal} صفحة</strong> • المنجز حتى الآن: <strong>${donePages} / ${totalPages} صفحة</strong></p>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" class="q-btn q-btn-primary" id="qkStartReadBtn">ابدأ القراءة</button>
+          <button type="button" class="q-btn" id="qkMarkTodayDone">+إتمام ورد اليوم (${dailyGoal} ص)</button>
         </div>
+      </div>
 
-        <div class="khatma-protocol-box">
-          <strong>🌿 إرشاد يومي للثبات:</strong>
-          <div>• وزّع وردك على أوقات الصلاة اليومية حتى يسهل إتمامه بخشوع دون إرهاق.</div>
-          <div>• راجع ورد اليوم السابق قبل البدء بالورد الجديد لترسيخ التلاوة والربط.</div>
+      <div class="quran-box-card">
+        <h3 style="margin:0 0 0.5rem;">➕ إنشاء ختمة جديدة</h3>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.55rem;">
+          <button type="button" class="q-btn ${k.days == 30 ? 'q-btn-primary' : ''}" data-newdays="30">30 يوماً</button>
+          <button type="button" class="q-btn ${k.days == 60 ? 'q-btn-primary' : ''}" data-newdays="60">60 يوماً</button>
+          <button type="button" class="q-btn ${k.days == 90 ? 'q-btn-primary' : ''}" data-newdays="90">90 يوماً</button>
+          <input type="number" id="qkCustomDaysInp" class="q-input" min="1" max="365" value="${k.days}" placeholder="مدة مخصصة" style="width:86px;" />
+          <input type="number" id="qkDailyPagesInp" class="q-input" min="1" max="100" value="${dailyGoal}" placeholder="صفحات/يوم" style="width:92px;" />
+          <button type="button" class="q-btn q-btn-primary" id="qkCreatePlanBtn">حفظ الخطة</button>
+        </div>
+      </div>
+
+      <div class="quran-box-card">
+        <h3 style="margin:0 0 0.35rem;">🗓️ تقويم متابعة الختمة</h3>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem;">مكتمل • متبقي • مستقبلي</div>
+        <div class="khatma-cal-grid">${calCells}</div>
+        <div id="qkDayDetailBox" style="margin-top:0.55rem; font-size:0.84rem; color:var(--accent);"></div>
+      </div>
+
+      <div class="quran-box-card">
+        <h3 style="margin:0 0 0.45rem;">🏆 إنجازاتي والتذكيرات</h3>
+        <div style="font-size:0.85rem; color:var(--text-muted); line-height:1.8;">
+          <div>الختمات المكتملة: <strong>${k.completedKhatmas || 0}</strong> • الأجزاء المقروءة: <strong>${juzDone}</strong> • وقت القراءة التقديري: <strong>${estMinutes} دقيقة</strong> • أطول التزام: <strong>${Math.max(k.bestStreak || 0, (k.completedDaysList || []).length)} أيام</strong></div>
+          <div>أوقات التذكير المفعّلة: <strong>${(k.reminderTimes || []).join(' • ')}</strong></div>
         </div>
       </div>
     `;
 
-    el.querySelectorAll('[data-preset]').forEach((btn) => {
+    el.querySelectorAll('[data-newdays]').forEach((btn) => {
       btn.onclick = () => {
-        const dN = Number(btn.dataset.preset) || 30;
-        k.days = dN;
-        k.planTitle = `ختمة ${dN} يوماً`;
+        k.days = Number(btn.dataset.newdays) || 30;
+        k.startDate = new Date().toISOString().slice(0, 10);
         writeJson(KHATMA_KEY, k);
         renderKhatmaView();
+        toast(`تم اختيار ختمة ${k.days} يوماً ✓`);
       };
     });
 
-    document.getElementById('qkApplyCustom').onclick = () => {
-      const dN = Math.max(1, Math.min(365, parseInt(document.getElementById('qkCustomDays').value, 10) || 30));
-      k.days = dN;
-      k.planTitle = `ختمة ${dN} يوماً`;
+    document.getElementById('qkCreatePlanBtn').onclick = () => {
+      const pagesPerDay = Math.max(1, parseInt(document.getElementById('qkDailyPagesInp').value, 10) || 20);
+      const customDays = parseInt(document.getElementById('qkCustomDaysInp').value, 10);
+      k.days = customDays && customDays > 0 ? customDays : Math.max(1, Math.ceil(604 / pagesPerDay));
+      k.startDate = new Date().toISOString().slice(0, 10);
       writeJson(KHATMA_KEY, k);
       renderKhatmaView();
-      toast('تم تحديث خطة الختمة بنجاح ✓');
+      toast(`تم حساب الورد: ~${Math.ceil(604 / k.days)} صفحة يومياً ✓`);
     };
 
-    document.getElementById('qkAdd1').onclick = () => {
-      k.currentPage = Math.min(604, (k.currentPage || 0) + 1);
-      writeJson(KHATMA_KEY, k);
-      renderKhatmaView();
+    document.getElementById('qkStartReadBtn').onclick = () => {
+      viewMode = 'mushaf';
+      renderLayout();
+      const stg = document.getElementById('mushafFullStage');
+      if (stg) stg.classList.add('fullscreen-reading');
+      const bnav = document.querySelector('.bottom-nav');
+      if (bnav) bnav.style.display = 'none';
+      loadPage(Math.max(1, k.currentPage || 1));
     };
-    document.getElementById('qkAddDay').onclick = () => {
-      k.currentPage = Math.min(604, (k.currentPage || 0) + plan.perDay);
+
+    document.getElementById('qkMarkTodayDone').onclick = () => {
+      k.currentPage = Math.min(604, (k.currentPage || 0) + dailyGoal);
+      k.completedDaysList = Array.from(new Set([...(k.completedDaysList || []), daysElapsed]));
+      k.bestStreak = Math.max(k.bestStreak || 0, k.completedDaysList.length);
+      if (k.currentPage >= 604) {
+        k.completedKhatmas = (k.completedKhatmas || 0) + 1;
+        k.currentPage = 0;
+        toast('مبارك إتمام الختمة ✓');
+      } else {
+        toast('تم تسجيل ورد اليوم بنجاح ✓');
+      }
       writeJson(KHATMA_KEY, k);
       renderKhatmaView();
     };
 
-    document.getElementById('qkDownloadPlanBtn').onclick = () => {
-      const startDt = new Date();
-      const fmtFullDate = (offset) => {
-        const d = new Date(startDt.getTime() + offset * 86400000);
-        return d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    el.querySelectorAll('[data-kday]').forEach((cell) => {
+      cell.onclick = () => {
+        const dNum = Number(cell.dataset.kday);
+        const det = document.getElementById('qkDayDetailBox');
+        if (det) det.textContent = `تفاصيل اليوم ${dNum}: ورد التلاوة المقرر ضمن خطة ${k.days} يوماً (${dailyGoal} صفحة/يوم).`;
       };
-
-      const htmlDoc = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8" />
-<title>خطة الختمة (${k.days} يوماً) — كن مع اللَّه</title>
-<style>
-  body { font-family: 'Cairo', 'Amiri', Arial, sans-serif; background: #f4f7f5; color: #16261e; margin: 0; padding: 26px; line-height: 1.75; }
-  .page { max-width: 920px; margin: 0 auto; background: #ffffff; border-radius: 18px; padding: 30px 34px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border-top: 7px solid #14532d; }
-  .header-title { color: #14532d; font-size: 27px; font-weight: 800; margin: 0 0 8px; }
-  .header-sub { color: #475569; font-size: 14px; margin: 0 0 22px; }
-  .sec-title { color: #14532d; font-size: 19px; font-weight: 800; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #bbf7d0; }
-  .cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
-  .info-card { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
-  .info-card strong { display: block; color: #14532d; margin-bottom: 4px; font-size: 14.5px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
-  th { background: #14532d; color: #ffffff; padding: 10px 12px; text-align: right; font-weight: 700; }
-  td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; }
-  tr:nth-child(even) td { background: #f8fafc; }
-  .proto-box { margin-top: 22px; background: #fffbeb; border-right: 4px solid #d97706; border-radius: 10px; padding: 14px 18px; }
-  .proto-box h3 { margin: 0 0 8px; color: #92400e; font-size: 16px; }
-  .proto-box p { margin: 4px 0; font-size: 13.5px; }
-  .footer-note { margin-top: 22px; text-align: center; color: #64748b; font-size: 12.5px; }
-</style>
-</head>
-<body>
-  <div class="page">
-    <h1 class="header-title">خطة الختمة (${k.days} يوماً) — كن مع اللَّه</h1>
-    <p class="header-sub">توزيع منظم لختم المصحف الشريف بمعدل تقديري ~${plan.perDay} صفحة يومياً مع متابعة المراجعة والربط.</p>
-
-    <h2 class="sec-title">نظرة عامة على الخطة</h2>
-    <div class="cards-3">
-      <div class="info-card"><strong>مدة الخطة</strong>${k.days} يوماً متتالياً</div>
-      <div class="info-card"><strong>الورد اليومي</strong>حوالي ${plan.perDay} صفحة يومياً</div>
-      <div class="info-card"><strong>إجمالي المقرر</strong>إتمام المصحف الكامل (30 جزءاً)</div>
-    </div>
-
-    <h2 class="sec-title">الجدول اليومي للتلاوة والمراجعة</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>اليوم</th>
-          <th>التاريخ</th>
-          <th>محتوى التلاوة المقرر</th>
-          <th>ورد المراجعة والربط</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${plan.rows.map((r, idx) => `
-          <tr>
-            <td><strong>اليوم ${r.day}</strong></td>
-            <td>${fmtFullDate(idx)}</td>
-            <td>${r.contentLabel}</td>
-            <td>${r.reviewLabel}</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-
-    <div class="proto-box">
-      <h3>البروتوكول اليومي للثبات</h3>
-      <p>1. قسّم وردك اليومي على فترتين (مثلاً بعد الفجر وبعد العصر أو المغرب) لتجنب التداخل وسهولة الإتمام.</p>
-      <p>2. استمع للورد من قارئ متقن مع متابعة النظر لضبط التشكيل ومواضع الوقف.</p>
-      <p>3. راجع ورد اليوم السابق قبل البدء بالورد الجديد واربط نهاية كل مقطع بأول آية مما يليه.</p>
-    </div>
-
-    <div class="footer-note">كن مع اللَّه | ترَ اللَّه معك</div>
-  </div>
-</body>
-</html>`;
-      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `khatma-plan-${k.days}-days.html`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
-      toast('تم تنزيل ملف خطة الختمة بنفس التنسيق المنظم ✓');
-    };
+    });
   }
 
   function renderMarksView() {
@@ -848,6 +828,40 @@
       }
     }
   }, true);
+
+
+  // تقليب صفحة المصحف باللمس يميناً ويساراً
+  let hStartX = 0, hStartY = 0;
+  document.addEventListener('touchstart', (e) => {
+    const stg = document.getElementById('mushafFullStage');
+    if (!stg || !stg.classList.contains('fullscreen-reading') || !e.touches.length) return;
+    hStartX = e.touches[0].clientX;
+    hStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const stg = document.getElementById('mushafFullStage');
+    if (!stg || !stg.classList.contains('fullscreen-reading') || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - hStartX;
+    const dy = e.changedTouches[0].clientY - hStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0 && currentPage < 604) loadPage(currentPage + 1);
+      else if (dx > 0 && currentPage > 1) loadPage(currentPage - 1);
+    }
+  }, { passive: true });
+
+  document.addEventListener('click', (ev) => {
+    const exitChip = ev.target.closest('#mushafExitChip');
+    if (exitChip) {
+      const stg = document.getElementById('mushafFullStage');
+      if (stg) stg.classList.remove('fullscreen-reading');
+      exitChip.hidden = true;
+      const bnav = document.querySelector('.bottom-nav');
+      if (bnav) bnav.style.display = '';
+      viewMode = 'surahs';
+      renderLayout();
+    }
+  });
 
   document.addEventListener('click', () => hideWordPopover());
 
