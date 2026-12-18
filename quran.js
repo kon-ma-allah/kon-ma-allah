@@ -81,19 +81,13 @@
         <div class="quran-surah-screen">
           <div class="quran-top-bar">
             <h2>📖 المصحف الشريف</h2>
-            <div class="quran-sub-tabs">
-              <button type="button" class="quran-stab-btn ${viewMode === 'surahs' ? 'active' : ''}" data-vmode="surahs">قائمة السور</button>
-              <button type="button" class="quran-stab-btn ${viewMode === 'mushaf' ? 'active' : ''}" data-vmode="mushaf">صفحة المصحف</button>
-              <button type="button" class="quran-stab-btn ${viewMode === 'khatma' ? 'active' : ''}" data-vmode="khatma">الختمة</button>
-            </div>
+
           </div>
 
           <div id="qViewSurahs" ${viewMode !== 'surahs' ? 'hidden' : ''}>
             <div class="quran-filter-row">
               <input type="search" id="qSurahSearch" class="quran-search-input" placeholder="ابحث عن سورة بالاسم أو الرقم (مثال: البقرة، الكهف، 36)..." />
-              <button type="button" class="quran-filter-chip ${surahFilter === 'all' ? 'active' : ''}" data-sfilter="all">الكل (114)</button>
-              <button type="button" class="quran-filter-chip ${surahFilter === 'Meccan' ? 'active' : ''}" data-sfilter="Meccan">مكية</button>
-              <button type="button" class="quran-filter-chip ${surahFilter === 'Medinan' ? 'active' : ''}" data-sfilter="Medinan">مدنية</button>
+
               <button type="button" class="q-btn q-btn-primary" id="qContinueLastBtn">متابعة آخر قراءة</button>
             </div>
             <div id="qSurahGrid" class="quran-surah-grid"></div>

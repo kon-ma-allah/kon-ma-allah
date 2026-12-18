@@ -2173,3 +2173,76 @@ html.senior-mode .mood-card {
 .bottom-item.active::before {
   background: var(--accent);
 }
+
+/* شريط تنقل سفلي Minimal Premium متوافق مع المظهر والوضع الليلي والآمن */
+@media (max-width: 900px) {
+  .bottom-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: auto;
+    min-height: 64px;
+    background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: none;
+    border-top: 1px solid var(--border-color);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    z-index: 80;
+  }
+
+  .bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    flex: 1;
+    padding: 0.35rem 0.25rem;
+    border-radius: 12px;
+    transition: color 0.22s ease, transform 0.22s ease;
+    position: relative;
+  }
+
+  .bottom-item::before {
+    display: none !important;
+  }
+
+  .bottom-item.active {
+    color: var(--accent) !important;
+    font-weight: 700;
+  }
+
+  .bottom-item.active .bottom-icon {
+    transform: translateY(-2px);
+  }
+
+  .bottom-icon {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.22s ease, color 0.22s ease;
+  }
+
+  .bottom-icon svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+  }
+}
