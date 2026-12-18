@@ -524,20 +524,89 @@
     };
 
     document.getElementById('qkDownloadPlanBtn').onclick = () => {
-      const lines = [
-        `خطة الختمة — تطبيق كن مع اللَّه`,
-        `المدة: ${k.days} يوماً | المعدل اليومي: ~${plan.perDay} صفحة`,
-        `----------------------------------------`,
-        ...plan.rows.map((r) => `اليوم ${r.day}: ${r.contentLabel} — ${r.reviewLabel}`)
-      ];
-      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const startDt = new Date();
+      const fmtFullDate = (offset) => {
+        const d = new Date(startDt.getTime() + offset * 86400000);
+        return d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+      };
+
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>خطة الختمة (${k.days} يوماً) — كن مع اللَّه</title>
+<style>
+  body { font-family: 'Cairo', 'Amiri', Arial, sans-serif; background: #f4f7f5; color: #16261e; margin: 0; padding: 26px; line-height: 1.75; }
+  .page { max-width: 920px; margin: 0 auto; background: #ffffff; border-radius: 18px; padding: 30px 34px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border-top: 7px solid #14532d; }
+  .header-title { color: #14532d; font-size: 27px; font-weight: 800; margin: 0 0 8px; }
+  .header-sub { color: #475569; font-size: 14px; margin: 0 0 22px; }
+  .sec-title { color: #14532d; font-size: 19px; font-weight: 800; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #bbf7d0; }
+  .cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .info-card { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .info-card strong { display: block; color: #14532d; margin-bottom: 4px; font-size: 14.5px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+  th { background: #14532d; color: #ffffff; padding: 10px 12px; text-align: right; font-weight: 700; }
+  td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .proto-box { margin-top: 22px; background: #fffbeb; border-right: 4px solid #d97706; border-radius: 10px; padding: 14px 18px; }
+  .proto-box h3 { margin: 0 0 8px; color: #92400e; font-size: 16px; }
+  .proto-box p { margin: 4px 0; font-size: 13.5px; }
+  .footer-note { margin-top: 22px; text-align: center; color: #64748b; font-size: 12.5px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <h1 class="header-title">خطة الختمة (${k.days} يوماً) — كن مع اللَّه</h1>
+    <p class="header-sub">توزيع منظم لختم المصحف الشريف بمعدل تقديري ~${plan.perDay} صفحة يومياً مع متابعة المراجعة والربط.</p>
+
+    <h2 class="sec-title">نظرة عامة على الخطة</h2>
+    <div class="cards-3">
+      <div class="info-card"><strong>مدة الخطة</strong>${k.days} يوماً متتالياً</div>
+      <div class="info-card"><strong>الورد اليومي</strong>حوالي ${plan.perDay} صفحة يومياً</div>
+      <div class="info-card"><strong>إجمالي المقرر</strong>إتمام المصحف الكامل (30 جزءاً)</div>
+    </div>
+
+    <h2 class="sec-title">الجدول اليومي للتلاوة والمراجعة</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>اليوم</th>
+          <th>التاريخ</th>
+          <th>محتوى التلاوة المقرر</th>
+          <th>ورد المراجعة والربط</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${plan.rows.map((r, idx) => `
+          <tr>
+            <td><strong>اليوم ${r.day}</strong></td>
+            <td>${fmtFullDate(idx)}</td>
+            <td>${r.contentLabel}</td>
+            <td>${r.reviewLabel}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+
+    <div class="proto-box">
+      <h3>البروتوكول اليومي للثبات</h3>
+      <p>1. قسّم وردك اليومي على فترتين (مثلاً بعد الفجر وبعد العصر أو المغرب) لتجنب التداخل وسهولة الإتمام.</p>
+      <p>2. استمع للورد من قارئ متقن مع متابعة النظر لضبط التشكيل ومواضع الوقف.</p>
+      <p>3. راجع ورد اليوم السابق قبل البدء بالورد الجديد واربط نهاية كل مقطع بأول آية مما يليه.</p>
+    </div>
+
+    <div class="footer-note">كن مع اللَّه | ترَ اللَّه معك</div>
+  </div>
+</body>
+</html>`;
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `khatma-plan-${k.days}-days.txt`;
+      a.download = `khatma-plan-${k.days}-days.html`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
-      toast('تم تنزيل ملف خطة الختمة ✓');
+      toast('تم تنزيل ملف خطة الختمة بنفس التنسيق المنظم ✓');
     };
   }
 
