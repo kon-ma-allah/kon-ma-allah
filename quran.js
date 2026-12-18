@@ -95,21 +95,23 @@
 
           <div id="qViewMushaf" ${viewMode !== 'mushaf' ? 'hidden' : ''}>
             <div class="mushaf-full-stage ${isPaperMode ? 'paper-mode' : ''}" id="mushafFullStage">
-
-
-              <div class="mushaf-page-header">
-                <span id="qHeaderSurah">سورة الفاتحة</span>
-                <span id="qHeaderJuz">الجزء 1</span>
-                <span id="qHeaderPage">ص ${currentPage} / 604</span>
+              <div class="mushaf-floating-toolbar" id="mushafToolbar">
+                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
+                  <span id="qHeaderSurah" style="font-weight:800; color:var(--accent);">سورة الفاتحة</span>
+                  <span id="qHeaderJuz" style="font-size:0.82rem; color:var(--text-muted);">• الجزء 1</span>
+                  <span id="qHeaderPage" style="font-size:0.82rem; font-weight:700;">• ص ${currentPage} / 604</span>
+                </div>
+                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
+                  <input type="number" id="qJumpPageNum" class="q-input" min="1" max="604" value="${currentPage}" style="width:68px;" />
+                  <button type="button" class="q-btn" id="qJumpPageGo">انتقال</button>
+                  <button type="button" class="q-btn" id="qZoomOutBtn">A-</button>
+                  <button type="button" class="q-btn" id="qZoomInBtn">A+</button>
+                  <button type="button" class="q-btn" id="qPaperToggleBtn">إضاءة</button>
+                  <button type="button" class="q-btn" id="qHideBarsBtn">إخفاء</button>
+                </div>
               </div>
 
-              <div id="qMushafPagesContent" class="mushaf-full-text" style="font-size:${fontSizeRem}rem; line-height:2.22;">جاري تحميل صفحة المصحف...</div>
-
-              <div class="mushaf-page-footer">
-                <button type="button" class="q-btn" id="qPrevPBtn">→ السابقة</button>
-                <span id="qFooterPageTxt" style="font-weight:700; color:var(--accent); font-size:0.86rem;">صفحة ${currentPage} من 604</span>
-                <button type="button" class="q-btn q-btn-primary" id="qNextPBtn">التالية ←</button>
-              </div>
+              <div id="qMushafPagesContent" class="mushaf-full-text" style="font-size:${fontSizeRem}rem; line-height:2.22; max-height:74vh; overflow-y:auto; -webkit-overflow-scrolling:touch;">جاري تحميل صفحة المصحف...</div>
             </div>
 
             <!-- لوحة تفسير الكلمة أو إجراءات الآية عند اختيارها -->
@@ -729,6 +731,123 @@
       showWordMeaningDrawer(info);
     };
   }
+
+
+  let loadedPagesSet = new Set();
+  const pageCache = new Map();
+
+  async function fetchPageData(p) {
+    if (pageCache.has(p)) return pageCache.get(p);
+    const res = await fetch(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`);
+    const json = await res.json();
+    if (json.code === 200 && json.data && Array.isArray(json.data.ayahs)) {
+      pageCache.set(p, json.data.ayahs);
+      return json.data.ayahs;
+    }
+    return [];
+  }
+
+  function buildPageFragmentHtml(pageNum, ayahs) {
+    let part = `<div class="mushaf-page-header" data-page-anchor="${pageNum}"><span>${ayahs[0] ? ayahs[0].surah.name : ''}</span><span>الجزء ${ayahs[0] ? ayahs[0].juz : 1}</span><span>صفحة ${pageNum} / 604</span></div>`;
+    let prevS = -1;
+    ayahs.forEach((ayah) => {
+      if (ayah.surah.number !== prevS) {
+        if (ayah.numberInSurah === 1) {
+          part += `<div class="mushaf-surah-banner">${ayah.surah.name}</div>`;
+          if (ayah.surah.number !== 1 && ayah.surah.number !== 9) {
+            part += `<div class="mushaf-basmala-line">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
+          }
+        }
+        prevS = ayah.surah.number;
+      }
+      let txt = ayah.text;
+      if (ayah.numberInSurah === 1 && ayah.surah.number !== 1) {
+        txt = txt.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
+      }
+      const words = txt.split(/\s+/).filter(Boolean);
+      const wHtml = words.map((w) => `<span class="q-word" data-word="${w.replace(/"/g, '&quot;')}">${w}</span>`).join(' ');
+      part += `${wHtml} <span class="q-ayah-num" data-ayah-global="${ayah.number}">﴿${ayah.numberInSurah}﴾</span> `;
+    });
+    return part;
+  }
+
+  function attachWordAndAyahListeners(contentEl) {
+    contentEl.querySelectorAll('.q-word').forEach((wEl) => {
+      wEl.onclick = (ev) => {
+        ev.stopPropagation();
+        contentEl.querySelectorAll('.q-word.active-word').forEach((el) => el.classList.remove('active-word'));
+        wEl.classList.add('active-word');
+        const gNum = Number(wEl.nextElementSibling && wEl.nextElementSibling.dataset ? wEl.nextElementSibling.dataset.ayahGlobal : 0);
+        const matchedAyah = currentAyahs.find((a) => a.number === gNum) || currentAyahs[0];
+        activeWordInfo = { word: wEl.dataset.word, ayah: matchedAyah };
+        showWordPopoverNear(wEl, activeWordInfo.word);
+      };
+    });
+    contentEl.querySelectorAll('.q-ayah-num').forEach((aEl) => {
+      aEl.onclick = (ev) => {
+        ev.stopPropagation();
+        hideWordPopover();
+        const gNum = Number(aEl.dataset.ayahGlobal);
+        const found = currentAyahs.find((a) => a.number === gNum);
+        if (found) {
+          activeAyahObj = found;
+          openAyahDrawer(found);
+        }
+      };
+    });
+  }
+
+  const origLoadPage = loadPage;
+  loadPage = async function (pageNum) {
+    const p = Math.min(604, Math.max(1, parseInt(pageNum, 10) || 1));
+    currentPage = p;
+    loadedPagesSet = new Set([p]);
+    const contentEl = document.getElementById('qMushafPagesContent');
+    if (contentEl) contentEl.innerHTML = 'جاري تحميل صفحة المصحف...';
+    const ayahs = await fetchPageData(p);
+    currentAyahs = ayahs;
+    if (ayahs.length && contentEl) {
+      const hdrS = document.getElementById('qHeaderSurah');
+      if (hdrS) hdrS.textContent = ayahs[0].surah.name;
+      const hdrJ = document.getElementById('qHeaderJuz');
+      if (hdrJ) hdrJ.textContent = `• الجزء ${ayahs[0].juz}`;
+      const hdrP = document.getElementById('qHeaderPage');
+      if (hdrP) hdrP.textContent = `• ص ${p} / 604`;
+      writeJson(BOOKMARK_KEY, { page: p, surahName: ayahs[0].surah.name });
+      contentEl.innerHTML = buildPageFragmentHtml(p, ayahs);
+      contentEl.scrollTop = 0;
+      attachWordAndAyahListeners(contentEl);
+      // تحميل الصفحة التالية مسبقاً في الكاش
+      if (p < 604) fetchPageData(p + 1).catch(() => {});
+    }
+  };
+
+  // تمرير رأسي مستمر بين الصفحات عند السحب للأسفل
+  let appendingNext = false;
+  container.addEventListener('scroll', async () => {
+    const contentEl = document.getElementById('qMushafPagesContent');
+    if (!contentEl || viewMode !== 'mushaf' || appendingNext) return;
+    if (contentEl.scrollTop + contentEl.clientHeight >= contentEl.scrollHeight - 140) {
+      const maxLoaded = Math.max(...Array.from(loadedPagesSet));
+      if (maxLoaded < 604) {
+        appendingNext = true;
+        const nextP = maxLoaded + 1;
+        const nextAyahs = await fetchPageData(nextP);
+        if (nextAyahs.length && !loadedPagesSet.has(nextP)) {
+          loadedPagesSet.add(nextP);
+          currentAyahs = currentAyahs.concat(nextAyahs);
+          const div = document.createElement('div');
+          div.innerHTML = buildPageFragmentHtml(nextP, nextAyahs);
+          while (div.firstChild) contentEl.appendChild(div.firstChild);
+          attachWordAndAyahListeners(contentEl);
+          currentPage = nextP;
+          writeJson(BOOKMARK_KEY, { page: nextP, surahName: nextAyahs[0].surah.name });
+          if (nextP < 604) fetchPageData(nextP + 1).catch(() => {});
+        }
+        appendingNext = false;
+      }
+    }
+  }, true);
 
   document.addEventListener('click', () => hideWordPopover());
 

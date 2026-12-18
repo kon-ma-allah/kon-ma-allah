@@ -1236,6 +1236,19 @@
   if (closeTourBtn && tourModal) closeTourBtn.onclick = () => { tourModal.hidden = true; };
 
 
+
+  // نظام أيقونات Duotone الموحد لجميع الأقسام
+  const DUOTONE_SVGS = {
+    home: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 19v-8.5z"/><path class="duotone-primary" d="M3 10.5L12 3l9 7.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19v-8.5z"/><path class="duotone-primary" d="M9.5 20.5v-6h5v6"/></svg>',
+    bookOpen: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 6.5c-2.5-1.8-6.5-2-9.5-1v13c3-1 7-.8 9.5 1 2.5-1.8 6.5-2 9.5-1v-13c-3-1-7-.8-9.5 1z"/><path class="duotone-primary" d="M12 6.5v13"/><path class="duotone-primary" d="M2.5 5.5c3-1 7-.8 9.5 1 2.5-1.8 6.5-2 9.5-1v13c-3-1-7-.8-9.5 1-2.5-1.8-6.5-2-9.5-1v-13z"/></svg>',
+    bookPage: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="duotone-primary" d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="duotone-primary" d="M14 3v4h4M8 12h8M8 16h5"/></svg>',
+    calendarCheck: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="5" width="18" height="16" rx="2.5"/><rect class="duotone-primary" x="3" y="5" width="18" height="16" rx="2.5"/><path class="duotone-primary" d="M8 3v4M16 3v4M3 10h18M9.5 15.5l2 2 3.5-3.5"/></svg>',
+    headphones: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="12" width="4" height="7" rx="2"/><rect class="duotone-secondary" x="17" y="12" width="4" height="7" rx="2"/><path class="duotone-primary" d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect class="duotone-primary" x="3" y="12" width="4" height="7" rx="2"/><rect class="duotone-primary" x="17" y="12" width="4" height="7" rx="2"/></svg>',
+    mosque: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M6 12c0-3.2 6-7.5 6-7.5s6 4.3 6 7.5v8H6v-8z"/><path class="duotone-primary" d="M4 20h16M6 20v-8c0-3.2 6-7.5 6-7.5s6 4.3 6 7.5v8"/><path class="duotone-primary" d="M10 20v-4a2 2 0 0 1 4 0v4"/></svg>',
+    mic: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="9" y="3" width="6" height="11" rx="3"/><rect class="duotone-primary" x="9" y="3" width="6" height="11" rx="3"/><path class="duotone-primary" d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>',
+    sparkles: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path class="duotone-primary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>'
+  };
+
   // شريط تنقل سفلي يتكيف مع القسم الحالي
   const bottomNav = document.querySelector('.bottom-nav');
   const defaultBottomHtml = bottomNav ? bottomNav.innerHTML : '';
@@ -1244,10 +1257,10 @@
     if (!bottomNav) return;
     if (sectionKey === 'quran') {
       bottomNav.innerHTML = `
-        <button type="button" class="bottom-item" data-qbar="home"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="bottom-label">الرئيسية</span></button>
-        <button type="button" class="bottom-item active" data-qbar="surahs"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span><span class="bottom-label">قائمة السور</span></button>
-        <button type="button" class="bottom-item" data-qbar="mushaf"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h6"/></svg></span><span class="bottom-label">صفحة المصحف</span></button>
-        <button type="button" class="bottom-item" data-qbar="khatma"><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg></span><span class="bottom-label">الختمة</span></button>
+        <button type="button" class="bottom-item" data-qbar="home">${DUOTONE_SVGS.home}<span class="bottom-label">الرئيسية</span></button>
+        <button type="button" class="bottom-item active" data-qbar="surahs">${DUOTONE_SVGS.bookOpen}<span class="bottom-label">قائمة السور</span></button>
+        <button type="button" class="bottom-item" data-qbar="mushaf">${DUOTONE_SVGS.bookPage}<span class="bottom-label">صفحة المصحف</span></button>
+        <button type="button" class="bottom-item" data-qbar="khatma">${DUOTONE_SVGS.calendarCheck}<span class="bottom-label">الختمة</span></button>
       `;
       bottomNav.querySelectorAll('[data-qbar]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1262,9 +1275,14 @@
         });
       });
     } else {
-      bottomNav.innerHTML = defaultBottomHtml;
+      bottomNav.innerHTML = `
+        <a href="#home" class="bottom-item ${sectionKey === 'home' ? 'active' : ''}" data-nav="home">${DUOTONE_SVGS.home}<span class="bottom-label">الرئيسية</span></a>
+        <a href="#quran" class="bottom-item ${sectionKey === 'quran' ? 'active' : ''}" data-nav="quran">${DUOTONE_SVGS.bookOpen}<span class="bottom-label">المصحف</span></a>
+        <a href="#listen" class="bottom-item ${sectionKey === 'listen' ? 'active' : ''}" data-nav="listen">${DUOTONE_SVGS.headphones}<span class="bottom-label">الاستماع</span></a>
+        <a href="#prayer" class="bottom-item ${sectionKey === 'prayer' ? 'active' : ''}" data-nav="prayer">${DUOTONE_SVGS.mosque}<span class="bottom-label">الصلاة</span></a>
+        <a href="#tarteel" class="bottom-item ${sectionKey === 'tarteel' ? 'active' : ''}" data-nav="tarteel">${DUOTONE_SVGS.mic}<span class="bottom-label">التلاوة</span></a>
+      `;
       bottomNav.querySelectorAll('[data-nav]').forEach((link) => {
-        link.classList.toggle('active', link.dataset.nav === sectionKey);
         link.addEventListener('click', (e) => {
           const t = link.dataset.nav;
           if (document.querySelector(`.app-view[data-view="${t}"]`)) {
