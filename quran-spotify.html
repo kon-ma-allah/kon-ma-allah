@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>سبوتيفاي القرآن — كن مع الله</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-base: #121212;
+      --bg-elevated: #181818;
+      --bg-highlight: #242424;
+      --bg-press: #2a2a2a;
+      --text-base: #ffffff;
+      --text-subdued: #b3b3b3;
+      --text-muted: #7a7a7a;
+      --accent: #1ed760;
+      --accent-hover: #1fdf64;
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --player-h: 88px;
+      --topbar-h: 64px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-black);
+      color: var(--text-base);
+      font-family: 'Cairo', system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    button, input, select { font-family: inherit; color: inherit; }
+    button { border: none; background: transparent; cursor: pointer; }
+    button:active { transform: scale(0.97); }
+
+    /* ===== Scrollbars ===== */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.38); }
+
+    /* ===== Desktop 3-Column Spotify Shell ===== */
+    .sp-shell {
+      display: grid;
+      grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--player-h);
+      grid-template-columns: 280px minmax(0, 1fr) 300px;
+      grid-template-areas:
+        "topbar topbar topbar"
+        "sidebar main npanel"
+        "player player player";
+      gap: 8px;
+      padding: 8px;
+      height: 100dvh;
+      width: 100vw;
+      background: var(--bg-black);
+    }
+
+    /* ===== Top Header Bar ===== */
+    .sp-topbar {
+      grid-area: topbar;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 12px;
+    }
+
+    .sp-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.08rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sp-logo-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+    }
+
+    .sp-top-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      max-width: 560px;
+    }
+
+    .sp-circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      display: grid;
+      place-items: center;
+      color: var(--text-subdued);
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sp-circle-btn:hover, .sp-circle-btn.active {
+      background: var(--bg-highlight);
+      color: #fff;
+    }
+
+    .sp-search-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--bg-elevated);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 0 14px;
+      height: 44px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sp-search-wrap:focus-within {
+      background: var(--bg-highlight);
+      border-color: rgba(255,255,255,0.6);
+    }
+    .sp-search-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 0.9rem;
+      padding: 0 8px;
+    }
+    .sp-search-wrap input::placeholder { color: var(--text-subdued); }
+
+    .sp-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .sp-back-app-btn {
+      background: #fff;
+      color: #000;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    /* ===== Shared Panel Style ===== */
+    .sp-panel {
+      background: var(--bg-base);
+      border-radius: var(--radius);
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+    }
+
+    /* ===== Right Sidebar (Your Library in RTL) ===== */
+    .sp-sidebar {
+      grid-area: sidebar;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .sp-lib-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+    }
+    .sp-lib-head-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--text-subdued);
+    }
+    .sp-lib-head-title:hover { color: #fff; }
+
+    .sp-chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .sp-chip-row::-webkit-scrollbar { display: none; }
+
+    .sp-chip {
+      background: var(--bg-highlight);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sp-chip:hover { background: var(--bg-press); }
+    .sp-chip.active { background: #fff; color: #000; }
+
+    .sp-lib-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .sp-lib-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      text-align: right;
+      width: 100%;
+      transition: background 0.14s;
+    }
+    .sp-lib-item:hover { background: var(--bg-elevated); }
+    .sp-lib-item.active { background: var(--bg-highlight); }
+
+    .sp-lib-art {
+      width: 46px;
+      height: 46px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+    .sp-lib-art.round { border-radius: 50%; }
+    .sp-lib-meta { min-width: 0; flex: 1; }
+    .sp-lib-meta strong {
+      display: block;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sp-lib-meta span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-subdued);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ===== Center Main Feed ===== */
+    .sp-main {
+      grid-area: main;
+      background: linear-gradient(180deg, #1f3328 0%, var(--bg-base) 280px, var(--bg-base) 100%);
+      padding: 14px 18px 28px;
+    }
+
+    .sp-sticky-chips {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      padding: 4px 0 12px;
+      background: linear-gradient(180deg, rgba(18,18,18,0.88) 70%, transparent);
+    }
+
+    .sp-greeting {
+      margin: 4px 0 12px;
+      font-size: 1.55rem;
+      font-weight: 900;
+    }
+
+    /* Spotify Signature 2x4 Quick Grid */
+    .sp-quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .sp-quick-tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.09);
+      border-radius: 6px;
+      overflow: hidden;
+      height: 62px;
+      padding-left: 10px;
+      text-align: right;
+      position: relative;
+      transition: background 0.16s;
+    }
+    .sp-quick-tile:hover { background: rgba(255,255,255,0.18); }
+    .sp-quick-art {
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+    .sp-quick-tile strong {
+      font-size: 0.86rem;
+      line-height: 1.25;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      flex: 1;
+    }
+    .sp-hover-play {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.16s, transform 0.16s, background 0.14s;
+      flex-shrink: 0;
+    }
+    .sp-quick-tile:hover .sp-hover-play,
+    .sp-card:hover .sp-hover-play { opacity: 1; transform: translateY(0); }
+    .sp-hover-play:hover { background: var(--accent-hover); transform: scale(1.05); }
+
+    /* Shelf Headers & Card Grids */
+    .sp-shelf-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 22px 0 12px;
+    }
+    .sp-shelf-head h3 { margin: 0; font-size: 1.22rem; font-weight: 800; }
+    .sp-shelf-head button { color: var(--text-subdued); font-size: 0.8rem; font-weight: 700; }
+    .sp-shelf-head button:hover { color: #fff; text-decoration: underline; }
+
+    .sp-shelf-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 14px;
+    }
+    .sp-card {
+      background: var(--bg-elevated);
+      border-radius: var(--radius);
+      padding: 12px;
+      text-align: right;
+      transition: background 0.16s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sp-card:hover { background: var(--bg-highlight); }
+
+    .sp-card-art {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 2.2rem;
+      font-weight: 900;
+      position: relative;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+    }
+    .sp-card-art.circle { border-radius: 50%; }
+    .sp-card-art .sp-hover-play {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      width: 44px;
+      height: 44px;
+    }
+    .sp-card strong {
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sp-card span {
+      font-size: 0.78rem;
+      color: var(--text-subdued);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ===== Reciter / Playlist Detail Hero (Exact Spotify Artist Page) ===== */
+    .sp-artist-hero {
+      border-radius: var(--radius-lg);
+      padding: 28px 20px 20px;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, #1b4d3e 0%, #12332a 55%, #121212 100%);
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .sp-artist-avatar {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      display: grid;
+      place-items: center;
+      font-size: 3.4rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .sp-artist-info { flex: 1; min-width: 200px; }
+    .sp-verified {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #d8f8e3;
+      margin-bottom: 6px;
+    }
+    .sp-artist-info h2 { margin: 0 0 6px; font-size: clamp(1.6rem, 3.6vw, 2.7rem); font-weight: 900; line-height: 1.1; }
+    .sp-artist-info p { margin: 0; color: var(--text-subdued); font-size: 0.88rem; }
+
+    .sp-action-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .sp-big-play {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(30,215,96,0.28);
+    }
+    .sp-big-play:hover { background: var(--accent-hover); transform: scale(1.04); }
+    .sp-outline-btn {
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .sp-outline-btn:hover { border-color: #fff; }
+    .sp-outline-btn.following { border-color: var(--accent); color: var(--accent); }
+
+    /* Tracklist Table */
+    .sp-track-table { width: 100%; display: flex; flex-direction: column; gap: 2px; }
+    .sp-track-head, .sp-track-row {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) 120px 54px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .sp-track-head {
+      color: var(--text-subdued);
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .sp-track-row {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .sp-track-row:hover { background: rgba(255,255,255,0.1); }
+    .sp-track-row.playing .sp-track-title,
+    .sp-track-row.playing .sp-track-num { color: var(--accent); }
+    .sp-track-num { text-align: center; color: var(--text-subdued); font-size: 0.86rem; font-weight: 700; }
+    .sp-track-title { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-track-sub { font-size: 0.76rem; color: var(--text-subdued); }
+    .sp-track-meta { font-size: 0.78rem; color: var(--text-subdued); white-space: nowrap; }
+    .sp-heart-btn {
+      color: var(--text-subdued);
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+    }
+    .sp-heart-btn.liked { color: var(--accent); }
+    .sp-heart-btn:hover { color: #fff; }
+
+    /* ===== Left Now Playing Context Panel (Desktop) ===== */
+    .sp-npanel {
+      grid-area: npanel;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sp-npanel-art {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-lg);
+      display: grid;
+      place-items: center;
+      font-size: 4rem;
+      font-weight: 900;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .sp-npanel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sp-npanel-title-row h4 { margin: 0; font-size: 1.2rem; font-weight: 900; }
+    .sp-npanel-title-row span { color: var(--text-subdued); font-size: 0.85rem; }
+    .sp-info-card {
+      background: var(--bg-elevated);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .sp-info-card h5 { margin: 0; font-size: 0.9rem; font-weight: 800; }
+    .sp-info-card p { margin: 0; color: var(--text-subdued); line-height: 1.65; }
+
+    /* ===== Fixed Bottom Player Bar ===== */
+    .sp-player {
+      grid-area: player;
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.8fr) minmax(180px, 1fr);
+      align-items: center;
+      gap: 16px;
+      padding: 0 14px;
+      background: var(--bg-black);
+    }
+    .sp-pl-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .sp-pl-art {
+      width: 56px;
+      height: 56px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      font-weight: 900;
+    }
+    .sp-pl-text { min-width: 0; flex: 1; }
+    .sp-pl-text strong { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-pl-text span { display: block; font-size: 0.76rem; color: var(--text-subdued); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .sp-pl-center { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .sp-pl-controls { display: flex; align-items: center; gap: 16px; }
+    .sp-ctrl-btn {
+      color: var(--text-subdued);
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      transition: color 0.14s, transform 0.12s;
+    }
+    .sp-ctrl-btn:hover { color: #fff; }
+    .sp-ctrl-btn.active { color: var(--accent); }
+    .sp-play-white {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      display: grid;
+      place-items: center;
+    }
+    .sp-play-white:hover { transform: scale(1.06); }
+
+    .sp-scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 540px;
+      font-size: 0.72rem;
+      color: var(--text-subdued);
+      font-variant-numeric: tabular-nums;
+    }
+    .sp-range {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.28);
+      outline: none;
+      cursor: pointer;
+    }
+    .sp-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .sp-range:hover::-webkit-slider-thumb { background: var(--accent); }
+
+    .sp-pl-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .sp-speed-pill {
+      background: var(--bg-highlight);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-subdued);
+    }
+    .sp-speed-pill:hover { color: #fff; }
+
+    /* ===== Mobile Floating Bottom Nav + Mini-Player ===== */
+    .sp-mob-nav { display: none; }
+    .sp-mob-mini { display: none; }
+
+    /* ===== Full-Screen Now Playing Sheet (All Devices / Mobile Primary) ===== */
+    .sp-full-player {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: linear-gradient(180deg, #1b4d3e 0%, #121212 62%, #000000 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 22px calc(24px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sp-full-player.open { transform: translateY(0); }
+    .sp-fp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .sp-fp-art {
+      width: min(82vw, 340px);
+      aspect-ratio: 1 / 1;
+      margin: 10px auto;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 5rem;
+      font-weight: 900;
+      box-shadow: 0 22px 52px rgba(0,0,0,0.58);
+    }
+    .sp-fp-meta {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sp-fp-meta h2 { margin: 0; font-size: 1.5rem; font-weight: 900; }
+    .sp-fp-meta p { margin: 2px 0 0; color: var(--text-subdued); font-size: 0.95rem; }
+    .sp-fp-controls {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sp-fp-btns {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sp-fp-play {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      display: grid;
+      place-items: center;
+    }
+    .sp-fp-extra {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ===== Toast ===== */
+    .sp-toast {
+      position: fixed;
+      bottom: 104px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #000;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      z-index: 1200;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    }
+
+    /* ===== Tablet Breakpoint (768px - 1099px): 2-column ===== */
+    @media (max-width: 1099px) {
+      .sp-shell {
+        grid-template-columns: 240px minmax(0, 1fr);
+        grid-template-areas:
+          "topbar topbar"
+          "sidebar main"
+          "player player";
+      }
+      .sp-npanel { display: none; }
+      .sp-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* ===== Mobile Breakpoint (<= 767px): Exact Spotify Mobile App ===== */
+    @media (max-width: 767px) {
+      .sp-shell {
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "topbar"
+          "main";
+        padding: 0;
+        gap: 0;
+      }
+      .sp-sidebar, .sp-npanel, .sp-player { display: none !important; }
+      .sp-topbar {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 8px;
+        background: var(--bg-black);
+      }
+      .sp-brand span { display: none; }
+      .sp-top-center { max-width: none; }
+      .sp-circle-btn.hide-mob { display: none; }
+      .sp-main {
+        border-radius: 0;
+        padding: 8px 14px calc(152px + env(safe-area-inset-bottom, 0px));
+      }
+      .sp-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .sp-quick-tile { height: 56px; }
+      .sp-quick-art { width: 56px; height: 56px; font-size: 1.15rem; }
+      .sp-hover-play { display: none !important; }
+      .sp-shelf-row {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .sp-shelf-row::-webkit-scrollbar { display: none; }
+      .sp-card { min-width: 146px; max-width: 146px; scroll-snap-align: start; }
+      .sp-artist-hero { flex-direction: column; align-items: center; text-align: center; padding: 20px 14px; }
+      .sp-artist-avatar { width: 128px; height: 128px; font-size: 2.8rem; }
+      .sp-track-head, .sp-track-row { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+      .sp-track-meta { display: none; }
+
+      /* Floating Mini Player above Bottom Nav */
+      .sp-mob-mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        position: fixed;
+        right: 8px;
+        left: 8px;
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        height: 58px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #1b382b;
+        box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+        z-index: 600;
+        overflow: hidden;
+      }
+      .sp-mob-mini-prog {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        left: 0;
+        height: 2px;
+        background: rgba(255,255,255,0.22);
+      }
+      .sp-mob-mini-prog i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: #fff;
+      }
+      .sp-mob-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        position: fixed;
+        right: 0;
+        left: 0;
+        bottom: 0;
+        height: calc(60px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: linear-gradient(180deg, rgba(12,12,12,0.92), #000000);
+        backdrop-filter: blur(12px);
+        z-index: 610;
+        border-top: 1px solid rgba(255,255,255,0.06);
+      }
+      .sp-mob-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--text-subdued);
+      }
+      .sp-mob-tab.active { color: #fff; }
+      .sp-toast { bottom: 134px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sp-shell">
+    <!-- Top Bar -->
+    <header class="sp-topbar">
+      <div class="sp-brand">
+        <div class="sp-logo-dot">ق</div>
+        <span>كن مع الله</span>
+      </div>
+
+      <div class="sp-top-center">
+        <button class="sp-circle-btn active hide-mob" id="topHomeBtn" title="الرئيسية" aria-label="الرئيسية">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.5V21h-6v-6H9v6H3V10.5L12 3z"/></svg>
+        </button>
+        <div class="sp-search-wrap">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#b3b3b3" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="globalSearchInp" placeholder="ماذا تريد أن تستمع؟ قارئ، سورة، أو إذاعة..." />
+        </div>
+      </div>
+
+      <div class="sp-top-actions">
+        <a href="index.html" class="sp-back-app-btn">العودة للتطبيق</a>
+      </div>
+    </header>
+
+    <!-- Right Sidebar: Library -->
+    <aside class="sp-panel sp-sidebar">
+      <div class="sp-lib-head">
+        <button class="sp-lib-head-title" id="sidebarLibBtn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h3v16H4V4zm6 0h3v16h-3V4zm6.4 1.2l2.9-.8 3.2 15.6-2.9.8L16.4 5.2z"/></svg>
+          <span>مكتبتك</span>
+        </button>
+        <button class="sp-circle-btn" style="width:32px;height:32px;" id="createPlaylistBtn" title="إنشاء قائمة جديدة">+</button>
+      </div>
+
+      <div class="sp-chip-row" id="libFilterRow">
+        <button class="sp-chip active" data-lfilt="all">الكل</button>
+        <button class="sp-chip" data-lfilt="playlists">القوائم</button>
+        <button class="sp-chip" data-lfilt="reciters">القراء</button>
+      </div>
+
+      <div class="sp-lib-list" id="sidebarLibList"></div>
+    </aside>
+
+    <!-- Center Scrollable Main View -->
+    <main class="sp-panel sp-main" id="spMain"></main>
+
+    <!-- Left Sidebar: Now Playing Context -->
+    <aside class="sp-panel sp-npanel" id="spNowPanel">
+      <div style="font-weight:800; font-size:0.9rem; color:var(--text-subdued);" id="npHeader">يُشغَّل الآن</div>
+      <div class="sp-npanel-art" id="npArt" style="background:linear-gradient(135deg,#1d63dc,#1ed760);">﴿١﴾</div>
+      <div class="sp-npanel-title-row">
+        <div style="min-width:0;">
+          <h4 id="npTitle">سورة الفاتحة</h4>
+          <span id="npArtist">مشاري العفاسي</span>
+        </div>
+        <button class="sp-heart-btn" id="npHeartBtn" title="المفضلة">♡</button>
+      </div>
+      <div class="sp-info-card">
+        <h5>عن القارئ</h5>
+        <p id="npBio">اختر قارئاً أو سورة للاستماع الفوري بتلاوة صافية دون توقف أثناء تصفح التطبيق.</p>
+      </div>
+      <div class="sp-info-card">
+        <h5>التالي في قائمة التشغيل</h5>
+        <p id="npQueueNext">اضغط تشغيل على أي سورة لبدء المتابعة التلقائية.</p>
+      </div>
+    </aside>
+
+    <!-- Fixed Desktop/Tablet Bottom Player Bar -->
+    <footer class="sp-player">
+      <div class="sp-pl-info">
+        <div class="sp-pl-art" id="plArt" style="background:linear-gradient(135deg,#1d63dc,#1ed760);">﴿١﴾</div>
+        <div class="sp-pl-text">
+          <strong id="plTitle">سورة الفاتحة</strong>
+          <span id="plArtist">اختر قارئاً للبدء</span>
+        </div>
+        <button class="sp-heart-btn" id="plHeartBtn" title="المفضلة">♡</button>
+      </div>
+
+      <div class="sp-pl-center">
+        <div class="sp-pl-controls">
+          <button class="sp-ctrl-btn" id="plShuffleBtn" title="تشغيل عشوائي">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          </button>
+          <button class="sp-ctrl-btn" id="plNextBtn" title="السورة التالية">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button class="sp-play-white" id="plPlayBtn" title="تشغيل / إيقاف">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="plPlayIcon"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="sp-ctrl-btn" id="plPrevBtn" title="السورة السابقة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+          </button>
+          <button class="sp-ctrl-btn" id="plRepeatBtn" title="تكرار">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="sp-scrub-row">
+          <span id="plCurTime">0:00</span>
+          <input type="range" class="sp-range" id="plSeek" min="0" max="100" value="0" />
+          <span id="plDurTime">0:00</span>
+        </div>
+      </div>
+
+      <div class="sp-pl-right">
+        <button class="sp-speed-pill" id="plSpeedBtn" title="سرعة التشغيل">1x</button>
+        <button class="sp-ctrl-btn" id="plSleepBtn" title="مؤقت النوم">🌙</button>
+        <input type="range" class="sp-range" id="plVol" min="0" max="1" step="0.02" value="0.9" style="max-width:96px;" aria-label="مستوى الصوت" />
+        <button class="sp-ctrl-btn" id="plExpandBtn" title="تكبير المشغل">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Floating Mini Player -->
+  <div class="sp-mob-mini" id="mobMiniPlayer">
+    <div class="sp-pl-art" id="mobMiniArt" style="width:42px;height:42px;font-size:1.1rem;background:linear-gradient(135deg,#1d63dc,#1ed760);">﴿١﴾</div>
+    <div class="sp-pl-text">
+      <strong id="mobMiniTitle">سورة الفاتحة</strong>
+      <span id="mobMiniArtist">اضغط للاستماع</span>
+    </div>
+    <button class="sp-heart-btn" id="mobMiniHeart">♡</button>
+    <button class="sp-ctrl-btn" id="mobMiniPlay" style="color:#fff;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" id="mobMiniPlayIcon"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <div class="sp-mob-mini-prog"><i id="mobMiniFill"></i></div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="sp-mob-nav" id="mobNav">
+    <button class="sp-mob-tab active" data-mtab="home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.5V21h-6v-6H9v6H3V10.5L12 3z"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button class="sp-mob-tab" data-mtab="search">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>البحث</span>
+    </button>
+    <button class="sp-mob-tab" data-mtab="radios">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l9-4"/><circle cx="8.5" cy="14" r="2"/></svg>
+      <span>الإذاعات</span>
+    </button>
+    <button class="sp-mob-tab" data-mtab="library">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h3v16H4V4zm6 0h3v16h-3V4zm6.4 1.2l2.9-.8 3.2 15.6-2.9.8L16.4 5.2z"/></svg>
+      <span>مكتبتك</span>
+    </button>
+  </nav>
+
+  <!-- Full-Screen Now Playing Sheet -->
+  <div class="sp-full-player" id="fullPlayer">
+    <div class="sp-fp-top">
+      <button class="sp-ctrl-btn" id="fpCloseBtn" style="color:#fff;" aria-label="إغلاق">⌄</button>
+      <span id="fpContextLabel">يُشغَّل الآن</span>
+      <button class="sp-ctrl-btn" id="fpSleepBtn" style="color:#fff;" title="مؤقت النوم">🌙</button>
+    </div>
+
+    <div class="sp-fp-art" id="fpArt" style="background:linear-gradient(135deg,#1d63dc,#1ed760);">﴿١﴾</div>
+
+    <div class="sp-fp-meta">
+      <div>
+        <h2 id="fpTitle">سورة الفاتحة</h2>
+        <p id="fpArtist">مشاري العفاسي</p>
+      </div>
+      <button class="sp-heart-btn" id="fpHeartBtn" style="font-size:1.45rem;">♡</button>
+    </div>
+
+    <div class="sp-fp-controls">
+      <div class="sp-scrub-row" style="max-width:none;">
+        <span id="fpCurTime">0:00</span>
+        <input type="range" class="sp-range" id="fpSeek" min="0" max="100" value="0" />
+        <span id="fpDurTime">0:00</span>
+      </div>
+      <div class="sp-fp-btns">
+        <button class="sp-ctrl-btn" id="fpShuffleBtn">⇄</button>
+        <button class="sp-ctrl-btn" id="fpNextBtn" style="color:#fff;font-size:1.4rem;">⏮</button>
+        <button class="sp-fp-play" id="fpPlayBtn">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" id="fpPlayIcon"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="sp-ctrl-btn" id="fpPrevBtn" style="color:#fff;font-size:1.4rem;">⏭</button>
+        <button class="sp-ctrl-btn" id="fpRepeatBtn">↻</button>
+      </div>
+      <div class="sp-fp-extra">
+        <button class="sp-speed-pill" id="fpSpeedBtn">السرعة: 1x</button>
+        <a class="sp-outline-btn" id="fpDownloadLink" href="#" target="_blank" rel="noopener" style="text-decoration:none;">⬇ تحميل السورة</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sp-toast" id="spToast"></div>
+
+  <script>
+    (function () {
+      const FAV_SURAHS_KEY = 'kon_sp_fav_surahs_v1';
+      const FAV_RECITERS_KEY = 'kon_sp_fav_reciters_v1';
+      const PLAYLISTS_KEY = 'kon_sp_playlists_v1';
+      const LAST_PLAYED_KEY = 'kon_sp_last_v1';
+
+      const PALETTES = [
+        'linear-gradient(135deg,#1d63dc,#1ed760)',
+        'linear-gradient(135deg,#0f4c5c,#2ec4b6)',
+        'linear-gradient(135deg,#6b21a8,#ec4899)',
+        'linear-gradient(135deg,#92400e,#f59e0b)',
+        'linear-gradient(135deg,#14532d,#22c55e)',
+        'linear-gradient(135deg,#1e3a8a,#38bdf8)',
+        'linear-gradient(135deg,#7f1d1d,#fb7185)',
+        'linear-gradient(135deg,#334155,#94a3b8)'
+      ];
+
+      const FALLBACK_RECITERS = [
+        { id: 'alafasy', name: 'مشاري راشد العفاسي', server: 'https://server8.mp3quran.net/afs/', country: 'الكويت', riwayah: 'حفص عن عاصم', bio: 'قارئ وإمام كويتي يتميز بصوت عذب وواضح.' },
+        { id: 'sudais', name: 'عبد الرحمن السديس', server: 'https://server11.mp3quran.net/sds/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام وخطيب المسجد الحرام بمكة المكرمة.' },
+        { id: 'maher', name: 'ماهر المعيقلي', server: 'https://server12.mp3quran.net/maher/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد الحرام بمكة المكرمة بتلاوة هادئة خاشعة.' },
+        { id: 'yasser', name: 'ياسر الدوسري', server: 'https://server11.mp3quran.net/yasser/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد الحرام بصوت مؤثر وخاشع.' },
+        { id: 'husary', name: 'محمود خليل الحصري', server: 'https://server13.mp3quran.net/husr/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'شيخ عموم المقارئ المصرية وأحد أعلام التلاوة المتقنة.' },
+        { id: 'minshawi', name: 'محمد صديق المنشاوي', server: 'https://server10.mp3quran.net/minsh/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'الصوت الباكي وأحد أعظم قراء مدرسة التلاوة المصرية.' },
+        { id: 'shuraim', name: 'سعود الشريم', server: 'https://server7.mp3quran.net/shur/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'قارئ متميز وإمام سابق للمسجد الحرام.' },
+        { id: 'ghamdi', name: 'سعد الغامدي', server: 'https://server7.mp3quran.net/s_gmd/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'قارئ سعودي معروف بتلاوته المتوازنة الصافية.' },
+        { id: 'qatami', name: 'ناصر القطامي', server: 'https://server6.mp3quran.net/qtm/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام وقارئ سعودي بتلاوات خاشعة مميزة.' },
+        { id: 'ayyub', name: 'محمد أيوب', server: 'https://server8.mp3quran.net/ayyub/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد النبوي الشريف رحمه الله.' },
+        { id: 'basit', name: 'عبد الباسط عبد الصمد', server: 'https://server7.mp3quran.net/basit/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'صوت السماء وأيقونة التلاوة الخالدة.' },
+        { id: 'jaber', name: 'علي جابر', server: 'https://server11.mp3quran.net/a_jbr/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد الحرام رحمه الله بصوته النقي.' }
+      ];
+
+      const FALLBACK_SURAHS = [
+        { number: 1, name: 'الفاتحة', numberOfAyahs: 7 }, { number: 2, name: 'البقرة', numberOfAyahs: 286 },
+        { number: 3, name: 'آل عمران', numberOfAyahs: 200 }, { number: 18, name: 'الكهف', numberOfAyahs: 110 },
+        { number: 19, name: 'مريم', numberOfAyahs: 98 }, { number: 36, name: 'يس', numberOfAyahs: 83 },
+        { number: 55, name: 'الرحمن', numberOfAyahs: 78 }, { number: 56, name: 'الواقعة', numberOfAyahs: 96 },
+        { number: 67, name: 'الملك', numberOfAyahs: 30 }, { number: 112, name: 'الإخلاص', numberOfAyahs: 4 },
+        { number: 113, name: 'الفلق', numberOfAyahs: 5 }, { number: 114, name: 'الناس', numberOfAyahs: 6 }
+      ];
+
+      const FALLBACK_RADIOS = [
+        { id: 'r_cairo', name: 'إذاعة القرآن الكريم — القاهرة', url: 'https://stream.radiojar.com/8s5u5tpdtwzuv', country: 'مصر' },
+        { id: 'r_makkah', name: 'إذاعة القرآن الكريم — مكة المكرمة', url: 'https://backup.qurango.net/radio/tarateel', country: 'السعودية' },
+        { id: 'r_afasy', name: 'إذاعة مشاري العفاسي', url: 'https://backup.qurango.net/radio/mishary_alafasi', country: 'الكويت' },
+        { id: 'r_maher', name: 'إذاعة ماهر المعيقلي', url: 'https://backup.qurango.net/radio/maher', country: 'السعودية' },
+        { id: 'r_husary', name: 'إذاعة محمود خليل الحصري', url: 'https://backup.qurango.net/radio/mahmoud_khalil_alhussary', country: 'مصر' },
+        { id: 'r_minsh', name: 'إذاعة محمد صديق المنشاوي', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi', country: 'مصر' }
+      ];
+
+      const CURATED_MIXES = [
+        { id: 'mix_fajr', title: 'تلاوات الفجر', desc: 'سور قصيرة وخاشعة لبدء يومك', surahs: [36, 55, 67, 56], reciterId: 'yasser', bg: PALETTES[0] },
+        { id: 'mix_sleep', title: 'قبل النوم', desc: 'سكينة وهدوء للقلب قبل النوم', surahs: [67, 56, 18, 112, 113, 114], reciterId: 'maher', bg: PALETTES[2] },
+        { id: 'mix_jumua', title: 'سورة الكهف والجمعة', desc: 'أشهر تلاوات يوم الجمعة', surahs: [18, 19, 1], reciterId: 'alafasy', bg: PALETTES[3] },
+        { id: 'mix_haram', title: 'تلاوات الحرمين', desc: 'أجواء مكة والمدينة بصوت الأئمة', surahs: [1, 2, 3], reciterId: 'sudais', bg: PALETTES[4] }
+      ];
+
+      // Central Audio Engine (single instance across entire app)
+      const audio = new Audio();
+      audio.preload = 'metadata';
+
+      let reciters = [...FALLBACK_RECITERS];
+      let surahs = [...FALLBACK_SURAHS];
+      let radios = [...FALLBACK_RADIOS];
+
+      let activeView = 'home'; // 'home' | 'search' | 'reciter' | 'radios' | 'library' | 'mix'
+      let homeChip = 'all';
+      let libFilter = 'all';
+      let selectedReciter = reciters[0];
+      let selectedMix = CURATED_MIXES[0];
+      let currentTrack = { type: 'surah', reciter: reciters[0], surah: surahs[0], url: '' };
+      let isShuffle = false;
+      let isRepeat = false;
+      let speedIdx = 0;
+      const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+      let sleepTimer = null;
+
+      function readJson(k, fb) { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); } catch { return fb; } }
+      function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+      function toast(msg) {
+        const el = document.getElementById('spToast');
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(window._spt);
+        window._spt = setTimeout(() => { el.style.display = 'none'; }, 2400);
+      }
+      function fmt(s) {
+        if (!isFinite(s) || s < 0) return '0:00';
+        const m = Math.floor(s / 60), r = Math.floor(s % 60);
+        return `${m}:${String(r).padStart(2, '0')}`;
+      }
+      function pad3(n) { return String(n).padStart(3, '0'); }
+      function artColor(seed) {
+        let h = 0;
+        const s = String(seed || 'q');
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+        return PALETTES[h % PALETTES.length];
+      }
+      function getFavSurahs() { return readJson(FAV_SURAHS_KEY, []); }
+      function getFavReciters() { return readJson(FAV_RECITERS_KEY, []); }
+      function getPlaylists() { return readJson(PLAYLISTS_KEY, [{ id: 'pl_fav', name: 'تلاوات أحبها', items: [] }]); }
+
+      function trackKey(recId, surahNum) { return `${recId}__${surahNum}`; }
+      function isTrackLiked() {
+        if (currentTrack.type !== 'surah') return false;
+        return getFavSurahs().includes(trackKey(currentTrack.reciter.id, currentTrack.surah.number));
+      }
+
+      function toggleLike(reciter, surah) {
+        const key = trackKey(reciter.id, surah.number);
+        const list = getFavSurahs();
+        const idx = list.indexOf(key);
+        if (idx >= 0) { list.splice(idx, 1); toast('أُزيلت من المفضلة'); }
+        else { list.unshift(key); toast('أُضيفت إلى تلاواتك المفضلة ♥'); }
+        writeJson(FAV_SURAHS_KEY, list);
+        syncPlayerUI();
+        renderSidebar();
+      }
+
+      function playSurah(reciter, surah) {
+        const base = reciter.server.endsWith('/') ? reciter.server : reciter.server + '/';
+        const url = `${base}${pad3(surah.number)}.mp3`;
+        currentTrack = { type: 'surah', reciter, surah, url };
+        audio.src = url;
+        audio.playbackRate = SPEEDS[speedIdx];
+        audio.play().catch(() => toast('تعذر تشغيل التلاوة — تحقق من الاتصال'));
+        writeJson(LAST_PLAYED_KEY, { reciterId: reciter.id, surahNum: surah.number, name: surah.name, rName: reciter.name });
+        syncMediaSession();
+        syncPlayerUI();
+        if (activeView === 'reciter' || activeView === 'mix') renderMain();
+      }
+
+      function playRadio(rad) {
+        currentTrack = { type: 'radio', radio: rad, url: rad.url };
+        audio.src = rad.url;
+        audio.playbackRate = 1;
+        audio.play().catch(() => toast('تعذر تشغيل الإذاعة الآن'));
+        syncMediaSession();
+        syncPlayerUI();
+      }
+
+      function nextSurah() {
+        if (currentTrack.type !== 'surah') return;
+        const pool = surahs;
+        let next;
+        if (isShuffle) next = pool[Math.floor(Math.random() * pool.length)];
+        else {
+          const idx = pool.findIndex((s) => s.number === currentTrack.surah.number);
+          next = pool[(idx + 1) % pool.length];
+        }
+        playSurah(currentTrack.reciter, next);
+      }
+
+      function prevSurah() {
+        if (currentTrack.type !== 'surah') return;
+        const idx = surahs.findIndex((s) => s.number === currentTrack.surah.number);
+        const prev = surahs[(idx - 1 + surahs.length) % surahs.length];
+        playSurah(currentTrack.reciter, prev);
+      }
+
+      function togglePlay() {
+        if (!audio.src) {
+          playSurah(reciters[0], surahs[0]);
+          return;
+        }
+        if (audio.paused) audio.play().catch(() => toast('اضغط على سورة للتشغيل'));
+        else audio.pause();
+      }
+
+      function syncMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+        const title = currentTrack.type === 'radio' ? currentTrack.radio.name : `سورة ${currentTrack.surah.name}`;
+        const artist = currentTrack.type === 'radio' ? 'بث مباشر' : currentTrack.reciter.name;
+        navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album: 'كن مع الله — سبوتيفاي القرآن' });
+        navigator.mediaSession.setActionHandler('play', () => audio.play());
+        navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+        navigator.mediaSession.setActionHandler('nexttrack', nextSurah);
+        navigator.mediaSession.setActionHandler('previoustrack', prevSurah);
+      }
+
+      const PLAY_SVG = '<path d="M8 5v14l11-7z"/>';
+      const PAUSE_SVG = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+
+      function syncPlayerUI() {
+        const isRadio = currentTrack.type === 'radio';
+        const title = isRadio ? currentTrack.radio.name : `سورة ${currentTrack.surah.name}`;
+        const artist = isRadio ? `بث مباشر • ${currentTrack.radio.country || ''}` : currentTrack.reciter.name;
+        const badge = isRadio ? '📻' : `﴿${currentTrack.surah.number}﴾`;
+        const bg = artColor(isRadio ? currentTrack.radio.id : currentTrack.reciter.id);
+        const liked = isTrackLiked();
+        const iconPath = audio.paused ? PLAY_SVG : PAUSE_SVG;
+
+        ['plTitle', 'npTitle', 'mobMiniTitle', 'fpTitle'].forEach((id) => {
+          const el = document.getElementById(id); if (el) el.textContent = title;
+        });
+        ['plArtist', 'npArtist', 'mobMiniArtist', 'fpArtist'].forEach((id) => {
+          const el = document.getElementById(id); if (el) el.textContent = artist;
+        });
+        ['plArt', 'npArt', 'mobMiniArt', 'fpArt'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) { el.textContent = badge; el.style.background = bg; }
+        });
+        ['plPlayIcon', 'mobMiniPlayIcon', 'fpPlayIcon'].forEach((id) => {
+          const el = document.getElementById(id); if (el) el.innerHTML = iconPath;
+        });
+        ['plHeartBtn', 'npHeartBtn', 'mobMiniHeart', 'fpHeartBtn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) { el.textContent = liked ? '♥' : '♡'; el.classList.toggle('liked', liked); }
+        });
+
+        const bioEl = document.getElementById('npBio');
+        if (bioEl) bioEl.textContent = isRadio ? 'بث قرآني مباشر على مدار الساعة.' : (currentTrack.reciter.bio || `${currentTrack.reciter.name} — ${currentTrack.reciter.riwayah || 'حفص عن عاصم'}`);
+        const dl = document.getElementById('fpDownloadLink');
+        if (dl) {
+          dl.href = isRadio ? '#' : currentTrack.url;
+          dl.style.display = isRadio ? 'none' : 'inline-flex';
+        }
+        const qEl = document.getElementById('npQueueNext');
+        if (qEl && !isRadio) {
+          const idx = surahs.findIndex((s) => s.number === currentTrack.surah.number);
+          const nx = surahs[(idx + 1) % surahs.length];
+          qEl.textContent = `التالي: سورة ${nx.name} — ${currentTrack.reciter.name}`;
+        }
+        document.getElementById('plShuffleBtn').classList.toggle('active', isShuffle);
+        document.getElementById('plRepeatBtn').classList.toggle('active', isRepeat);
+        document.getElementById('fpShuffleBtn').classList.toggle('active', isShuffle);
+        document.getElementById('fpRepeatBtn').classList.toggle('active', isRepeat);
+      }
+
+      audio.addEventListener('play', syncPlayerUI);
+      audio.addEventListener('pause', syncPlayerUI);
+      audio.addEventListener('ended', () => {
+        if (currentTrack.type === 'radio') return;
+        if (isRepeat) { audio.currentTime = 0; audio.play(); }
+        else nextSurah();
+      });
+      audio.addEventListener('timeupdate', () => {
+        if (!isFinite(audio.duration) || audio.duration <= 0) return;
+        const pct = (audio.currentTime / audio.duration) * 100;
+        document.getElementById('plSeek').value = pct;
+        document.getElementById('fpSeek').value = pct;
+        document.getElementById('mobMiniFill').style.width = pct + '%';
+        document.getElementById('plCurTime').textContent = fmt(audio.currentTime);
+        document.getElementById('plDurTime').textContent = fmt(audio.duration);
+        document.getElementById('fpCurTime').textContent = fmt(audio.currentTime);
+        document.getElementById('fpDurTime').textContent = fmt(audio.duration);
+      });
+
+      function renderSidebar() {
+        const list = document.getElementById('sidebarLibList');
+        const favRecIds = getFavReciters();
+        const favSurahs = getFavSurahs();
+        let html = '';
+        if (libFilter !== 'reciters') {
+          html += `
+            <button class="sp-lib-item" data-openmix="fav">
+              <div class="sp-lib-art" style="background:linear-gradient(135deg,#450af5,#8e8ee5);">♥</div>
+              <div class="sp-lib-meta"><strong>التلاوات المفضلة</strong><span>قائمة • ${favSurahs.length} سورة</span></div>
+            </button>
+          `;
+          CURATED_MIXES.forEach((m) => {
+            html += `
+              <button class="sp-lib-item" data-mixid="${m.id}">
+                <div class="sp-lib-art" style="background:${m.bg};">♪</div>
+                <div class="sp-lib-meta"><strong>${m.title}</strong><span>قائمة • ${m.surahs.length} سور</span></div>
+              </button>
+            `;
+          });
+          getPlaylists().filter((p) => p.id !== 'pl_fav').forEach((p) => {
+            html += `
+              <button class="sp-lib-item">
+                <div class="sp-lib-art" style="background:var(--bg-highlight);">♫</div>
+                <div class="sp-lib-meta"><strong>${p.name}</strong><span>قائمة شخصية • ${p.items.length}</span></div>
+              </button>
+            `;
+          });
+        }
+        if (libFilter !== 'playlists') {
+          const shown = reciters.filter((r) => favRecIds.includes(r.id)).concat(reciters.filter((r) => !favRecIds.includes(r.id))).slice(0, 14);
+          shown.forEach((r) => {
+            html += `
+              <button class="sp-lib-item ${activeView === 'reciter' && selectedReciter.id === r.id ? 'active' : ''}" data-recid="${r.id}">
+                <div class="sp-lib-art round" style="background:${artColor(r.id)};">${r.name.trim()[0]}</div>
+                <div class="sp-lib-meta"><strong>${r.name}</strong><span>قارئ • ${r.riwayah || 'حفص'}</span></div>
+              </button>
+            `;
+          });
+        }
+        list.innerHTML = html;
+        list.querySelectorAll('[data-recid]').forEach((b) => {
+          b.onclick = () => {
+            const r = reciters.find((x) => x.id === b.dataset.recid);
+            if (r) { selectedReciter = r; activeView = 'reciter'; renderMain(); renderSidebar(); }
+          };
+        });
+        list.querySelectorAll('[data-mixid]').forEach((b) => {
+          b.onclick = () => {
+            selectedMix = CURATED_MIXES.find((x) => x.id === b.dataset.mixid) || CURATED_MIXES[0];
+            activeView = 'mix';
+            renderMain();
+          };
+        });
+      }
+
+      function renderMain() {
+        const main = document.getElementById('spMain');
+        const q = (document.getElementById('globalSearchInp').value || '').trim().toLowerCase();
+
+        // Sync mobile nav tabs
+        document.querySelectorAll('[data-mtab]').forEach((t) => {
+          t.classList.toggle('active', t.dataset.mtab === activeView || (activeView === 'reciter' && t.dataset.mtab === 'home'));
+        });
+
+        if (q) {
+          const mRec = reciters.filter((r) => r.name.toLowerCase().includes(q) || (r.country || '').toLowerCase().includes(q));
+          const mSur = surahs.filter((s) => s.name.includes(q) || String(s.number) === q);
+          const mRad = radios.filter((r) => r.name.toLowerCase().includes(q));
+          main.innerHTML = `
+            <h2 class="sp-greeting">نتائج البحث عن «${q}»</h2>
+            ${mRec.length ? `<div class="sp-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="sp-shelf-row">${mRec.slice(0, 12).map((r) => `
+              <button class="sp-card" data-recid="${r.id}">
+                <div class="sp-card-art circle" style="background:${artColor(r.id)};">${r.name[0]}<div class="sp-hover-play">▶</div></div>
+                <strong>${r.name}</strong><span>${r.country || 'قارئ قرآن'}</span>
+              </button>`).join('')}</div>` : ''}
+            ${mSur.length ? `<div class="sp-shelf-head"><h3>السور (${mSur.length})</h3></div><div class="sp-track-table">${mSur.slice(0, 18).map((s, i) => `
+              <div class="sp-track-row" data-playsurah="${s.number}">
+                <div class="sp-track-num">${s.number}</div>
+                <div><div class="sp-track-title">سورة ${s.name}</div><div class="sp-track-sub">${selectedReciter.name}</div></div>
+                <div class="sp-track-meta">${s.numberOfAyahs || ''} آية</div>
+                <button class="sp-heart-btn">▶</button>
+              </div>`).join('')}</div>` : ''}
+            ${mRad.length ? `<div class="sp-shelf-head"><h3>الإذاعات (${mRad.length})</h3></div><div class="sp-shelf-row">${mRad.map((r) => `
+              <button class="sp-card" data-radid="${r.id}">
+                <div class="sp-card-art" style="background:${artColor(r.id)};">📻<div class="sp-hover-play">▶</div></div>
+                <strong>${r.name}</strong><span>بث مباشر</span>
+              </button>`).join('')}</div>` : ''}
+            ${!mRec.length && !mSur.length && !mRad.length ? '<p style="color:var(--text-subdued);">لا توجد نتائج مطابقة.</p>' : ''}
+          `;
+          bindMainActions(main);
+          return;
+        }
+
+        if (activeView === 'reciter') {
+          const r = selectedReciter;
+          const isFol = getFavReciters().includes(r.id);
+          main.innerHTML = `
+            <div class="sp-artist-hero">
+              <div class="sp-artist-avatar" style="background:${artColor(r.id)};">${r.name[0]}</div>
+              <div class="sp-artist-info">
+                <div class="sp-verified">✓ قارئ موثق • ${r.riwayah || 'حفص عن عاصم'}</div>
+                <h2>${r.name}</h2>
+                <p>${r.country || 'العالم الإسلامي'} • ${surahs.length} سورة متاحة للاستماع</p>
+              </div>
+            </div>
+            <div class="sp-action-bar">
+              <button class="sp-big-play" id="artistPlayAllBtn" title="تشغيل الكل">▶</button>
+              <button class="sp-outline-btn ${isFol ? 'following' : ''}" id="artistFollowBtn">${isFol ? 'تتابعه ✓' : 'متابعة'}</button>
+              <button class="sp-outline-btn" id="backHomeFromArtist">← الرئيسية</button>
+            </div>
+            <div class="sp-track-table">
+              <div class="sp-track-head"><div>#</div><div>السورة</div><div class="sp-track-meta">عدد الآيات</div><div></div></div>
+              ${surahs.map((s) => {
+                const isPlaying = currentTrack.type === 'surah' && currentTrack.reciter.id === r.id && currentTrack.surah.number === s.number;
+                const liked = getFavSurahs().includes(trackKey(r.id, s.number));
+                return `
+                  <div class="sp-track-row ${isPlaying ? 'playing' : ''}" data-playsurah="${s.number}">
+                    <div class="sp-track-num">${isPlaying && !audio.paused ? 'ılı' : s.number}</div>
+                    <div><div class="sp-track-title">سورة ${s.name}</div><div class="sp-track-sub">${r.name}</div></div>
+                    <div class="sp-track-meta">${s.numberOfAyahs || ''} آية</div>
+                    <button class="sp-heart-btn ${liked ? 'liked' : ''}" data-likesurah="${s.number}">${liked ? '♥' : '♡'}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+          main.querySelector('#artistPlayAllBtn').onclick = () => playSurah(r, surahs[0]);
+          main.querySelector('#backHomeFromArtist').onclick = () => { activeView = 'home'; renderMain(); };
+          main.querySelector('#artistFollowBtn').onclick = () => {
+            const list = getFavReciters();
+            const i = list.indexOf(r.id);
+            if (i >= 0) { list.splice(i, 1); toast('أُلغيت المتابعة'); }
+            else { list.unshift(r.id); toast('تتابع القارئ الآن ✓'); }
+            writeJson(FAV_RECITERS_KEY, list);
+            renderMain();
+            renderSidebar();
+          };
+          bindMainActions(main);
+          return;
+        }
+
+        if (activeView === 'radios') {
+          main.innerHTML = `
+            <h2 class="sp-greeting">الإذاعات القرآنية المباشرة</h2>
+            <div class="sp-shelf-row">
+              ${radios.map((r) => `
+                <button class="sp-card" data-radid="${r.id}">
+                  <div class="sp-card-art" style="background:${artColor(r.id)};">📻<div class="sp-hover-play">▶</div></div>
+                  <strong>${r.name}</strong><span>بث مباشر 24/7 • ${r.country || ''}</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+          bindMainActions(main);
+          return;
+        }
+
+        if (activeView === 'mix') {
+          const mix = selectedMix;
+          const mixRec = reciters.find((x) => x.id === mix.reciterId) || reciters[0];
+          const mixSurahs = mix.surahs.map((num) => surahs.find((s) => s.number === num)).filter(Boolean);
+          main.innerHTML = `
+            <div class="sp-artist-hero" style="background:${mix.bg};">
+              <div class="sp-artist-avatar" style="border-radius:12px;background:rgba(0,0,0,0.28);">♪</div>
+              <div class="sp-artist-info">
+                <div class="sp-verified">قائمة قرآنية مختارة</div>
+                <h2>${mix.title}</h2>
+                <p>${mix.desc} • بصوت ${mixRec.name}</p>
+              </div>
+            </div>
+            <div class="sp-action-bar">
+              <button class="sp-big-play" id="mixPlayBtn">▶</button>
+              <button class="sp-outline-btn" id="mixBackBtn">← الرئيسية</button>
+            </div>
+            <div class="sp-track-table">
+              ${mixSurahs.map((s) => `
+                <div class="sp-track-row" data-mixplay="${s.number}">
+                  <div class="sp-track-num">${s.number}</div>
+                  <div><div class="sp-track-title">سورة ${s.name}</div><div class="sp-track-sub">${mixRec.name}</div></div>
+                  <div class="sp-track-meta">${s.numberOfAyahs || ''} آية</div>
+                  <button class="sp-heart-btn">▶</button>
+                </div>`).join('')}
+            </div>
+          `;
+          main.querySelector('#mixPlayBtn').onclick = () => { if (mixSurahs[0]) playSurah(mixRec, mixSurahs[0]); };
+          main.querySelector('#mixBackBtn').onclick = () => { activeView = 'home'; renderMain(); };
+          main.querySelectorAll('[data-mixplay]').forEach((row) => {
+            row.onclick = () => {
+              const s = surahs.find((x) => x.number === Number(row.dataset.mixplay));
+              if (s) playSurah(mixRec, s);
+            };
+          });
+          return;
+        }
+
+        // Default Spotify Home Feed
+        const hour = new Date().getHours();
+        const greet = hour < 12 ? 'صباح الخير والسكينة' : (hour < 18 ? 'طاب يومك بذكر الله' : 'مساء الطمأنينة والقرآن');
+        const quickItems = reciters.slice(0, 8);
+
+        main.innerHTML = `
+          <div class="sp-sticky-chips">
+            <button class="sp-chip ${homeChip === 'all' ? 'active' : ''}" data-hchip="all">الكل</button>
+            <button class="sp-chip ${homeChip === 'reciters' ? 'active' : ''}" data-hchip="reciters">القراء</button>
+            <button class="sp-chip ${homeChip === 'radios' ? 'active' : ''}" data-hchip="radios">الإذاعات</button>
+          </div>
+          <h2 class="sp-greeting">${greet}</h2>
+
+          ${homeChip !== 'radios' ? `
+            <div class="sp-quick-grid">
+              ${quickItems.map((r) => `
+                <button class="sp-quick-tile" data-recid="${r.id}">
+                  <div class="sp-quick-art" style="background:${artColor(r.id)};">${r.name[0]}</div>
+                  <strong>${r.name}</strong>
+                  <div class="sp-hover-play">▶</div>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="sp-shelf-head"><h3>قوائم قرآنية مختارة لك</h3></div>
+            <div class="sp-shelf-row">
+              ${CURATED_MIXES.map((m) => `
+                <button class="sp-card" data-mixid="${m.id}">
+                  <div class="sp-card-art" style="background:${m.bg};">♪<div class="sp-hover-play">▶</div></div>
+                  <strong>${m.title}</strong><span>${m.desc}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="sp-shelf-head"><h3>أشهر القراء</h3></div>
+            <div class="sp-shelf-row">
+              ${reciters.slice(0, 12).map((r) => `
+                <button class="sp-card" data-recid="${r.id}">
+                  <div class="sp-card-art circle" style="background:${artColor(r.id)};">${r.name[0]}<div class="sp-hover-play">▶</div></div>
+                  <strong>${r.name}</strong><span>${r.country || 'قارئ قرآن'}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${homeChip !== 'reciters' ? `
+            <div class="sp-shelf-head"><h3>إذاعات مباشرة 24/7</h3></div>
+            <div class="sp-shelf-row">
+              ${radios.map((r) => `
+                <button class="sp-card" data-radid="${r.id}">
+                  <div class="sp-card-art" style="background:${artColor(r.id)};">📻<div class="sp-hover-play">▶</div></div>
+                  <strong>${r.name}</strong><span>بث مباشر • ${r.country || ''}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+        `;
+        main.querySelectorAll('[data-hchip]').forEach((b) => {
+          b.onclick = () => { homeChip = b.dataset.hchip; renderMain(); };
+        });
+        bindMainActions(main);
+      }
+
+      function bindMainActions(root) {
+        root.querySelectorAll('[data-recid]').forEach((el) => {
+          el.onclick = () => {
+            const r = reciters.find((x) => x.id === el.dataset.recid);
+            if (r) { selectedReciter = r; activeView = 'reciter'; renderMain(); renderSidebar(); }
+          };
+        });
+        root.querySelectorAll('[data-radid]').forEach((el) => {
+          el.onclick = () => {
+            const rad = radios.find((x) => x.id === el.dataset.radid);
+            if (rad) playRadio(rad);
+          };
+        });
+        root.querySelectorAll('[data-mixid]').forEach((el) => {
+          el.onclick = () => {
+            selectedMix = CURATED_MIXES.find((x) => x.id === el.dataset.mixid) || CURATED_MIXES[0];
+            activeView = 'mix';
+            renderMain();
+          };
+        });
+        root.querySelectorAll('[data-playsurah]').forEach((row) => {
+          row.onclick = (e) => {
+            if (e.target.closest('[data-likesurah]')) return;
+            const s = surahs.find((x) => x.number === Number(row.dataset.playsurah));
+            if (s) playSurah(selectedReciter, s);
+          };
+        });
+        root.querySelectorAll('[data-likesurah]').forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const s = surahs.find((x) => x.number === Number(btn.dataset.likesurah));
+            if (s) { toggleLike(selectedReciter, s); renderMain(); }
+          };
+        });
+      }
+
+      // Wire Global Controls
+      document.getElementById('topHomeBtn').onclick = () => { document.getElementById('globalSearchInp').value = ''; activeView = 'home'; renderMain(); };
+      document.getElementById('globalSearchInp').oninput = () => renderMain();
+      document.querySelectorAll('[data-lfilt]').forEach((b) => {
+        b.onclick = () => {
+          document.querySelectorAll('[data-lfilt]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          libFilter = b.dataset.lfilt;
+          renderSidebar();
+        };
+      });
+      document.getElementById('createPlaylistBtn').onclick = () => {
+        const name = prompt('اسم قائمة التشغيل الجديدة:');
+        if (!name || !name.trim()) return;
+        const pls = getPlaylists();
+        pls.push({ id: 'pl_' + Date.now(), name: name.trim(), items: [] });
+        writeJson(PLAYLISTS_KEY, pls);
+        renderSidebar();
+        toast('تم إنشاء القائمة ✓');
+      };
+
+      // Player Controls
+      ['plPlayBtn', 'mobMiniPlay', 'fpPlayBtn'].forEach((id) => {
+        document.getElementById(id).onclick = (e) => { e.stopPropagation(); togglePlay(); };
+      });
+      ['plNextBtn', 'fpNextBtn'].forEach((id) => { document.getElementById(id).onclick = nextSurah; });
+      ['plPrevBtn', 'fpPrevBtn'].forEach((id) => { document.getElementById(id).onclick = prevSurah; });
+      ['plShuffleBtn', 'fpShuffleBtn'].forEach((id) => {
+        document.getElementById(id).onclick = () => { isShuffle = !isShuffle; syncPlayerUI(); toast(isShuffle ? 'التشغيل العشوائي مفعّل' : 'التشغيل العشوائي متوقف'); };
+      });
+      ['plRepeatBtn', 'fpRepeatBtn'].forEach((id) => {
+        document.getElementById(id).onclick = () => { isRepeat = !isRepeat; syncPlayerUI(); toast(isRepeat ? 'التكرار مفعّل' : 'التكرار متوقف'); };
+      });
+      ['plHeartBtn', 'npHeartBtn', 'mobMiniHeart', 'fpHeartBtn'].forEach((id) => {
+        document.getElementById(id).onclick = (e) => {
+          e.stopPropagation();
+          if (currentTrack.type === 'surah') toggleLike(currentTrack.reciter, currentTrack.surah);
+        };
+      });
+      ['plSeek', 'fpSeek'].forEach((id) => {
+        document.getElementById(id).oninput = (e) => {
+          if (isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
+          }
+        };
+      });
+      document.getElementById('plVol').oninput = (e) => { audio.volume = Number(e.target.value); };
+      function cycleSpeed() {
+        speedIdx = (speedIdx + 1) % SPEEDS.length;
+        audio.playbackRate = SPEEDS[speedIdx];
+        document.getElementById('plSpeedBtn').textContent = SPEEDS[speedIdx] + 'x';
+        document.getElementById('fpSpeedBtn').textContent = 'السرعة: ' + SPEEDS[speedIdx] + 'x';
+      }
+      document.getElementById('plSpeedBtn').onclick = cycleSpeed;
+      document.getElementById('fpSpeedBtn').onclick = cycleSpeed;
+      function toggleSleep() {
+        if (sleepTimer) {
+          clearTimeout(sleepTimer);
+          sleepTimer = null;
+          toast('تم إلغاء مؤقت النوم');
+        } else {
+          sleepTimer = setTimeout(() => { audio.pause(); sleepTimer = null; toast('انتهى مؤقت النوم — تصبح على خير'); }, 30 * 60 * 1000);
+          toast('مؤقت النوم: يتوقف الصوت بعد 30 دقيقة 🌙');
+        }
+      }
+      document.getElementById('plSleepBtn').onclick = toggleSleep;
+      document.getElementById('fpSleepBtn').onclick = toggleSleep;
+
+      // Full-screen player open/close
+      document.getElementById('mobMiniPlayer').onclick = () => document.getElementById('fullPlayer').classList.add('open');
+      document.getElementById('plExpandBtn').onclick = () => document.getElementById('fullPlayer').classList.add('open');
+      document.getElementById('fpCloseBtn').onclick = () => document.getElementById('fullPlayer').classList.remove('open');
+
+      // Mobile Bottom Nav
+      document.querySelectorAll('[data-mtab]').forEach((btn) => {
+        btn.onclick = () => {
+          const t = btn.dataset.mtab;
+          if (t === 'search') {
+            document.getElementById('globalSearchInp').focus();
+            activeView = 'home';
+          } else if (t === 'library') {
+            activeView = 'mix';
+            selectedMix = CURATED_MIXES[0];
+          } else {
+            document.getElementById('globalSearchInp').value = '';
+            activeView = t;
+          }
+          renderMain();
+        };
+      });
+
+      // Live Data Fetch (MP3Quran v3 + AlQuran Cloud 114 surahs)
+      async function hydrateLive() {
+        try {
+          const sr = await fetch('https://api.alquran.cloud/v1/surah');
+          const sj = await sr.json();
+          if (sj.code === 200 && Array.isArray(sj.data) && sj.data.length === 114) {
+            surahs = sj.data.map((s) => ({ number: s.number, name: s.name.replace(/^سُورَةُ\s*/, ''), numberOfAyahs: s.numberOfAyahs }));
+            if (currentTrack.type === 'surah') renderMain();
+          }
+        } catch {}
+        try {
+          const rr = await fetch('https://mp3quran.net/api/v3/reciters?language=ar');
+          const rj = await rr.json();
+          if (rj && Array.isArray(rj.reciters) && rj.reciters.length > 20) {
+            const liveList = [];
+            rj.reciters.forEach((rec) => {
+              const m = rec.moshaf && rec.moshaf[0];
+              if (m && m.server) {
+                liveList.push({
+                  id: 'mp3_' + rec.id,
+                  name: rec.name,
+                  server: m.server,
+                  country: '',
+                  riwayah: m.name || 'حفص عن عاصم',
+                  bio: `${rec.name} — ${m.name || 'تلاوة مرتلة'}`
+                });
+              }
+            });
+            if (liveList.length) {
+              // Keep famous fallback reciters at top without duplicates
+              const seen = new Set(FALLBACK_RECITERS.map((x) => x.name));
+              reciters = FALLBACK_RECITERS.concat(liveList.filter((x) => !seen.has(x.name)));
+              renderSidebar();
+              renderMain();
+            }
+          }
+        } catch {}
+      }
+
+      renderSidebar();
+      renderMain();
+      syncPlayerUI();
+      hydrateLive();
+    })();
+  </script>
+</body>
+</html>

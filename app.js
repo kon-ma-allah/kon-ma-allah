@@ -1319,6 +1319,10 @@
 
   const prevSwitch = switchView;
   switchView = function (target) {
+    if (target === 'listen') {
+      window.location.href = 'quran-spotify.html';
+      return;
+    }
     prevSwitch(target);
     syncSectionBottomNav(target);
   };
