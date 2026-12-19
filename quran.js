@@ -14,6 +14,8 @@
   const MULTI_BM_KEY = 'kon_quran_multi_bm_v1';
   const FAVS_KEY = 'kon_quran_favs_v1';
   const KHATMA_KEY = 'kon_quran_khatma_v2';
+  const KHATMA_V3_KEY = 'kon_quran_khatmas_v3';
+  const MUSHAF_TOTAL_PAGES = 604;
   const NIGHT_KEY = 'kon_quran_night_v1';
 
   const FALLBACK_SURAHS = [
@@ -43,7 +45,11 @@
   };
 
   let surahs = [...FALLBACK_SURAHS];
-  let viewMode = 'surahs'; // 'surahs' | 'mushaf' | 'khatma' | 'marks'
+  let viewMode = 'surahs';
+  let khatmaTab = 'home'; // 'home' | 'plan' | 'achievements'
+  let khatmaCalYear = new Date().getFullYear();
+  let khatmaCalMonth = new Date().getMonth();
+  let khatmaSelectedIso = ''; // 'surahs' | 'mushaf' | 'khatma' | 'marks'
   let surahFilter = 'all'; // 'all' | 'Meccan' | 'Medinan'
   let currentPage = 1;
   let currentAyahs = [];
@@ -125,6 +131,7 @@
             </div>
             <div id="mushafOverlayBottom" class="mushaf-overlay-bar mushaf-overlay-bottom" ${viewMode === 'mushaf' && isOverlayVisible ? '' : 'hidden'}>
               <button type="button" id="mushafOvPrevBtn" class="mushaf-ov-btn">السابق →</button>
+              <button type="button" id="mushafOvConfirmBtn" class="mushaf-ov-btn" hidden>✓ تأكيد</button>
               <button type="button" id="mushafOvBookmarkBtn" class="mushaf-ov-btn">🔖 حفظ</button>
               <button type="button" id="mushafOvNextBtn" class="mushaf-ov-btn">← التالي</button>
             </div>
@@ -446,144 +453,1098 @@
     return { rows, totalPages, perDay };
   }
 
-  function renderKhatmaView() {
-    const el = document.getElementById('qViewKhatma');
-    if (!el) return;
-    const def = {
-      days: 30,
-      currentPage: 0,
-      startDate: new Date().toISOString().slice(0, 10),
-      completedKhatmas: 0,
-      bestStreak: 0,
-      reminderTimes: ['بعد الفجر', 'بعد المغرب'],
-      completedDaysList: []
+  // ===== نظام الختمة الذكي (المرحلة الأولى: الختمة الفردية الأساسية) =====
+  function todayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDaysIso(isoDate, daysToAdd) {
+    const d = new Date(isoDate + 'T00:00:00');
+    d.setDate(d.getDate() + daysToAdd);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function diffDaysIso(fromIso, toIso) {
+    const a = new Date(fromIso + 'T00:00:00').getTime();
+    const b = new Date(toIso + 'T00:00:00').getTime();
+    return Math.round((b - a) / 86400000);
+  }
+
+  function formatArDate(isoDate) {
+    if (!isoDate) return '—';
+    try {
+      return new Date(isoDate + 'T00:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch {
+      return isoDate;
+    }
+  }
+
+  // توزيع صحيح متوازن للصفحات بحيث يساوي المجموع الإجمالي 604 بالضبط
+  function computeBalancedDayTarget(totalPages, totalDays, dayIndex1Based) {
+    const safeTotal = Math.max(0, totalPages);
+    const safeDays = Math.max(1, totalDays);
+    const base = Math.floor(safeTotal / safeDays);
+    const rem = safeTotal % safeDays;
+    const idx = Math.max(1, Math.min(safeDays, dayIndex1Based));
+    return base + (idx <= rem ? 1 : 0);
+  }
+
+  function computeCumulativeTargetByDay(totalPages, totalDays, dayIndex1Based) {
+    const safeTotal = Math.max(0, totalPages);
+    const safeDays = Math.max(1, totalDays);
+    const base = Math.floor(safeTotal / safeDays);
+    const rem = safeTotal % safeDays;
+    const clampedDay = Math.max(0, Math.min(safeDays, dayIndex1Based));
+    return base * clampedDay + Math.min(clampedDay, rem);
+  }
+
+  function computePrayerSplitText(pages) {
+    const p = Math.max(1, pages);
+    const low = Math.floor(p / 5);
+    const high = Math.ceil(p / 5);
+    if (p < 5) return `≈ ${toArabicDigits(p)} صفحات في أي وقت يناسبك اليوم`;
+    if (low === high) return `≈ ${toArabicDigits(low)} صفحات بعد كل صلاة`;
+    return `≈ ${toArabicDigits(low)} إلى ${toArabicDigits(high)} صفحات بعد كل صلاة`;
+  }
+
+  function loadKhatmaStore() {
+    const existing = readJson(KHATMA_V3_KEY, null);
+    if (existing && Array.isArray(existing.khatmas)) return existing;
+
+    // ترحيل تلقائي آمن من النسخة القديمة إن وجدت حتى لا تضيع بيانات المستخدم
+    const legacy = readJson(KHATMA_KEY, null);
+    const store = { activeId: null, khatmas: [], completedHistory: [] };
+    if (legacy && (legacy.days || legacy.currentPage || legacy.completedKhatmas)) {
+      const start = legacy.startDate || todayIso();
+      const days = Math.max(1, parseInt(legacy.days, 10) || 30);
+      const id = 'k_' + Date.now();
+      const migrated = {
+        id,
+        title: `ختمة ${toArabicDigits(days)} يوماً`,
+        type: 'timed',
+        days,
+        startDate: start,
+        targetEndDate: addDaysIso(start, days - 1),
+        totalPages: MUSHAF_TOTAL_PAGES,
+        startPage: 1,
+        currentPage: Math.max(0, Math.min(MUSHAF_TOTAL_PAGES, parseInt(legacy.currentPage, 10) || 0)),
+        reminderTime: '05:30',
+        reminderEnabled: true,
+        status: 'active',
+        dailyLogs: {},
+        completedAt: null
+      };
+      store.khatmas.push(migrated);
+      store.activeId = id;
+      if (legacy.completedKhatmas > 0) {
+        for (let i = 0; i < legacy.completedKhatmas; i++) {
+          store.completedHistory.push({
+            title: 'ختمة سابقة مكتملة',
+            startDate: start,
+            completedAt: start,
+            totalPages: MUSHAF_TOTAL_PAGES
+          });
+        }
+      }
+      writeJson(KHATMA_V3_KEY, store);
+    }
+    return store;
+  }
+
+  function saveKhatmaStore(store) {
+    writeJson(KHATMA_V3_KEY, store);
+  }
+
+  function getActiveKhatma() {
+    const store = loadKhatmaStore();
+    if (!store.khatmas.length) return { store, active: null };
+    let active = store.khatmas.find((x) => x.id === store.activeId && x.status === 'active');
+    if (!active) active = store.khatmas.find((x) => x.status === 'active') || null;
+    if (active && store.activeId !== active.id) {
+      store.activeId = active.id;
+      saveKhatmaStore(store);
+    }
+    return { store, active };
+  }
+
+  function computeKhatmaMetrics(k) {
+    const total = k.totalPages || MUSHAF_TOTAL_PAGES;
+    const readPages = Math.max(0, Math.min(total, k.currentPage || 0));
+    const remainingPages = Math.max(0, total - readPages);
+    const pct = Math.min(100, Math.round((readPages / total) * 100));
+    const today = todayIso();
+    const logs = k.dailyLogs || {};
+    const todayLog = logs[today] || { pages: 0 };
+    const todayRead = Math.max(0, todayLog.pages || 0);
+
+    let dayIndex = 1;
+    let daysLeft = null;
+    let todayTarget = 5;
+    let expectedTotal = 0;
+    let behindPages = 0;
+
+    if (k.type === 'timed' && k.days > 0) {
+      dayIndex = Math.max(1, diffDaysIso(k.startDate, today) + 1);
+      daysLeft = Math.max(1, k.days - dayIndex + 1);
+      todayTarget = computeBalancedDayTarget(total, k.days, dayIndex);
+      expectedTotal = computeCumulativeTargetByDay(total, k.days, Math.min(k.days, dayIndex));
+      behindPages = Math.max(0, expectedTotal - readPages);
+    } else {
+      dayIndex = Math.max(1, diffDaysIso(k.startDate, today) + 1);
+      todayTarget = Math.max(1, parseInt(k.dailyTargetOpen, 10) || 4);
+    }
+
+    const todayRemaining = Math.max(0, todayTarget - todayRead);
+    const todayPct = Math.min(100, Math.round((todayRead / Math.max(1, todayTarget)) * 100));
+    const nextPageToRead = Math.min(MUSHAF_TOTAL_PAGES, Math.max(1, readPages + 1));
+
+    return {
+      total,
+      readPages,
+      remainingPages,
+      pct,
+      today,
+      dayIndex,
+      daysLeft,
+      todayTarget,
+      todayRead,
+      todayRemaining,
+      todayPct,
+      expectedTotal,
+      behindPages,
+      nextPageToRead
     };
-    const k = { ...def, ...readJson(KHATMA_KEY, {}) };
-    const totalPages = 604;
-    const donePages = Math.max(0, Math.min(totalPages, k.currentPage || 0));
-    const pct = Math.min(100, Math.round((donePages / totalPages) * 100));
-    const juzDone = Math.floor(donePages / 20);
-    const juzRem = Math.max(0, 30 - juzDone);
+  }
 
-    const startMs = new Date((k.startDate || def.startDate) + 'T00:00:00').getTime();
-    const todayMs = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00').getTime();
-    const daysElapsed = Math.max(1, Math.floor((todayMs - startMs) / 86400000) + 1);
-    const daysLeft = Math.max(1, (k.days || 30) - daysElapsed + 1);
-    const dailyGoal = Math.max(1, Math.ceil(totalPages / Math.max(1, k.days || 30)));
-    const expectedDone = Math.min(totalPages, daysElapsed * dailyGoal);
-    const estEndDate = new Date(startMs + Math.max(1, k.days || 30) * 86400000).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
-    const estMinutes = Math.round(donePages * 2);
+  function recordKhatmaProgress(newLastPage, source) {
+    const { store, active } = getActiveKhatma();
+    if (!active) {
+      toast('ابدأ ختمة أولاً لتسجيل قراءتك');
+      return false;
+    }
+    const clampedPage = Math.max(0, Math.min(active.totalPages || MUSHAF_TOTAL_PAGES, parseInt(newLastPage, 10) || 0));
+    const prevPage = Math.max(0, active.currentPage || 0);
+    if (clampedPage < prevPage) {
+      toast(`آخر صفحة مؤكدة هي ${toArabicDigits(prevPage)} — اختر رقم صفحة أكبر أو مساوٍ`);
+      return false;
+    }
+    const delta = clampedPage - prevPage;
+    const today = todayIso();
+    const m = computeKhatmaMetrics(active);
+    active.dailyLogs = active.dailyLogs || {};
+    const existingLog = active.dailyLogs[today] || { pages: 0, target: m.todayTarget, lastPage: prevPage, source };
+    existingLog.pages = (existingLog.pages || 0) + delta;
+    existingLog.target = m.todayTarget;
+    existingLog.lastPage = clampedPage;
+    existingLog.source = source || 'mushaf';
+    existingLog.updatedAt = new Date().toISOString();
+    active.dailyLogs[today] = existingLog;
+    active.currentPage = clampedPage;
 
-    const calCells = Array.from({ length: Math.min(30, Math.max(7, k.days || 30)) }, (_, idx) => {
-      const dayIdx = idx + 1;
-      const isFuture = dayIdx > daysElapsed;
-      const isDone = (k.completedDaysList || []).includes(dayIdx) || donePages >= dayIdx * dailyGoal;
-      const isPartial = !isFuture && !isDone && donePages > (dayIdx - 1) * dailyGoal;
-      const cls = isFuture ? 'future' : (isDone ? 'done' : (isPartial ? 'partial' : ''));
-      return `<button type="button" class="khatma-day-cell ${cls}" data-kday="${dayIdx}">يوم ${dayIdx}</button>`;
-    }).join('');
+    if (clampedPage >= (active.totalPages || MUSHAF_TOTAL_PAGES)) {
+      active.status = 'completed';
+      active.completedAt = today;
+      store.completedHistory = store.completedHistory || [];
+      store.completedHistory.unshift({
+        id: active.id,
+        title: active.title,
+        startDate: active.startDate,
+        completedAt: today,
+        totalPages: active.totalPages || MUSHAF_TOTAL_PAGES
+      });
+      store.activeId = null;
+      saveKhatmaStore(store);
+      toast('تقبّل الله منك! أتممت الختمة المباركة 🎉');
+    } else {
+      saveKhatmaStore(store);
+      if (delta > 0) {
+        toast(`تم تسجيل ${toArabicDigits(delta)} ${delta === 1 ? 'صفحة' : 'صفحات'} بنجاح ✓`);
+      } else {
+        toast(`تم تحديث موضعك عند صفحة ${toArabicDigits(clampedPage)} ✓`);
+      }
+    }
+    updateMushafOverlayKhatmaBtn();
+    return true;
+  }
 
-    el.innerHTML = `
-      <div class="quran-box-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-          <h3 style="margin:0;">📖 بطاقة ختمتي الحالية (${k.days} يوماً)</h3>
-          <span style="font-weight:800; color:var(--accent);">${pct}% مكتمل</span>
+  function updateMushafOverlayKhatmaBtn() {
+    const btn = document.getElementById('mushafOvConfirmBtn');
+    if (!btn) return;
+    const { active } = getActiveKhatma();
+    if (!active) {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    btn.textContent = `✓ تأكيد ص ${toArabicDigits(currentPage)}`;
+  }
+
+  function openNewKhatmaModal() {
+    let backdrop = document.getElementById('khatmaNewModal');
+    if (backdrop) backdrop.remove();
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'khatmaNewModal';
+    backdrop.className = 'khatma-modal-backdrop';
+    let selectedMode = '30';
+    const today = todayIso();
+
+    function calcPreview(mode, customDaysVal) {
+      if (mode === 'open') {
+        return 'ختمة مفتوحة بدون موعد انتهاء — اقرأ بوتيرة هادئة تناسب يومك، ويُقترح ٤ صفحات يومياً.';
+      }
+      const d = mode === 'custom' ? Math.max(1, parseInt(customDaysVal, 10) || 45) : parseInt(mode, 10);
+      const base = Math.floor(MUSHAF_TOTAL_PAGES / d);
+      const rem = MUSHAF_TOTAL_PAGES % d;
+      const distText = rem === 0
+        ? `${toArabicDigits(base)} صفحة يومياً بالضبط`
+        : `${toArabicDigits(base)} صفحة (${toArabicDigits(d - rem)} يوماً) و${toArabicDigits(base + 1)} صفحة (${toArabicDigits(rem)} ${rem === 1 ? 'يوم' : 'أيام'}) — المجموع ٦٠٤ صفحات`;
+      return `${distText} • ${computePrayerSplitText(Math.ceil(MUSHAF_TOTAL_PAGES / d))}`;
+    }
+
+    backdrop.innerHTML = `
+      <div class="khatma-modal-card" role="dialog" aria-modal="true">
+        <div class="khatma-modal-head">
+          <h3>+ ابدأ ختمة جديدة</h3>
+          <button type="button" class="q-btn" id="kmNewCloseBtn">إغلاق</button>
         </div>
-        <div class="quran-khatma-bar"><div class="quran-khatma-fill" style="width:${pct}%;"></div></div>
-        <div class="khatma-grid-2" style="font-size:0.84rem; color:var(--text-muted);">
-          <div>الأجزاء المقروءة: <strong>${juzDone} جزء</strong> • المتبقية: <strong>${juzRem} جزء</strong></div>
-          <div>أيام البدء: <strong>${daysElapsed} يوم</strong> • المتوقع: <strong>${estEndDate}</strong></div>
+
+        <div class="khatma-field">
+          <label>اختر مدة الختمة</label>
+          <div class="khatma-preset-grid">
+            <button type="button" class="khatma-preset-btn selected" data-kmode="30">٣٠ يوماً<small>~٢٠ ص/يوم</small></button>
+            <button type="button" class="khatma-preset-btn" data-kmode="60">٦٠ يوماً<small>~١٠ ص/يوم</small></button>
+            <button type="button" class="khatma-preset-btn" data-kmode="90">٩٠ يوماً<small>~٧ ص/يوم</small></button>
+            <button type="button" class="khatma-preset-btn" data-kmode="120">١٢٠ يوماً<small>~٥ ص/يوم</small></button>
+            <button type="button" class="khatma-preset-btn" data-kmode="custom">مدة مخصصة<small>حدد بنفسك</small></button>
+            <button type="button" class="khatma-preset-btn" data-kmode="open">مفتوحة<small>بلا موعد</small></button>
+          </div>
         </div>
-        ${donePages < expectedDone ? `<p style="margin:0.25rem 0 0; font-size:0.82rem; color:#f59e0b;">تنبيه لطيف: أنت خلف الجدول المتوقع بـ ${expectedDone - donePages} صفحة — يمكنك تعويضها بهدوء.</p>` : '<p style="margin:0.25rem 0 0; font-size:0.82rem; color:#10b981;">ما شاء الله، أنت ملتزم بجدول ختمتك.</p>'}
-      </div>
 
-      <div class="quran-box-card">
-        <h3 style="margin:0 0 0.4rem;">🌿 الورد اليومي</h3>
-        <p style="margin:0 0 0.5rem; font-size:0.86rem; color:var(--text-muted);">المطلوب اليوم: <strong>${dailyGoal} صفحة</strong> • المنجز حتى الآن: <strong>${donePages} / ${totalPages} صفحة</strong></p>
-        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-          <button type="button" class="q-btn q-btn-primary" id="qkStartReadBtn">ابدأ القراءة</button>
-          <button type="button" class="q-btn" id="qkMarkTodayDone">+إتمام ورد اليوم (${dailyGoal} ص)</button>
+        <div class="khatma-field" id="kmCustomDaysWrap" hidden>
+          <label for="kmCustomDaysInput">عدد الأيام</label>
+          <input type="number" id="kmCustomDaysInput" class="q-input" min="1" max="730" value="45" />
+        </div>
+
+        <div class="khatma-preview-calc" id="kmCalcPreview">${calcPreview('30', 45)}</div>
+
+        <div class="khatma-field">
+          <label for="kmStartDateInput">تاريخ البداية</label>
+          <input type="date" id="kmStartDateInput" class="q-input" value="${today}" />
+        </div>
+
+        <div class="khatma-field">
+          <label for="kmReminderTimeInput">وقت التذكير اليومي (اختياري)</label>
+          <input type="time" id="kmReminderTimeInput" class="q-input" value="05:30" />
+        </div>
+
+        <button type="button" class="khatma-primary-cta" id="kmCreateConfirmBtn">اعتماد وبدء الختمة</button>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    const previewEl = backdrop.querySelector('#kmCalcPreview');
+    const customWrap = backdrop.querySelector('#kmCustomDaysWrap');
+    const customInp = backdrop.querySelector('#kmCustomDaysInput');
+
+    backdrop.querySelectorAll('[data-kmode]').forEach((btn) => {
+      btn.onclick = () => {
+        selectedMode = btn.dataset.kmode;
+        backdrop.querySelectorAll('[data-kmode]').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        customWrap.hidden = selectedMode !== 'custom';
+        previewEl.textContent = calcPreview(selectedMode, customInp.value);
+      };
+    });
+
+    customInp.oninput = () => {
+      if (selectedMode === 'custom') {
+        previewEl.textContent = calcPreview('custom', customInp.value);
+      }
+    };
+
+    const closeModal = () => backdrop.remove();
+    backdrop.querySelector('#kmNewCloseBtn').onclick = closeModal;
+    backdrop.onclick = (e) => { if (e.target === backdrop) closeModal(); };
+
+    backdrop.querySelector('#kmCreateConfirmBtn').onclick = () => {
+      const startDate = backdrop.querySelector('#kmStartDateInput').value || today;
+      const reminderTime = backdrop.querySelector('#kmReminderTimeInput').value || '05:30';
+      const isOpen = selectedMode === 'open';
+      const days = isOpen
+        ? null
+        : (selectedMode === 'custom' ? Math.max(1, Math.min(730, parseInt(customInp.value, 10) || 45)) : parseInt(selectedMode, 10));
+
+      const store = loadKhatmaStore();
+      // إيقاف أي ختمة نشطة حالية مؤقتاً دون حذفها
+      store.khatmas.forEach((x) => {
+        if (x.status === 'active') x.status = 'paused';
+      });
+      const id = 'k_' + Date.now();
+      const newKhatma = {
+        id,
+        title: isOpen ? 'ختمة مفتوحة هادئة' : `ختمة ${toArabicDigits(days)} يوماً`,
+        type: isOpen ? 'open' : 'timed',
+        days,
+        startDate,
+        targetEndDate: isOpen ? null : addDaysIso(startDate, days - 1),
+        totalPages: MUSHAF_TOTAL_PAGES,
+        startPage: 1,
+        currentPage: 0,
+        dailyTargetOpen: 4,
+        reminderTime,
+        reminderEnabled: Boolean(reminderTime),
+        status: 'active',
+        dailyLogs: {},
+        completedAt: null
+      };
+      store.khatmas.unshift(newKhatma);
+      store.activeId = id;
+      saveKhatmaStore(store);
+      closeModal();
+      khatmaTab = 'home';
+      renderKhatmaView();
+      updateMushafOverlayKhatmaBtn();
+      toast(`بدأت ${newKhatma.title} — تقبّل الله منك ✓`);
+    };
+  }
+
+  function openLogReadingModal(active) {
+    let backdrop = document.getElementById('khatmaLogModal');
+    if (backdrop) backdrop.remove();
+
+    const m = computeKhatmaMetrics(active);
+    let source = 'mushaf';
+    const suggestedMushafPage = Math.max(m.readPages, Math.min(MUSHAF_TOTAL_PAGES, currentPage || m.nextPageToRead));
+    const suggestedPaperPage = Math.min(MUSHAF_TOTAL_PAGES, Math.max(1, m.readPages + m.todayRemaining));
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'khatmaLogModal';
+    backdrop.className = 'khatma-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="khatma-modal-card" role="dialog" aria-modal="true">
+        <div class="khatma-modal-head">
+          <h3>تسجيل قراءة اليوم</h3>
+          <button type="button" class="q-btn" id="kmLogCloseBtn">إغلاق</button>
+        </div>
+
+        <div class="khatma-source-tabs">
+          <button type="button" class="khatma-source-btn active" data-ksrc="mushaf">📱 المصحف الإلكتروني</button>
+          <button type="button" class="khatma-source-btn" data-ksrc="paper">📖 مصحف ورقي</button>
+        </div>
+
+        <div class="khatma-field">
+          <label for="kmLogPageInput" id="kmLogLabel">آخر صفحة أتممت قراءتها (موضعك الحالي: ${toArabicDigits(m.readPages)})</label>
+          <input type="number" id="kmLogPageInput" class="q-input" min="${Math.max(1, m.readPages)}" max="604" value="${suggestedMushafPage}" />
+        </div>
+
+        <div class="khatma-preview-calc" id="kmLogPreview"></div>
+
+        <button type="button" class="khatma-primary-cta" id="kmLogSaveBtn">تأكيد وحفظ التقدم</button>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    const pageInp = backdrop.querySelector('#kmLogPageInput');
+    const previewEl = backdrop.querySelector('#kmLogPreview');
+
+    function updatePreview() {
+      const targetP = Math.max(0, Math.min(MUSHAF_TOTAL_PAGES, parseInt(pageInp.value, 10) || 0));
+      const delta = Math.max(0, targetP - m.readPages);
+      previewEl.textContent = delta > 0
+        ? `سيُضاف ${toArabicDigits(delta)} ${delta === 1 ? 'صفحة' : 'صفحات'} إلى إنجاز اليوم (${source === 'paper' ? 'مصحف ورقي' : 'المصحف الإلكتروني'}).`
+        : 'اختر رقم صفحة أكبر من موضعك الحالي لتسجيل صفحات جديدة.';
+    }
+    updatePreview();
+
+    backdrop.querySelectorAll('[data-ksrc]').forEach((btn) => {
+      btn.onclick = () => {
+        source = btn.dataset.ksrc;
+        backdrop.querySelectorAll('[data-ksrc]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        pageInp.value = source === 'paper' ? suggestedPaperPage : suggestedMushafPage;
+        updatePreview();
+      };
+    });
+
+    pageInp.oninput = updatePreview;
+    const closeModal = () => backdrop.remove();
+    backdrop.querySelector('#kmLogCloseBtn').onclick = closeModal;
+    backdrop.onclick = (e) => { if (e.target === backdrop) closeModal(); };
+
+    backdrop.querySelector('#kmLogSaveBtn').onclick = () => {
+      const ok = recordKhatmaProgress(pageInp.value, source);
+      if (ok) {
+        closeModal();
+        renderKhatmaView();
+      }
+    };
+  }
+
+  // ===== حسابات المرحلة الثانية والثالثة: التقويم، السلسلة، التعويض، والشهادة =====
+  function computeStreakAndStats(store) {
+    const allLogsByDate = {};
+    store.khatmas.forEach((kh) => {
+      const logs = kh.dailyLogs || {};
+      Object.keys(logs).forEach((iso) => {
+        const entry = logs[iso];
+        if (!entry || !entry.pages) return;
+        allLogsByDate[iso] = (allLogsByDate[iso] || 0) + entry.pages;
+      });
+    });
+
+    const today = todayIso();
+    const activeDates = Object.keys(allLogsByDate).filter((d) => allLogsByDate[d] > 0).sort();
+
+    // أطول سلسلة التزام متتالية
+    let longest = 0;
+    let run = 0;
+    for (let i = 0; i < activeDates.length; i++) {
+      if (i === 0) run = 1;
+      else if (diffDaysIso(activeDates[i - 1], activeDates[i]) === 1) run += 1;
+      else run = 1;
+      if (run > longest) longest = run;
+    }
+
+    // السلسلة الحالية (تقبل اليوم أو أمس حتى لا ينكسر حماس المستخدم مبكراً)
+    let current = 0;
+    let cursor = allLogsByDate[today] > 0 ? today : addDaysIso(today, -1);
+    while (allLogsByDate[cursor] > 0) {
+      current += 1;
+      cursor = addDaysIso(cursor, -1);
+    }
+
+    // إجمالي آخر 7 أيام وهذا الشهر
+    const weekStart = addDaysIso(today, -6);
+    const monthPrefix = today.slice(0, 7);
+    let weekPages = 0;
+    let monthPages = 0;
+    let allTimeLogged = 0;
+    Object.keys(allLogsByDate).forEach((iso) => {
+      const p = allLogsByDate[iso];
+      allTimeLogged += p;
+      if (iso >= weekStart && iso <= today) weekPages += p;
+      if (iso.startsWith(monthPrefix)) monthPages += p;
+    });
+
+    const completedCount = (store.completedHistory || []).length;
+    const totalFromKhatmas = store.khatmas.reduce((acc, x) => acc + (x.status === 'completed' ? 0 : (x.currentPage || 0)), 0)
+      + completedCount * MUSHAF_TOTAL_PAGES;
+
+    return {
+      currentStreak: current,
+      longestStreak: longest,
+      commitmentDays: activeDates.length,
+      weekPages,
+      monthPages,
+      totalPages: Math.max(allTimeLogged, totalFromKhatmas),
+      completedCount
+    };
+  }
+
+  function loadReminderPrefs(store) {
+    return {
+      enabled: true,
+      time: '05:30',
+      countPerDay: 1,
+      days: [0, 1, 2, 3, 4, 5, 6], // 0=الأحد .. 6=السبت
+      ...(store.reminderPrefs || {})
+    };
+  }
+
+  function openCertificateModal(certItem) {
+    let backdrop = document.getElementById('khatmaCertModal');
+    if (backdrop) backdrop.remove();
+    backdrop = document.createElement('div');
+    backdrop.id = 'khatmaCertModal';
+    backdrop.className = 'khatma-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="khatma-modal-card" role="dialog" aria-modal="true">
+        <div class="khatma-modal-head">
+          <h3>شهادة إتمام الختمة</h3>
+          <button type="button" class="q-btn" id="kmCertCloseBtn">إغلاق</button>
+        </div>
+        <div class="khatma-field">
+          <label for="kmCertNameInp">الاسم على الشهادة (اختياري)</label>
+          <input type="text" id="kmCertNameInp" class="q-input" placeholder="مثال: عبد الله" />
+        </div>
+        <canvas id="kmCertCanvas" width="1080" height="1080" class="khatma-cert-canvas-preview"></canvas>
+        <div class="khatma-secondary-row">
+          <button type="button" class="khatma-primary-cta" id="kmCertDownloadBtn">⬇ تحميل الشهادة</button>
+          <button type="button" class="khatma-soft-btn" id="kmCertShareBtn">مشاركة الإنجاز</button>
         </div>
       </div>
+    `;
+    document.body.appendChild(backdrop);
 
-      <div class="quran-box-card">
-        <h3 style="margin:0 0 0.5rem;">➕ إنشاء ختمة جديدة</h3>
-        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.55rem;">
-          <button type="button" class="q-btn ${k.days == 30 ? 'q-btn-primary' : ''}" data-newdays="30">30 يوماً</button>
-          <button type="button" class="q-btn ${k.days == 60 ? 'q-btn-primary' : ''}" data-newdays="60">60 يوماً</button>
-          <button type="button" class="q-btn ${k.days == 90 ? 'q-btn-primary' : ''}" data-newdays="90">90 يوماً</button>
-          <input type="number" id="qkCustomDaysInp" class="q-input" min="1" max="365" value="${k.days}" placeholder="مدة مخصصة" style="width:86px;" />
-          <input type="number" id="qkDailyPagesInp" class="q-input" min="1" max="100" value="${dailyGoal}" placeholder="صفحات/يوم" style="width:92px;" />
-          <button type="button" class="q-btn q-btn-primary" id="qkCreatePlanBtn">حفظ الخطة</button>
+    const canvas = backdrop.querySelector('#kmCertCanvas');
+    const nameInp = backdrop.querySelector('#kmCertNameInp');
+
+    function drawCert(holderName) {
+      const ctx = canvas.getContext('2d');
+      const W = 1080, H = 1080;
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#0f2544');
+      grad.addColorStop(0.55, '#193b6b');
+      grad.addColorStop(1, '#0c1c33');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // إطار ذهبي مزدوج
+      ctx.strokeStyle = '#e0b04b';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(46, 46, W - 92, H - 92);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(224,176,75,0.65)';
+      ctx.strokeRect(68, 68, W - 136, H - 136);
+
+      ctx.textAlign = 'center';
+      ctx.direction = 'rtl';
+
+      ctx.fillStyle = '#e8c46d';
+      ctx.font = 'bold 42px Amiri, serif';
+      ctx.fillText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', W / 2, 195);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 62px Cairo, sans-serif';
+      ctx.fillText('شهادة إتمام ختمة القرآن الكريم', W / 2, 315);
+
+      ctx.fillStyle = '#e0b04b';
+      ctx.font = 'bold 34px Cairo, sans-serif';
+      ctx.fillText('تطبيق كن مع الله', W / 2, 385);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = '32px Cairo, sans-serif';
+      ctx.fillText('يتقدم بأسمى آيات التهنئة إلى', W / 2, 505);
+
+      ctx.fillStyle = '#f5dc93';
+      ctx.font = 'bold 58px Cairo, sans-serif';
+      ctx.fillText(holderName && holderName.trim() ? holderName.trim() : 'قارئ القرآن الكريم', W / 2, 595);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '30px Cairo, sans-serif';
+      ctx.fillText(`لإتمام ${certItem.title || 'ختمة القرآن الكريم'} (${toArabicDigits(certItem.totalPages || 604)} صفحة)`, W / 2, 695);
+
+      ctx.fillStyle = '#c8d6ea';
+      ctx.font = '26px Cairo, sans-serif';
+      ctx.fillText(`تاريخ الإتمام: ${formatArDate(certItem.completedAt || todayIso())}`, W / 2, 775);
+
+      ctx.fillStyle = '#e0b04b';
+      ctx.font = 'bold 34px Amiri, serif';
+      ctx.fillText('«خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ»', W / 2, 910);
+    }
+
+    drawCert('');
+    nameInp.oninput = () => drawCert(nameInp.value);
+
+    backdrop.querySelector('#kmCertCloseBtn').onclick = () => backdrop.remove();
+    backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+
+    backdrop.querySelector('#kmCertDownloadBtn').onclick = () => {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'khatma-certificate.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('تم تحميل شهادة الإتمام ✓');
+      }, 'image/png');
+    };
+
+    backdrop.querySelector('#kmCertShareBtn').onclick = async () => {
+      const shareText = `الحمد لله أتممت ${certItem.title || 'ختمة القرآن الكريم'} عبر تطبيق كن مع الله.`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'شهادة إتمام ختمة القرآن', text: shareText });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        toast('تم نسخ نص التهنئة لمشاركته ✓');
+      } catch {
+        toast('يمكنك تحميل الشهادة ومشاركتها');
+      }
+    };
+  }
+
+  function renderPlanTabHtml(store, active) {
+    const today = todayIso();
+    if (!khatmaSelectedIso) khatmaSelectedIso = today;
+
+    // 1. بطاقة التعويض الذكي (لا تغيّر الخطة أبداً إلا بموافقة المستخدم)
+    let catchupHtml = '';
+    if (active && active.type === 'timed' && active.days > 0) {
+      const m = computeKhatmaMetrics(active);
+      if (m.behindPages > 0) {
+        const remainingDaysIncToday = Math.max(1, m.daysLeft);
+        const suggestedDaily = Math.max(1, Math.ceil(m.remainingPages / remainingDaysIncToday));
+        const originalDaily = Math.max(1, Math.ceil(MUSHAF_TOTAL_PAGES / active.days));
+        const extraDaysNeeded = Math.max(1, Math.ceil(m.remainingPages / originalDaily) - remainingDaysIncToday);
+        const extendedEnd = addDaysIso(active.targetEndDate || today, extraDaysNeeded);
+        catchupHtml = `
+          <div class="khatma-catchup-box">
+            <strong>اقتراح إعادة الجدولة الهادئة</strong>
+            <p>يتبقى لك <strong>${toArabicDigits(m.remainingPages)}</strong> صفحة، وأنت متأخر عن جدولك بـ <strong>${toArabicDigits(m.behindPages)}</strong> صفحة. الخطة لن تتغير إلا باختيارك:</p>
+            <div class="khatma-list-actions">
+              <button type="button" class="q-btn q-btn-primary" id="qkCatchupSpreadBtn">توزيع المتبقي (${toArabicDigits(suggestedDaily)} ص/يوم)</button>
+              <button type="button" class="q-btn" id="qkCatchupExtendBtn">تمديد الموعد إلى ${formatArDate(extendedEnd)}</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // 2. التقويم الشهري التفاعلي
+    const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const weekDays = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+    const firstDayObj = new Date(khatmaCalYear, khatmaCalMonth, 1);
+    const daysInMonth = new Date(khatmaCalYear, khatmaCalMonth + 1, 0).getDate();
+    const startWeekday = firstDayObj.getDay();
+    const logs = (active && active.dailyLogs) ? active.dailyLogs : {};
+
+    let cellsHtml = '';
+    for (let b = 0; b < startWeekday; b++) {
+      cellsHtml += '<div class="khatma-mday empty"></div>';
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${khatmaCalYear}-${String(khatmaCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const log = logs[iso];
+      const isFuture = iso > today;
+      const isToday = iso === today;
+      let cls = '';
+      if (log && log.pages > 0) {
+        const tgt = log.target || (active && active.type === 'timed' ? Math.ceil(604 / active.days) : 4);
+        cls = log.pages >= tgt ? 'done' : 'partial';
+      } else if (isFuture) {
+        cls = 'future';
+      } else if (active && iso >= active.startDate) {
+        cls = 'missed';
+      }
+      if (isToday) cls += ' today';
+      if (iso === khatmaSelectedIso) cls += ' selected';
+      cellsHtml += `<button type="button" class="khatma-mday ${cls}" data-caliso="${iso}">${toArabicDigits(day)}</button>`;
+    }
+
+    const selLog = logs[khatmaSelectedIso];
+    const selDetail = selLog && selLog.pages > 0
+      ? `في <strong>${formatArDate(khatmaSelectedIso)}</strong>: قرأت <strong>${toArabicDigits(selLog.pages)}</strong> صفحة من أصل <strong>${toArabicDigits(selLog.target || selLog.pages)}</strong> • المصدر: ${selLog.source === 'paper' ? 'مصحف ورقي' : 'المصحف الإلكتروني'}.`
+      : khatmaSelectedIso > today
+        ? `في <strong>${formatArDate(khatmaSelectedIso)}</strong>: يوم قادم — خطوة مباركة تنتظرك بإذن الله.`
+        : `في <strong>${formatArDate(khatmaSelectedIso)}</strong>: لم يُسجّل ورد في هذا اليوم — لا بأس، يمكنك دائماً المتابعة بهدوء.`;
+
+    const calendarHtml = `
+      <div class="khatma-section-card">
+        <div class="khatma-cal-nav">
+          <button type="button" class="q-btn" id="qkCalPrevBtn">‹ السابق</button>
+          <strong>${monthNames[khatmaCalMonth]} ${toArabicDigits(khatmaCalYear)}</strong>
+          <button type="button" class="q-btn" id="qkCalNextBtn">التالي ›</button>
         </div>
+        <div class="khatma-cal-weekdays">${weekDays.map((d) => `<span>${d}</span>`).join('')}</div>
+        <div class="khatma-cal-month-grid">${cellsHtml}</div>
+        <div class="khatma-cal-legend">
+          <span><i style="background:#10b981;"></i>مكتمل</span>
+          <span><i style="background:#e0b04b;"></i>جزئي</span>
+          <span><i style="background:var(--text-muted); opacity:0.4;"></i>لم يُقرأ</span>
+          <span><i style="background:transparent; border:1px solid var(--border-color);"></i>قادم</span>
+        </div>
+        <div class="khatma-day-inspector">${selDetail}</div>
       </div>
+    `;
 
-      <div class="quran-box-card">
-        <h3 style="margin:0 0 0.35rem;">🗓️ تقويم متابعة الختمة</h3>
-        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem;">مكتمل • متبقي • مستقبلي</div>
-        <div class="khatma-cal-grid">${calCells}</div>
-        <div id="qkDayDetailBox" style="margin-top:0.55rem; font-size:0.84rem; color:var(--accent);"></div>
-      </div>
-
-      <div class="quran-box-card">
-        <h3 style="margin:0 0 0.45rem;">🏆 إنجازاتي والتذكيرات</h3>
-        <div style="font-size:0.85rem; color:var(--text-muted); line-height:1.8;">
-          <div>الختمات المكتملة: <strong>${k.completedKhatmas || 0}</strong> • الأجزاء المقروءة: <strong>${juzDone}</strong> • وقت القراءة التقديري: <strong>${estMinutes} دقيقة</strong> • أطول التزام: <strong>${Math.max(k.bestStreak || 0, (k.completedDaysList || []).length)} أيام</strong></div>
-          <div>أوقات التذكير المفعّلة: <strong>${(k.reminderTimes || []).join(' • ')}</strong></div>
+    // 3. تعدد الختمات (نشطة / مفتوحة / متوقفة / مؤرشفة)
+    const statusMap = { active: 'نشطة', paused: 'متوقفة', completed: 'مكتملة', archived: 'مؤرشفة' };
+    const visibleKhatmas = store.khatmas.filter((x) => x.status !== 'archived');
+    const multiHtml = `
+      <div class="khatma-section-card">
+        <div class="khatma-section-head">
+          <h4>ختماتي (${toArabicDigits(visibleKhatmas.length)})</h4>
+          <button type="button" class="q-btn q-btn-primary" id="qkNewBtn">+ ختمة جديدة</button>
+        </div>
+        <div class="khatma-list">
+          ${visibleKhatmas.length ? visibleKhatmas.map((kh) => {
+            const pct = Math.min(100, Math.round(((kh.currentPage || 0) / (kh.totalPages || 604)) * 100));
+            return `
+              <div class="khatma-list-item ${active && active.id === kh.id ? 'is-active' : ''}">
+                <div class="khatma-list-item-top">
+                  <strong>${kh.title}</strong>
+                  <span class="khatma-status-pill ${kh.type === 'open' ? 'open' : ''}">${statusMap[kh.status] || kh.status} • ${toArabicDigits(pct)}%</span>
+                </div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">
+                  ص ${toArabicDigits(kh.currentPage || 0)} من ٦٠٤ • بدأت ${formatArDate(kh.startDate)}
+                </div>
+                <div class="khatma-list-actions">
+                  ${kh.status !== 'active' && kh.status !== 'completed' ? `<button type="button" class="q-btn q-btn-primary" data-kact="activate" data-kid="${kh.id}">تفعيل</button>` : ''}
+                  ${kh.status === 'active' ? `<button type="button" class="q-btn" data-kact="pause" data-kid="${kh.id}">إيقاف مؤقت</button>` : ''}
+                  <button type="button" class="q-btn" data-kact="archive" data-kid="${kh.id}">أرشفة</button>
+                </div>
+              </div>
+            `;
+          }).join('') : '<div style="font-size:0.84rem; color:var(--text-muted);">لا توجد ختمات حالياً — اضغط «+ ختمة جديدة» للبدء.</div>'}
         </div>
       </div>
     `;
 
-    el.querySelectorAll('[data-newdays]').forEach((btn) => {
+    // 4. التذكيرات الذكية
+    const rem = loadReminderPrefs(store);
+    const remHtml = `
+      <div class="khatma-section-card">
+        <div class="khatma-section-head">
+          <h4>التذكيرات الذكية</h4>
+          <button type="button" class="q-btn ${rem.enabled ? 'q-btn-primary' : ''}" id="qkRemToggleBtn">${rem.enabled ? 'مفعّلة ✓' : 'متوقفة'}</button>
+        </div>
+        <div class="khatma-stats-pair">
+          <div class="khatma-field">
+            <label for="qkRemTimeInp">وقت التذكير</label>
+            <input type="time" id="qkRemTimeInp" class="q-input" value="${rem.time}" />
+          </div>
+          <div class="khatma-field">
+            <label for="qkRemCountSel">عدد التذكيرات يومياً</label>
+            <select id="qkRemCountSel" class="q-select">
+              <option value="1" ${rem.countPerDay == 1 ? 'selected' : ''}>مرة واحدة</option>
+              <option value="2" ${rem.countPerDay == 2 ? 'selected' : ''}>مرتان</option>
+              <option value="3" ${rem.countPerDay == 3 ? 'selected' : ''}>٣ مرات</option>
+              <option value="5" ${rem.countPerDay == 5 ? 'selected' : ''}>٥ مرات (بعد الصلوات)</option>
+            </select>
+          </div>
+        </div>
+        <div class="khatma-field">
+          <label>أيام التذكير</label>
+          <div class="khatma-rem-days">
+            ${weekDays.map((lbl, idx) => `<button type="button" class="khatma-rem-day-btn ${(rem.days || []).includes(idx) ? 'active' : ''}" data-remday="${idx}">${lbl}</button>`).join('')}
+          </div>
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted);">رسالة لطيفة: «دقائق هادئة مع كتاب الله تُنير يومك — افتح وردك حين يناسبك.»</div>
+      </div>
+    `;
+
+    return `${catchupHtml}${calendarHtml}${multiHtml}${remHtml}`;
+  }
+
+  function renderAchievementsTabHtml(store) {
+    const st = computeStreakAndStats(store);
+    const history = store.completedHistory || [];
+
+    return `
+      <div class="khatma-section-card">
+        <div class="khatma-section-head">
+          <h4>رحلتك في القرآن</h4>
+          <span class="khatma-status-pill">${toArabicDigits(st.currentStreak)} أيام متتالية</span>
+        </div>
+        <div class="khatma-stats-grid-4">
+          <div class="khatma-mini-stat">
+            <strong>${toArabicDigits(st.longestStreak)}</strong>
+            <span>أطول سلسلة التزام</span>
+          </div>
+          <div class="khatma-mini-stat">
+            <strong>${toArabicDigits(st.commitmentDays)}</strong>
+            <span>أيام القراءة المسجّلة</span>
+          </div>
+          <div class="khatma-mini-stat">
+            <strong>${toArabicDigits(st.weekPages)}</strong>
+            <span>صفحات آخر ٧ أيام</span>
+          </div>
+          <div class="khatma-mini-stat">
+            <strong>${toArabicDigits(st.monthPages)}</strong>
+            <span>صفحات هذا الشهر</span>
+          </div>
+        </div>
+        <div class="khatma-stats-pair">
+          <div class="khatma-mini-stat">
+            <strong>${toArabicDigits(st.completedCount)}</strong>
+            <span>الختمات المكتملة</span>
+          </div>
+          <div class="khatma-mini-stat">
+            <strong>${toArabicDigits(st.totalPages)}</strong>
+            <span>إجمالي الصفحات المقروءة</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="khatma-section-card">
+        <div class="khatma-section-head">
+          <h4>سجل الختمات المكتملة وشهادة الإتمام</h4>
+        </div>
+        ${history.length
+          ? history.map((item, idx) => `
+              <div class="khatma-history-item">
+                <div>
+                  <strong>${item.title || 'ختمة القرآن الكريم'}</strong>
+                  <div style="font-size:0.78rem; color:var(--text-muted);">من ${formatArDate(item.startDate)} إلى ${formatArDate(item.completedAt)}</div>
+                </div>
+                <button type="button" class="q-btn q-btn-primary" data-certidx="${idx}">🏆 شهادة الإتمام</button>
+              </div>
+            `).join('')
+          : `<div class="khatma-note-banner good">عند إتمام أول ختمة ستظهر هنا مع شهادة إتمام ذهبية جميلة جاهزة للتحميل والمشاركة.</div>`
+        }
+      </div>
+    `;
+  }
+
+  function renderKhatmaView() {
+    const el = document.getElementById('qViewKhatma');
+    if (!el) return;
+    const { store, active } = getActiveKhatma();
+
+    const tabsHtml = `
+      <div class="khatma-tabs-bar" role="tablist">
+        <button type="button" class="khatma-tab-btn ${khatmaTab === 'home' ? 'active' : ''}" data-ktab="home">ختمتي</button>
+        <button type="button" class="khatma-tab-btn ${khatmaTab === 'plan' ? 'active' : ''}" data-ktab="plan">خطتي</button>
+        <button type="button" class="khatma-tab-btn ${khatmaTab === 'achievements' ? 'active' : ''}" data-ktab="achievements">إنجازاتي</button>
+      </div>
+    `;
+
+    let bodyHtml = '';
+
+    if (khatmaTab === 'home') {
+      if (!active) {
+        bodyHtml = `
+          <div class="khatma-empty-card">
+            <div style="font-size:2.4rem;">📖</div>
+            <h3>ختمتك.. خطوة بخطوة</h3>
+            <p>ابدأ ختمة خلال ثوانٍ، وسيحسب لك التطبيق وردك اليومي بدقة ويحفظ موضعك في المصحف بلا ضغط أو تعقيد.</p>
+            <button type="button" class="khatma-primary-cta" id="qkNewBtn" style="max-width:260px;">+ ابدأ ختمة جديدة</button>
+          </div>
+        `;
+      } else {
+        const m = computeKhatmaMetrics(active);
+        const radius = 34;
+        const circumference = 2 * Math.PI * radius;
+        const dashOffset = circumference * (1 - m.pct / 100);
+        const statusLabel = active.type === 'open' ? 'مفتوحة' : 'نشطة';
+        const statusCls = active.type === 'open' ? 'open' : '';
+
+        bodyHtml = `
+          <div class="khatma-hero-card">
+            <div class="khatma-hero-head">
+              <h3 class="khatma-hero-title">${active.title}</h3>
+              <span class="khatma-status-pill ${statusCls}">${statusLabel}</span>
+            </div>
+
+            <div class="khatma-progress-row">
+              <div class="khatma-ring-wrap">
+                <svg viewBox="0 0 82 82" aria-hidden="true">
+                  <circle class="khatma-ring-bg" cx="41" cy="41" r="${radius}"></circle>
+                  <circle class="khatma-ring-fg" cx="41" cy="41" r="${radius}" stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"></circle>
+                </svg>
+                <div class="khatma-ring-label">${toArabicDigits(m.pct)}%</div>
+              </div>
+              <div class="khatma-stats-pair">
+                <div class="khatma-mini-stat">
+                  <strong>${toArabicDigits(m.readPages)}</strong>
+                  <span>صفحة مقروءة</span>
+                </div>
+                <div class="khatma-mini-stat">
+                  <strong>${toArabicDigits(m.remainingPages)}</strong>
+                  <span>صفحة متبقية</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="khatma-wird-box">
+              <div class="khatma-wird-top">
+                <span class="khatma-wird-title">وردك اليومي</span>
+                <span class="khatma-wird-nums">${toArabicDigits(m.todayRead)} من ${toArabicDigits(m.todayTarget)} صفحة</span>
+              </div>
+              <div class="khatma-wird-bar"><div class="khatma-wird-bar-fill" style="width:${m.todayPct}%;"></div></div>
+              <div class="khatma-wird-hint">
+                <span>${computePrayerSplitText(m.todayTarget)}</span>
+                <span>تبدأ من ص ${toArabicDigits(m.nextPageToRead)}</span>
+              </div>
+            </div>
+
+            <button type="button" class="khatma-primary-cta" id="qkContinueWirdBtn">
+              ${m.readPages === 0 ? 'ابدأ القراءة الآن' : 'أكمل وردك'}
+            </button>
+
+            <div class="khatma-secondary-row">
+              <button type="button" class="khatma-soft-btn" id="qkLogReadingBtn">✓ تسجيل قراءة</button>
+              <button type="button" class="khatma-soft-btn" id="qkNewBtn">+ ابدأ ختمة جديدة</button>
+            </div>
+
+            ${active.type === 'timed' && m.behindPages > 0
+              ? `<div class="khatma-note-banner">بهدوء وبدون ضغط: يتبقى لك ${toArabicDigits(m.behindPages)} صفحة لتكون مع موعد اليوم — يمكنك مراجعة اقتراح التعويض في تبويب «خطتي».</div>`
+              : `<div class="khatma-note-banner good">${m.todayRemaining === 0 ? 'ما شاء الله، أتممت ورد اليوم — تقبّل الله منك.' : 'خطوة هادئة ثابتة كل يوم تُتمّ بها القرآن بإذن الله.'}</div>`
+            }
+          </div>
+        `;
+      }
+    } else if (khatmaTab === 'plan') {
+      bodyHtml = renderPlanTabHtml(store, active);
+    } else {
+      bodyHtml = renderAchievementsTabHtml(store);
+    }
+
+    el.innerHTML = `<div class="khatma-shell">${tabsHtml}${bodyHtml}</div>`;
+
+    // ربط التبويبات الثلاثة
+    el.querySelectorAll('[data-ktab]').forEach((btn) => {
       btn.onclick = () => {
-        k.days = Number(btn.dataset.newdays) || 30;
-        k.startDate = new Date().toISOString().slice(0, 10);
-        writeJson(KHATMA_KEY, k);
+        khatmaTab = btn.dataset.ktab;
         renderKhatmaView();
-        toast(`تم اختيار ختمة ${k.days} يوماً ✓`);
       };
     });
 
-    document.getElementById('qkCreatePlanBtn').onclick = () => {
-      const pagesPerDay = Math.max(1, parseInt(document.getElementById('qkDailyPagesInp').value, 10) || 20);
-      const customDays = parseInt(document.getElementById('qkCustomDaysInp').value, 10);
-      k.days = customDays && customDays > 0 ? customDays : Math.max(1, Math.ceil(604 / pagesPerDay));
-      k.startDate = new Date().toISOString().slice(0, 10);
-      writeJson(KHATMA_KEY, k);
+    const newBtn = el.querySelector('#qkNewBtn');
+    if (newBtn) newBtn.onclick = openNewKhatmaModal;
+
+    const logBtn = el.querySelector('#qkLogReadingBtn');
+    if (logBtn && active) logBtn.onclick = () => openLogReadingModal(active);
+
+    const contBtn = el.querySelector('#qkContinueWirdBtn');
+    if (contBtn && active) {
+      contBtn.onclick = () => {
+        const m = computeKhatmaMetrics(active);
+        viewMode = 'mushaf';
+        isOverlayVisible = false;
+        renderLayout();
+        const stg = document.getElementById('mushafFullStage');
+        if (stg) stg.classList.add('fullscreen-reading');
+        const bnav = document.querySelector('.bottom-nav');
+        if (bnav) bnav.style.display = 'none';
+        loadPage(m.nextPageToRead);
+      };
+    }
+
+    // ربط اقتراحات التعويض الذكي (بموافقة المستخدم فقط)
+    const spreadBtn = el.querySelector('#qkCatchupSpreadBtn');
+    if (spreadBtn && active) {
+      spreadBtn.onclick = () => {
+        const m = computeKhatmaMetrics(active);
+        const daysLeft = Math.max(1, m.daysLeft);
+        const newTarget = Math.max(1, Math.ceil(m.remainingPages / daysLeft));
+        const newTotalDays = Math.max(1, Math.ceil(MUSHAF_TOTAL_PAGES / newTarget));
+        active.days = Math.min(active.days, m.dayIndex - 1 + daysLeft);
+        active.startDate = addDaysIso(todayIso(), -(m.dayIndex - 1));
+        active.rescheduledAt = todayIso();
+        // ضبط هدف اليوم الحالي
+        const t = todayIso();
+        active.dailyLogs = active.dailyLogs || {};
+        if (active.dailyLogs[t]) active.dailyLogs[t].target = newTarget;
+        saveKhatmaStore(store);
+        toast(`تم توزيع المتبقي: ${toArabicDigits(newTarget)} صفحة يومياً (${newTotalDays ? 'بهدوء' : ''}) ✓`);
+        renderKhatmaView();
+      };
+    }
+
+    const extendBtn = el.querySelector('#qkCatchupExtendBtn');
+    if (extendBtn && active) {
+      extendBtn.onclick = () => {
+        const m = computeKhatmaMetrics(active);
+        const originalDaily = Math.max(1, Math.ceil(MUSHAF_TOTAL_PAGES / active.days));
+        const remainingDaysNeeded = Math.max(1, Math.ceil(m.remainingPages / originalDaily));
+        const newTotalDays = (m.dayIndex - 1) + remainingDaysNeeded;
+        active.days = newTotalDays;
+        active.targetEndDate = addDaysIso(active.startDate, newTotalDays - 1);
+        active.title = `ختمة ${toArabicDigits(newTotalDays)} يوماً`;
+        saveKhatmaStore(store);
+        toast(`تم تمديد الموعد بهدوء إلى ${formatArDate(active.targetEndDate)} ✓`);
+        renderKhatmaView();
+      };
+    }
+
+    // ربط التقويم الشهري
+    const calPrev = el.querySelector('#qkCalPrevBtn');
+    if (calPrev) calPrev.onclick = () => {
+      khatmaCalMonth -= 1;
+      if (khatmaCalMonth < 0) { khatmaCalMonth = 11; khatmaCalYear -= 1; }
       renderKhatmaView();
-      toast(`تم حساب الورد: ~${Math.ceil(604 / k.days)} صفحة يومياً ✓`);
     };
-
-    document.getElementById('qkStartReadBtn').onclick = () => {
-      viewMode = 'mushaf';
-      renderLayout();
-      const stg = document.getElementById('mushafFullStage');
-      if (stg) stg.classList.add('fullscreen-reading');
-      const bnav = document.querySelector('.bottom-nav');
-      if (bnav) bnav.style.display = 'none';
-      loadPage(Math.max(1, k.currentPage || 1));
-    };
-
-    document.getElementById('qkMarkTodayDone').onclick = () => {
-      k.currentPage = Math.min(604, (k.currentPage || 0) + dailyGoal);
-      k.completedDaysList = Array.from(new Set([...(k.completedDaysList || []), daysElapsed]));
-      k.bestStreak = Math.max(k.bestStreak || 0, k.completedDaysList.length);
-      if (k.currentPage >= 604) {
-        k.completedKhatmas = (k.completedKhatmas || 0) + 1;
-        k.currentPage = 0;
-        toast('مبارك إتمام الختمة ✓');
-      } else {
-        toast('تم تسجيل ورد اليوم بنجاح ✓');
-      }
-      writeJson(KHATMA_KEY, k);
+    const calNext = el.querySelector('#qkCalNextBtn');
+    if (calNext) calNext.onclick = () => {
+      khatmaCalMonth += 1;
+      if (khatmaCalMonth > 11) { khatmaCalMonth = 0; khatmaCalYear += 1; }
       renderKhatmaView();
     };
+    el.querySelectorAll('[data-caliso]').forEach((btn) => {
+      btn.onclick = () => {
+        khatmaSelectedIso = btn.dataset.caliso;
+        renderKhatmaView();
+      };
+    });
 
-    el.querySelectorAll('[data-kday]').forEach((cell) => {
-      cell.onclick = () => {
-        const dNum = Number(cell.dataset.kday);
-        const det = document.getElementById('qkDayDetailBox');
-        if (det) det.textContent = `تفاصيل اليوم ${dNum}: ورد التلاوة المقرر ضمن خطة ${k.days} يوماً (${dailyGoal} صفحة/يوم).`;
+    // ربط تعدد الختمات
+    el.querySelectorAll('[data-kact]').forEach((btn) => {
+      btn.onclick = () => {
+        const action = btn.dataset.kact;
+        const kid = btn.dataset.kid;
+        const target = store.khatmas.find((x) => x.id === kid);
+        if (!target) return;
+        if (action === 'activate') {
+          store.khatmas.forEach((x) => { if (x.status === 'active') x.status = 'paused'; });
+          target.status = 'active';
+          store.activeId = target.id;
+          toast(`تم تفعيل ${target.title} ✓`);
+        } else if (action === 'pause') {
+          target.status = 'paused';
+          if (store.activeId === target.id) store.activeId = null;
+          toast(`تم إيقاف ${target.title} مؤقتاً`);
+        } else if (action === 'archive') {
+          target.status = 'archived';
+          if (store.activeId === target.id) store.activeId = null;
+          toast('تمت أرشفة الختمة');
+        }
+        saveKhatmaStore(store);
+        updateMushafOverlayKhatmaBtn();
+        renderKhatmaView();
+      };
+    });
+
+    // ربط التذكيرات الذكية
+    const remToggle = el.querySelector('#qkRemToggleBtn');
+    if (remToggle) remToggle.onclick = () => {
+      const rem = loadReminderPrefs(store);
+      rem.enabled = !rem.enabled;
+      store.reminderPrefs = rem;
+      saveKhatmaStore(store);
+      renderKhatmaView();
+      toast(rem.enabled ? 'تم تفعيل التذكيرات ✓' : 'تم إيقاف التذكيرات مؤقتاً');
+    };
+    const remTimeInp = el.querySelector('#qkRemTimeInp');
+    if (remTimeInp) remTimeInp.onchange = () => {
+      const rem = loadReminderPrefs(store);
+      rem.time = remTimeInp.value || '05:30';
+      store.reminderPrefs = rem;
+      saveKhatmaStore(store);
+      toast('تم حفظ وقت التذكير ✓');
+    };
+    const remCountSel = el.querySelector('#qkRemCountSel');
+    if (remCountSel) remCountSel.onchange = () => {
+      const rem = loadReminderPrefs(store);
+      rem.countPerDay = Number(remCountSel.value) || 1;
+      store.reminderPrefs = rem;
+      saveKhatmaStore(store);
+    };
+    el.querySelectorAll('[data-remday]').forEach((btn) => {
+      btn.onclick = () => {
+        const dayIdx = Number(btn.dataset.remday);
+        const rem = loadReminderPrefs(store);
+        const set = new Set(rem.days || []);
+        if (set.has(dayIdx)) set.delete(dayIdx);
+        else set.add(dayIdx);
+        rem.days = Array.from(set).sort((a, b) => a - b);
+        store.reminderPrefs = rem;
+        saveKhatmaStore(store);
+        renderKhatmaView();
+      };
+    });
+
+    // ربط شهادة الإتمام
+    el.querySelectorAll('[data-certidx]').forEach((btn) => {
+      btn.onclick = () => {
+        const item = (store.completedHistory || [])[Number(btn.dataset.certidx)];
+        if (item) openCertificateModal(item);
       };
     });
   }
@@ -757,6 +1718,12 @@
       }
     };
 
+    const ovConfirm = document.getElementById('mushafOvConfirmBtn');
+    if (ovConfirm) ovConfirm.onclick = (ev) => {
+      ev.stopPropagation();
+      recordKhatmaProgress(currentPage, 'mushaf');
+    };
+
     if (ovBm) ovBm.onclick = (ev) => {
       ev.stopPropagation();
       const bms = readJson(MULTI_BM_KEY, []);
@@ -867,6 +1834,7 @@
       if (ftrP) ftrP.textContent = `﴿ ${toArabicDigits(p)} ﴾`;
       const ovMeta = document.getElementById('qOverlayMeta');
       if (ovMeta) ovMeta.textContent = `ص ${toArabicDigits(p)} / ٦٠٤`;
+      updateMushafOverlayKhatmaBtn();
       writeJson(BOOKMARK_KEY, { page: p, surahName: ayahs[0].surah.name });
       contentEl.classList.remove('page-turn-next', 'page-turn-prev');
       void contentEl.offsetWidth;
