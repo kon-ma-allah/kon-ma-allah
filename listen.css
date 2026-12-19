@@ -1,782 +1,725 @@
-/* قسم الاستماع للقرآن الكريم الاحترافي — ملف مستقل (listen.css) */
+/* ================================================================
+   قسم الاستماع — تنظيم Spotify الكامل بهوية «كن مع الله» واستوديو المظهر
+   يتكيف تلقائياً مع الوضع النهاري/الليلي وجميع ألوان استوديو المظهر
+   ================================================================ */
 
-.listen-hero {
-  background: linear-gradient(135deg, rgba(224, 176, 75, 0.14), rgba(16, 185, 129, 0.08));
-  border: 1px solid rgba(224, 176, 75, 0.35);
-  border-radius: 22px;
-  padding: 1.35rem 1.45rem;
+.kl-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 268px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "kltop kltop kltop"
+    "klside klmain klnp";
+  gap: 0.75rem;
+  min-height: calc(100dvh - 150px);
+  color: var(--text-main);
+  padding-bottom: 98px;
+}
+
+/* الشريط العلوي داخل قسم الاستماع */
+.kl-topbar {
+  grid-area: kltop;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 0.65rem 0.9rem;
+  box-shadow: var(--shadow);
 }
 
-.listen-hero-kicker {
-  display: inline-block;
+.kl-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.kl-home-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 0.48rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: background 0.16s, border-color 0.16s;
+}
+.kl-home-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.kl-search-box {
+  flex: 1;
+  min-width: 210px;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  height: 42px;
+  transition: border-color 0.16s;
+}
+.kl-search-box:focus-within {
+  border-color: var(--accent);
+}
+.kl-search-box input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+.kl-search-box input::placeholder {
+  color: var(--text-muted);
+}
+
+/* البطاقات الجانبية والوسطى */
+.kl-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 0.9rem;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.kl-sidebar {
+  grid-area: klside;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: calc(100dvh - 230px);
+  position: sticky;
+  top: 0.65rem;
+  overflow-y: auto;
+}
+
+.kl-lib-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.kl-lib-head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.kl-plus-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.kl-plus-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.kl-chips {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.kl-chips::-webkit-scrollbar { display: none; }
+
+.kl-chip {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 0.32rem 0.78rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+.kl-chip.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+.kl-lib-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.kl-lib-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: right;
+  font-family: inherit;
+  transition: background 0.15s, border-color 0.15s;
+}
+.kl-lib-item:hover {
+  background: var(--bg-surface);
+}
+.kl-lib-item.active {
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+/* صورة القارئ أو الحرف البديل عند عدم وجود صورة */
+.kl-avatar {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  color: var(--accent-contrast);
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #0f2544));
+  flex-shrink: 0;
+}
+.kl-avatar.round { border-radius: 50%; }
+.kl-avatar.sq { border-radius: 10px; }
+.kl-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.kl-lib-meta { min-width: 0; flex: 1; }
+.kl-lib-meta strong {
+  display: block;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kl-lib-meta span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* المنطقة الرئيسية */
+.kl-main {
+  grid-area: klmain;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--bg-card)) 0%, var(--bg-card) 220px);
+}
+
+.kl-greeting {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+/* شبكة الوصول السريع 2x4 بأسلوب Spotify */
+.kl-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.kl-quick-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0;
+  padding-left: 0.5rem;
+  height: 58px;
+  overflow: hidden;
+  cursor: pointer;
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: right;
+  transition: transform 0.14s, border-color 0.16s, background 0.16s;
+}
+.kl-quick-tile:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-surface));
+}
+.kl-quick-tile .kl-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 0;
+  font-size: 1.15rem;
+}
+.kl-quick-tile strong {
+  flex: 1;
   font-size: 0.82rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kl-play-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.16s, transform 0.16s;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.kl-quick-tile:hover .kl-play-dot,
+.kl-card:hover .kl-play-dot {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.kl-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.kl-shelf-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.kl-shelf-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+  gap: 0.72rem;
+}
+
+.kl-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: right;
+  transition: border-color 0.16s, transform 0.14s, background 0.16s;
+}
+.kl-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.kl-card-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+.kl-card-art-wrap .kl-avatar {
+  width: 100%;
+  height: 100%;
+  font-size: 2rem;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+}
+.kl-card-art-wrap .kl-play-dot {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  width: 40px;
+  height: 40px;
+}
+.kl-card strong {
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kl-card span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* صفحة القارئ (Artist View) */
+.kl-artist-hero {
+  border-radius: 18px;
+  padding: 1.35rem 1.2rem;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, var(--bg-card)), var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border-color));
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.kl-artist-hero .kl-avatar {
+  width: 124px;
+  height: 124px;
+  font-size: 2.8rem;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+}
+.kl-artist-info { flex: 1; min-width: 180px; }
+.kl-verified {
+  font-size: 0.78rem;
   font-weight: 800;
   color: var(--accent);
   margin-bottom: 0.25rem;
 }
-
-.listen-hero h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.55rem;
+.kl-artist-info h2 {
+  margin: 0 0 0.3rem;
+  font-size: clamp(1.35rem, 3vw, 2.1rem);
+  font-weight: 900;
 }
-
-.listen-hero p {
+.kl-artist-info p {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 0.92rem;
-}
-
-.listen-count-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.78rem;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  color: #34d399;
-  font-size: 0.82rem;
-  font-weight: 700;
-  margin-top: 0.5rem;
-}
-
-/* بطاقة تابع استماعك */
-.listen-resume-card {
-  background: var(--bg-card);
-  border: 1px solid var(--accent);
-  border-radius: 18px;
-  padding: 1rem 1.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-
-.listen-resume-info {
-  flex: 1;
-  min-width: 220px;
-}
-
-.listen-resume-tag {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--accent);
-  display: block;
-  margin-bottom: 0.2rem;
-}
-
-.listen-resume-title {
-  font-size: 1.15rem;
-  font-weight: 800;
-  margin: 0 0 0.15rem;
-}
-
-.listen-resume-sub {
-  font-size: 0.86rem;
-  color: var(--text-muted);
-  margin: 0 0 0.5rem;
-}
-
-.listen-resume-track {
-  width: 100%;
-  max-width: 340px;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-.listen-resume-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 999px;
-  transition: width 0.3s ease;
-}
-
-/* شبكة الوصول السريع (4 بطاقات) */
-.listen-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0.75rem;
-  margin-bottom: 1.1rem;
-}
-
-.listen-quick-tile {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 0.9rem 0.85rem;
-  text-align: right;
-  cursor: pointer;
-  color: var(--text);
-  font-family: inherit;
-  transition: all 0.2s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.listen-quick-tile:hover,
-.listen-quick-tile.active {
-  border-color: var(--accent);
-  background: rgba(224, 176, 75, 0.1);
-  transform: translateY(-2px);
-}
-
-.listen-quick-icon {
-  font-size: 1.45rem;
-}
-
-.listen-quick-title {
-  font-weight: 800;
-  font-size: 0.95rem;
-}
-
-.listen-quick-sub {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-/* المشغل الاحترافي */
-.pro-player-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 0.9rem 1.05rem;
-  margin-bottom: 0.9rem;
-}
-
-.pro-player-card.fullscreen-mode {
-  position: fixed;
-  inset: 0;
-  z-index: 9500;
-  border-radius: 0;
-  margin: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background: var(--bg-main, #0b1220);
-  padding: 2rem 1.5rem;
-}
-
-.pro-player-top {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  flex-wrap: nowrap;
-}
-
-.pro-artwork {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent), #0f766e);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Amiri', serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #0f172a;
-  flex-shrink: 0;
-  overflow: hidden;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
-}
-
-.pro-track-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.pro-track-surah {
-  font-family: 'Amiri', serif;
-  font-size: 1.18rem;
-  line-height: 1.3;
-  font-weight: 700;
-  color: var(--accent);
-  margin: 0;
-}
-
-.pro-track-reciter {
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.pro-track-badges {
-  display: flex;
-  gap: 0.3rem;
-  flex-wrap: wrap;
-  margin-top: 0.12rem;
-}
-
-.pro-mini-badge {
-  font-size: 0.74rem;
-  padding: 0.14rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-.pro-progress-wrap {
-  margin: 0.6rem 0 0.5rem;
-}
-
-.pro-range {
-  width: 100%;
-  accent-color: var(--accent);
-  cursor: pointer;
-  height: 6px;
-}
-
-.pro-time-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  margin-top: 0.3rem;
-}
-
-.pro-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  flex-wrap: wrap;
-}
-
-.pro-btn {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  padding: 0.38rem 0.72rem;
-  border-radius: 999px;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 0.8rem;
-  transition: all 0.2s ease;
-}
-
-.pro-btn:hover {
-  border-color: var(--accent);
-}
-
-.pro-btn.active {
-  background: rgba(224, 176, 75, 0.2);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.pro-btn-main {
-  background: var(--accent);
-  color: #0f172a;
-  border-color: var(--accent);
-  padding: 0.48rem 1.15rem;
-  font-size: 0.88rem;
-}
-
-/* مؤقت النوم التفاعلي */
-.sleep-pills-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-  margin-top: 0.6rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--border);
-}
-
-.sleep-countdown-pill {
-  margin-right: auto;
-  font-size: 0.84rem;
-  font-weight: 800;
-  color: #34d399;
-}
-
-/* لوحات الأقسام الفرعية */
-.listen-subpanel {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 1.2rem;
-  margin-bottom: 1.1rem;
-}
-
-.listen-subpanel[hidden] {
-  display: none !important;
-}
-
-.listen-controls-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.8rem;
-  align-items: end;
-}
-
-.listen-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.listen-field label {
   font-size: 0.84rem;
   color: var(--text-muted);
-  font-weight: 700;
 }
 
-.listen-select,
-.listen-input {
-  width: 100%;
-  padding: 0.65rem 0.85rem;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--bg-main, rgba(15, 23, 42, 0.45));
-  color: var(--text);
-  font-family: inherit;
-  font-size: 0.92rem;
-}
-
-.listen-filter-pills {
+.kl-action-bar {
   display: flex;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.85rem;
-}
-
-.listen-filter-pill {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  padding: 0.42rem 0.9rem;
-  border-radius: 999px;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 0.84rem;
-}
-
-.listen-filter-pill.active {
-  background: var(--accent);
-  color: #0f172a;
-  border-color: var(--accent);
-}
-
-/* اقتراحات ذكية */
-.smart-suggestions-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 0.7rem;
-  margin-bottom: 1.1rem;
-}
-
-.smart-suggest-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 0.85rem 1rem;
-  cursor: pointer;
-  text-align: right;
-  color: var(--text);
-  font-family: inherit;
-  transition: border-color 0.2s ease, transform 0.15s ease;
-}
-
-.smart-suggest-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-
-.smart-suggest-card strong {
-  display: block;
-  font-size: 0.94rem;
-  margin-bottom: 0.2rem;
-}
-
-.smart-suggest-card span {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-/* استمع وتابع (تمييز الآية بالأزرق) */
-.follow-verses-box {
-  max-height: 310px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.follow-verse-item {
-  padding: 0.65rem 0.85rem;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.02);
-  font-family: 'Amiri', serif;
-  font-size: 1.25rem;
-  line-height: 1.95;
-  cursor: pointer;
-  text-align: right;
-  color: var(--text);
-  transition: all 0.2s ease;
-}
-
-.follow-verse-item:hover {
-  border-color: rgba(59, 130, 246, 0.5);
-}
-
-.follow-verse-item.active-blue {
-  background: rgba(59, 130, 246, 0.18);
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
-}
-
-/* الإذاعات */
-.radio-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: center;
   gap: 0.65rem;
-  max-height: 290px;
-  overflow-y: auto;
-  margin-top: 0.75rem;
+  flex-wrap: wrap;
 }
-
-.radio-station-btn {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 12px;
-  padding: 0.7rem 0.85rem;
-  text-align: right;
-  color: var(--text);
-  font-family: inherit;
+.kl-big-play {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 1.2rem;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.radio-station-btn.active {
-  border-color: #34d399;
-  background: rgba(16, 185, 129, 0.14);
-}
-
-.radio-live-dot {
-  color: #34d399;
-  font-size: 0.76rem;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-/* إحصائيات الاستماع */
-.listen-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  place-items: center;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent);
 }
-
-.listen-stat-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 0.85rem;
-  text-align: center;
-}
-
-.listen-stat-val {
-  display: block;
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--accent);
-}
-
-.listen-stat-lbl {
+.kl-outline-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  font-family: inherit;
   font-size: 0.82rem;
-  color: var(--text-muted);
+  font-weight: 700;
+  cursor: pointer;
 }
-
-/* المشغل المصغر الثابت أسفل الشاشة */
-.kon-mini-player {
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  right: 16px;
-  max-width: 720px;
-  margin: 0 auto;
-  z-index: 9400;
-  background: var(--bg-card, #111827);
-  border: 1px solid var(--accent);
-  border-radius: 16px;
-  padding: 0.65rem 0.95rem;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  backdrop-filter: blur(12px);
-}
-
-@media (max-width: 1024px) {
-  .kon-mini-player {
-    bottom: 74px;
-  }
-}
-
-.kon-mini-player[hidden] {
-  display: none !important;
-}
-
-.kon-mini-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.kon-mini-title {
-  font-weight: 800;
-  font-size: 0.92rem;
+.kl-outline-btn.active {
+  border-color: var(--accent);
   color: var(--accent);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.kon-mini-sub {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.kon-mini-actions {
-  display: flex;
+.kl-track-table { display: flex; flex-direction: column; gap: 2px; }
+.kl-track-head, .kl-track-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 86px 42px;
   align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
+  gap: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
 }
-
-
-/* تنظيم احترافي متجاوب للهاتف (Mobile-First Polish) */
-@media (max-width: 768px) {
-  .listen-hero {
-    padding: 0.95rem 1rem;
-    border-radius: 16px;
-    gap: 0.65rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .listen-hero h2 {
-    font-size: 1.25rem;
-  }
-
-  .listen-hero p {
-    font-size: 0.82rem;
-    line-height: 1.5;
-  }
-
-  .listen-hero .back-home-btn {
-    width: 100%;
-    text-align: center;
-    padding: 0.5rem 0.85rem;
-    font-size: 0.85rem;
-  }
-
-  .listen-resume-card {
-    padding: 0.85rem 0.95rem;
-    border-radius: 14px;
-    gap: 0.65rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .listen-resume-card .pro-btn-main {
-    width: 100%;
-    text-align: center;
-  }
-
-  /* شبكة 2×2 متناسقة على الموبايل */
-  .listen-quick-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.55rem;
-    margin-bottom: 0.8rem;
-  }
-
-  .listen-quick-tile {
-    padding: 0.7rem 0.75rem;
-    border-radius: 14px;
-    gap: 0.15rem;
-  }
-
-  .listen-quick-icon {
-    font-size: 1.25rem;
-  }
-
-  .listen-quick-title {
-    font-size: 0.86rem;
-  }
-
-  .listen-quick-sub {
-    font-size: 0.72rem;
-  }
-
-  .listen-subpanel {
-    padding: 0.85rem;
-    border-radius: 16px;
-    margin-bottom: 0.8rem;
-  }
-
-  /* شريط أفقي قابل للتمرير للأزرار دون تكدّس */
-  .listen-filter-pills,
-  .sleep-pills-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 0.25rem;
-  }
-
-  .listen-filter-pills::-webkit-scrollbar,
-  .sleep-pills-bar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .listen-filter-pill,
-  .sleep-pills-bar .pro-btn {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-
-  .listen-controls-grid {
-    grid-template-columns: 1fr;
-    gap: 0.65rem;
-  }
-
-  /* تنظيم المشغل على الموبايل */
-  .pro-player-card {
-    padding: 0.85rem;
-    border-radius: 16px;
-  }
-
-  .pro-player-top {
-    gap: 0.6rem;
-    align-items: center;
-  }
-
-  .pro-artwork {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    font-size: 1.15rem;
-  }
-
-  .pro-track-surah {
-    font-size: 1.2rem;
-  }
-
-  .pro-track-reciter {
-    font-size: 0.78rem;
-  }
-
-  .pro-track-badges {
-    gap: 0.35rem;
-  }
-
-  .pro-controls-row {
-    gap: 0.4rem;
-  }
-
-  .pro-btn {
-    padding: 0.38rem 0.65rem;
-    font-size: 0.76rem;
-  }
-
-  .pro-btn-main {
-    padding: 0.48rem 1rem;
-    font-size: 0.84rem;
-  }
-
-  /* اقتراحات ذكية 2×2 على الموبايل */
-  .smart-suggestions-row {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.55rem;
-  }
-
-  .smart-suggest-card {
-    padding: 0.7rem;
-    border-radius: 14px;
-  }
-
-  .smart-suggest-card strong {
-    font-size: 0.82rem;
-  }
-
-  .smart-suggest-card span {
-    font-size: 0.72rem;
-  }
-
-  /* المشغل المصغر على الموبايل */
-  .kon-mini-player {
-    left: 10px;
-    right: 10px;
-    padding: 0.5rem 0.7rem;
-    border-radius: 14px;
-  }
-
-  #miniBack10Btn,
-  #miniFwd10Btn {
-    display: none;
-  }
+.kl-track-head {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
 }
+.kl-track-row {
+  cursor: pointer;
+  transition: background 0.14s;
+}
+.kl-track-row:hover { background: var(--bg-surface); }
+.kl-track-row.playing {
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg-surface));
+}
+.kl-track-row.playing .kl-track-title,
+.kl-track-row.playing .kl-track-num {
+  color: var(--accent);
+}
+.kl-track-num { text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+.kl-track-title { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-track-sub { font-size: 0.74rem; color: var(--text-muted); }
+.kl-track-meta { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; }
+.kl-heart-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.08rem;
+  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.kl-heart-btn.liked { color: var(--accent); }
 
-/* بطاقات مقارنة القراء والبحث الصوتي والاستماع الجماعي */
-.listen-feature-box {
+/* عمود يُشغَّل الآن (الكمبيوتر) */
+.kl-npanel {
+  grid-area: klnp;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: calc(100dvh - 230px);
+  position: sticky;
+  top: 0.65rem;
+  overflow-y: auto;
+}
+.kl-npanel .kl-avatar {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  font-size: 3.4rem;
+}
+.kl-info-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 14px;
-  padding: 0.85rem;
-  margin-top: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
 }
+.kl-info-card h5 { margin: 0 0 0.25rem; font-size: 0.86rem; color: var(--accent); }
+.kl-info-card p { margin: 0; color: var(--text-muted); }
 
-.listen-compare-row {
+/* المشغل السفلي الثابت (الكمبيوتر والتابلت) */
+.kl-player-bar {
+  position: fixed;
+  right: 12px;
+  left: 12px;
+  bottom: 10px;
+  z-index: 950;
+  height: 76px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-  margin-bottom: 0.6rem;
+  grid-template-columns: minmax(170px, 1fr) minmax(260px, 1.8fr) minmax(150px, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.9rem;
+}
+.kl-player-bar[hidden] { display: none !important; }
+
+.kl-pl-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  cursor: pointer;
+}
+.kl-pl-info .kl-avatar { width: 48px; height: 48px; font-size: 1.15rem; }
+.kl-pl-text { min-width: 0; flex: 1; }
+.kl-pl-text strong { display: block; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-pl-text span { display: block; font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.kl-pl-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+.kl-pl-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.kl-ctrl {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+}
+.kl-ctrl:hover, .kl-ctrl.active { color: var(--accent); }
+.kl-play-main {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 0.95rem;
 }
 
-.listen-room-badge {
-  display: inline-block;
-  background: rgba(16, 185, 129, 0.14);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+.kl-scrub {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 480px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.kl-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
   border-radius: 999px;
-  padding: 0.22rem 0.65rem;
-  font-size: 0.78rem;
-  font-weight: 700;
+  background: color-mix(in srgb, var(--text-muted) 32%, transparent);
+  outline: none;
+  cursor: pointer;
+}
+.kl-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
-@media (max-width: 640px) {
-  .listen-compare-row {
-    grid-template-columns: 1fr;
+.kl-pl-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+.kl-speed-pill {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 999px;
+  padding: 0.22rem 0.6rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* شاشة المشغل الكاملة (تُفتح عند النقر على المشغل المصغر أو زر التكبير) */
+.kl-full-player {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--bg-body)) 0%, var(--bg-body) 65%);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kl-full-player.open { transform: translateY(0); }
+.kl-fp-top { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 0.9rem; }
+.kl-fp-art { width: min(76vw, 310px); aspect-ratio: 1 / 1; margin: 0 auto; font-size: 4.2rem; box-shadow: 0 20px 48px rgba(0,0,0,0.28); }
+.kl-fp-meta, .kl-fp-controls { width: 100%; max-width: 440px; margin: 0 auto; }
+.kl-fp-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
+.kl-fp-meta h2 { margin: 0; font-size: 1.4rem; font-weight: 900; }
+.kl-fp-meta p { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.9rem; }
+.kl-fp-btns { display: flex; align-items: center; justify-content: space-between; margin: 0.9rem 0; }
+.kl-fp-play { width: 62px; height: 62px; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-contrast); font-size: 1.5rem; display: grid; place-items: center; cursor: pointer; }
+
+/* التابلت: عمودان */
+@media (max-width: 1120px) {
+  .kl-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-areas:
+      "kltop kltop"
+      "klside klmain";
   }
+  .kl-npanel { display: none; }
+  .kl-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* الجوال: تنظيم Spotify للجوال + مشغل مصغر عائم فوق الشريط السفلي للتطبيق */
+@media (max-width: 900px) {
+  .kl-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "kltop"
+      "klmain";
+    padding-bottom: 146px;
+  }
+  .kl-sidebar { display: none; }
+  .kl-main { padding: 0.85rem; }
+  .kl-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  .kl-quick-tile { height: 52px; }
+  .kl-quick-tile .kl-avatar { width: 52px; height: 52px; }
+  .kl-play-dot { display: none !important; }
+  .kl-shelf-row {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 0.6rem;
+    scrollbar-width: none;
+    padding-bottom: 0.2rem;
+  }
+  .kl-shelf-row::-webkit-scrollbar { display: none; }
+  .kl-card { min-width: 142px; max-width: 142px; scroll-snap-align: start; }
+  .kl-artist-hero { flex-direction: column; align-items: center; text-align: center; }
+  .kl-track-head, .kl-track-row { grid-template-columns: 28px minmax(0, 1fr) 38px; }
+  .kl-track-meta { display: none; }
+
+  /* المشغل المصغر العائم فوق الشريط السفلي لـ «كن مع الله» */
+  .kl-player-bar {
+    right: 8px;
+    left: 8px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    height: 58px;
+    border-radius: 14px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0 0.65rem;
+    gap: 0.45rem;
+  }
+  .kl-pl-right, .kl-scrub, .kl-pl-btns .kl-ctrl { display: none !important; }
+  .kl-pl-center { justify-self: end; }
+  .kl-pl-info .kl-avatar { width: 42px; height: 42px; }
 }
