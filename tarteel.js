@@ -181,6 +181,8 @@
   let preloadedPageNum = null;     // الصفحة التالية محمّلة مسبقًا لقلب فوري بدون تأخير
   let preloadedAyahs = null;
   let detectBufferTokens = [];     // ذاكرة تراكمية لأول كلمات التلاوة
+  let highestLoadedPage = 0;       // آخر صفحة مضافة في العرض المتتابع
+  let isAppendingPage = false;     // منع التكرار أثناء تحميل الصفحة التالية
   let sessionCorrect = 0;
   let sessionMistakes = 0;
   let lastBeepAt = 0;
@@ -383,6 +385,8 @@
       preloadedPageNum = null;
       preloadedAyahs = null;
       detectBufferTokens = [];
+      highestLoadedPage = 0;
+      isAppendingPage = false;
       ayahsData = [];
       flatWords = [];
       screen = 'choose';
@@ -397,6 +401,8 @@
         preloadedPageNum = null;
         preloadedAyahs = null;
         detectBufferTokens = [];
+        highestLoadedPage = 0;
+        isAppendingPage = false;
         ayahsData = [];
         flatWords = [];
         renderMemorize();
@@ -412,6 +418,28 @@
       if (btn) btn.textContent = isNightMushaf ? '☀️' : '🌙';
     };
     document.getElementById('trMicBtn').onclick = () => (isListening ? stopListening() : startListening());
+
+    // دعم السحب الأفقي RTL (نفس قسم المصحف: اسحب يمين ← التالية، اسحب يسار ← السابقة)
+    const fsBody = document.getElementById('trFsBody');
+    if (fsBody) {
+      let sx = 0, sy = 0;
+      fsBody.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      fsBody.addEventListener('touchend', (e) => {
+        if (!pageLoaded || !e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        if (dx > 0 && currentPage < TOTAL_PAGES) {
+          loadPage(currentPage + 1, null, null, [], 'next');
+        } else if (dx < 0 && currentPage > 1) {
+          loadPage(currentPage - 1, null, null, [], 'prev');
+        }
+      }, { passive: true });
+    }
 
     if (pageLoaded) renderPageAyahs();
   }
@@ -572,9 +600,73 @@
     } catch {}
   }
 
-  async function loadPage(pageNum, targetSurah = null, targetAyah = null, initialTokens = []) {
+  // إضافة الصفحة التالية أسفل الصفحة الحالية (مصحف صفحات متتابعة بدون تقليب مفاجئ)
+  async function appendNextPage() {
+    const nextPg = highestLoadedPage + 1;
+    if (isAppendingPage || nextPg > TOTAL_PAGES || !pageLoaded) return;
+    isAppendingPage = true;
+    try {
+      let nextAyahs = [];
+      if (preloadedPageNum === nextPg && Array.isArray(preloadedAyahs) && preloadedAyahs.length) {
+        nextAyahs = preloadedAyahs;
+        preloadedPageNum = null;
+        preloadedAyahs = null;
+      } else {
+        const res = await fetch(`https://api.alquran.cloud/v1/page/${nextPg}/ar.alafasy`);
+        if (!res.ok) return;
+        const json = await res.json();
+        nextAyahs = (json.data && Array.isArray(json.data.ayahs)) ? json.data.ayahs : [];
+      }
+      if (!nextAyahs.length) return;
+
+      highestLoadedPage = nextPg;
+      currentPage = nextPg;
+      lastPage = nextPg;
+      try { localStorage.setItem(LAST_PAGE_KEY, String(nextPg)); } catch {}
+
+      const fLbl = document.getElementById('trFsFooter');
+      if (fLbl) fLbl.textContent = `صفحة ${toArabicDigits(nextPg)}`;
+
+      const baseAyahOffset = ayahsData.length;
+      ayahsData = ayahsData.concat(nextAyahs);
+
+      nextAyahs.forEach((ayah, localIdx) => {
+        const aIdx = baseAyahOffset + localIdx;
+        const surahNum = ayah.surah ? ayah.surah.number : 1;
+        let text = String(ayah.text || '').trim();
+        if (surahNum !== 1 && surahNum !== 9 && ayah.numberInSurah === 1) {
+          text = text.replace(/^بِسْمِ\s+اللَّهِ\s+الرَّحْمَٰنِ\s+الرَّحِيمِ\s*/u, '');
+        }
+        text.split(/\s+/).filter(Boolean).forEach((w, wIdx) => {
+          flatWords.push({
+            id: `${surahNum}-${ayah.numberInSurah}-${wIdx}`,
+            raw: w,
+            norm: normalizeArabic(w),
+            surahNum,
+            surahName: ayah.surah ? ayah.surah.name : '',
+            page: nextPg,
+            ayahIndex: aIdx,
+            ayahNum: ayah.numberInSurah,
+            audioUrl: ayah.audio || `https://everyayah.com/data/Alafasy_128kbps/${String(surahNum).padStart(3, '0')}${String(ayah.numberInSurah).padStart(3, '0')}.mp3`,
+            revealed: false,
+            checkedOk: false,
+            mistakeNow: false
+          });
+        });
+      });
+
+      renderPageAyahs();
+      // تجهيز الصفحة التي تليها في الخلفية فورًا
+      if (nextPg < TOTAL_PAGES) preloadNextPage(nextPg + 1);
+    } catch {} finally {
+      isAppendingPage = false;
+    }
+  }
+
+  async function loadPage(pageNum, targetSurah = null, targetAyah = null, initialTokens = [], slideDir = '') {
     const clamped = Math.max(1, Math.min(TOTAL_PAGES, Number(pageNum) || 1));
     currentPage = clamped;
+    highestLoadedPage = clamped;
     lastPage = clamped;
     try { localStorage.setItem(LAST_PAGE_KEY, String(clamped)); } catch {}
     pageLoaded = true;
@@ -649,6 +741,16 @@
 
     renderPageAyahs();
     updateMemStats();
+    const bEl = document.getElementById('trFsBody');
+    if (bEl) {
+      bEl.scrollTop = 0;
+      if (slideDir === 'next' || slideDir === 'prev') {
+        bEl.classList.remove('tr-slide-next', 'tr-slide-prev');
+        void bEl.offsetWidth;
+        bEl.classList.add(slideDir === 'next' ? 'tr-slide-next' : 'tr-slide-prev');
+      }
+    }
+    if (clamped < TOTAL_PAGES) preloadNextPage(clamped + 1);
   }
 
   function getHistCls(id) {
@@ -679,8 +781,25 @@
     flow.innerHTML = '';
     let lastAyahIdx = -1;
     let lastSurah = -1;
+    let lastPageSeen = flatWords.length ? flatWords[0].page : currentPage;
 
     flatWords.forEach((w, idx) => {
+      if (w.page && w.page !== lastPageSeen) {
+        if (lastAyahIdx !== -1 && idx > 0 && flatWords[idx - 1].ayahIndex !== w.ayahIndex) {
+          const e = document.createElement('span');
+          e.className = 'tr-fs-ayah-num';
+          e.textContent = toArabicDigits(flatWords[idx - 1].ayahNum);
+          flow.appendChild(e);
+        }
+        const div = document.createElement('div');
+        div.className = 'tr-fs-page-divider';
+        div.textContent = `صفحة ${toArabicDigits(w.page)}`;
+        flow.appendChild(div);
+        lastPageSeen = w.page;
+        // Update header juz/surah label gracefully as pages progress
+        const fLbl = document.getElementById('trFsFooter');
+        if (fLbl && w.page >= currentPage) fLbl.textContent = `صفحة ${toArabicDigits(w.page)}`;
+      }
       if (w.surahNum !== lastSurah) {
         if (lastAyahIdx !== -1) {
           const e = document.createElement('span');
@@ -793,12 +912,18 @@
     checkComplete();
   }
 
+  let autoFlipping = false;
   function checkComplete() {
-    if (!flatWords.length || cursorIndex < flatWords.length) return;
-    if (currentPage < TOTAL_PAGES) {
-      toast(`ما شاء اللَّه! أتممت صفحة ${currentPage} — الانتقال للصفحة التالية`);
-      setTimeout(() => loadPage(currentPage + 1), 280);
-    } else {
+    if (!flatWords.length || autoFlipping) return;
+    const remaining = flatWords.length - cursorIndex;
+    if (remaining <= 1 && currentPage < TOTAL_PAGES) {
+      autoFlipping = true;
+      const nextPg = currentPage + 1;
+      setTimeout(async () => {
+        await loadPage(nextPg, null, null, [], 'next');
+        autoFlipping = false;
+      }, 260);
+    } else if (remaining <= 0 && currentPage >= TOTAL_PAGES) {
       stopListening();
       toast('ما شاء اللَّه! أتممت المصحف كاملًا 🌟');
     }
@@ -811,41 +936,70 @@
     if (resultIdx !== lastResultIdx) { lastResultIdx = resultIdx; consumedInResult = 0; }
     const fresh = toks.slice(consumedInResult);
     if (!fresh.length) return;
+
     fresh.forEach((tok) => {
       if (cursorIndex >= flatWords.length) return;
       const exp = flatWords[cursorIndex];
+
+      // مطابقة مباشرة للكلمة الحالية
       if (isFuzzyMatch(exp.norm, tok)) {
         exp.revealed = true; exp.checkedOk = true; exp.mistakeNow = false;
-        sessionCorrect += 1; fadeMistake(exp); cursorIndex += 1;
+        sessionCorrect += 1; fadeMistake(exp);
+        cursorIndex += 1;
         while (cursorIndex < flatWords.length && flatWords[cursorIndex].checkedOk) cursorIndex += 1;
-      } else if (cursorIndex + 1 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 1].norm, tok)) {
-        exp.revealed = true; exp.mistakeNow = true;
-        playErrorBeep(); recordMistake(exp);
-        cursorIndex += 1;
-        flatWords[cursorIndex].revealed = true;
-        flatWords[cursorIndex].checkedOk = true;
-        sessionCorrect += 1;
-        cursorIndex += 1;
-      } else if (cursorIndex + 2 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 2].norm, tok)) {
-        exp.revealed = true; exp.mistakeNow = true;
-        playErrorBeep(); recordMistake(exp); cursorIndex += 1;
-      } else if (cursorIndex + 3 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 3].norm, tok)) {
-        exp.revealed = true; exp.mistakeNow = true;
-        playErrorBeep(); recordMistake(exp); cursorIndex += 1;
+        return;
+      }
+
+      // بحث مرن للأمام (حتى 4 كلمات) بحيث يقفز مباشرة للكلمة الصحيحة ولا يتعثر أبدًا
+      for (let skip = 1; skip <= 4; skip++) {
+        if (cursorIndex + skip < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + skip].norm, tok)) {
+          for (let k = 0; k < skip; k++) {
+            const missed = flatWords[cursorIndex + k];
+            if (!missed.checkedOk) {
+              missed.revealed = true;
+              missed.mistakeNow = true;
+              recordMistake(missed);
+            }
+          }
+          playErrorBeep();
+          const hit = flatWords[cursorIndex + skip];
+          hit.revealed = true;
+          hit.checkedOk = true;
+          hit.mistakeNow = false;
+          sessionCorrect += 1;
+          cursorIndex = cursorIndex + skip + 1;
+          while (cursorIndex < flatWords.length && flatWords[cursorIndex].checkedOk) cursorIndex += 1;
+          return;
+        }
       }
     });
+
     consumedInResult = toks.length;
-    // تحميل الصفحة التالية مسبقًا عند تجاوز 65% من الصفحة الحالية لقلب سلس تلقائي
-    if (flatWords.length > 0 && cursorIndex / flatWords.length >= 0.65 && currentPage < TOTAL_PAGES) {
+
+    // تحميل مسبق للصفحة التالية عند تجاوز 55% من آخر صفحة محمّلة
+    const loadedRatio = flatWords.length ? (cursorIndex / flatWords.length) : 0;
+    if (loadedRatio >= 0.55 && currentPage < TOTAL_PAGES) {
       preloadNextPage(currentPage + 1);
     }
-    // تحديث موضع التمرير لمتابعة الكلمة الحالية تلقائيًا
-    const bodyEl = document.getElementById('trFsBody');
-    const curWordEl = bodyEl ? bodyEl.querySelector('.tr-fs-word.is-revealed:last-of-type') : null;
-    if (curWordEl) curWordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    // تحديث اسم السورة والصفحة في الرأس والتذييل
+    if (cursorIndex > 0 && flatWords[cursorIndex - 1]) {
+      const curW = flatWords[Math.min(cursorIndex, flatWords.length - 1)];
+      const sLbl = document.getElementById('trFsSurahLbl');
+      const fLbl = document.getElementById('trFsFooter');
+      if (sLbl && curW.surahName) sLbl.textContent = curW.surahName;
+      if (fLbl && curW.page) fLbl.textContent = `صفحة ${toArabicDigits(curW.page)}`;
+    }
+
     updateMemStats();
     renderPageAyahs();
     checkComplete();
+
+    // تمرير تلقائي سلس نحو آخر كلمة ظهرت بعد إعادة الرسم
+    const bodyEl = document.getElementById('trFsBody');
+    const revealedEls = bodyEl ? bodyEl.querySelectorAll('.tr-fs-word.is-revealed, .tr-fs-word.is-mistake') : [];
+    const lastEl = revealedEls.length ? revealedEls[revealedEls.length - 1] : null;
+    if (lastEl) lastEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function syncMicUI() {
