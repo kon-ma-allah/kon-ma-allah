@@ -10,7 +10,7 @@
   const FAV_SURAHS_KEY = 'kon_sp_fav_surahs_v1';
   const FAV_RECITERS_KEY = 'kon_sp_fav_reciters_v1';
   const PLAYLISTS_KEY = 'kon_sp_playlists_v1';
-  const PHOTOS_CACHE_KEY = 'kon_reciter_photos_v1';
+  const PHOTOS_CACHE_KEY = 'kon_reciter_photos_v2';
   const LAST_KEY = 'kon_sp_last_v1';
 
   const FALLBACK_RECITERS = [
@@ -25,8 +25,8 @@
     { id: 'qatami', name: 'ناصر القطامي', wiki: 'ناصر القطامي', server: 'https://server6.mp3quran.net/qtm/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام وقارئ سعودي بتلاوات خاشعة مميزة.' },
     { id: 'ayyub', name: 'محمد أيوب', wiki: 'محمد أيوب', server: 'https://server8.mp3quran.net/ayyub/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد النبوي الشريف رحمه الله.' },
     { id: 'basit', name: 'عبد الباسط عبد الصمد', wiki: 'عبد الباسط عبد الصمد', server: 'https://server7.mp3quran.net/basit/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'صوت السماء وأيقونة التلاوة الخالدة.' },
-    { id: 'jaber', name: 'علي جابر', wiki: 'علي جابر (إمام الحرم المكي)', server: 'https://server11.mp3quran.net/a_jbr/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد الحرام رحمه الله بصوته النقي.' },
-    { id: 'ajamy', name: 'أحمد بن علي العجمي', wiki: 'أحمد بن علي العجمي', server: 'https://server10.mp3quran.net/ajm/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'قارئ سعودي معروف بصوته الجهوري العذب.' },
+    { id: 'jaber', name: 'علي جابر', wiki: 'علي عبد الله جابر', server: 'https://server11.mp3quran.net/a_jbr/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد الحرام رحمه الله بصوته النقي.' },
+    { id: 'ajamy', name: 'أحمد بن علي العجمي', wiki: 'أحمد العجمي', server: 'https://server10.mp3quran.net/ajm/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'قارئ سعودي معروف بصوته الجهوري العذب.' },
     { id: 'hudaifi', name: 'علي الحذيفي', wiki: 'علي الحذيفي', server: 'https://server9.mp3quran.net/hthfi/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام وخطيب المسجد النبوي الشريف.' },
     { id: 'tablawi', name: 'محمد محمود الطبلاوي', wiki: 'محمد محمود الطبلاوي', server: 'https://server12.mp3quran.net/tblawi/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'أحد أعلام مدرسة التلاوة المصرية الأصيلة.' },
     { id: 'banna', name: 'محمود علي البنا', wiki: 'محمود علي البنا', server: 'https://server8.mp3quran.net/bna/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'قارئ مصري كبير بصوته الخاشع المتقن.' }
@@ -98,35 +98,48 @@
     const label = fallbackChar || (reciter && reciter.name ? reciter.name.trim()[0] : 'ق');
     const url = reciter ? photoCache[reciter.name] || photoCache[reciter.wiki] : '';
     const imgTag = url
-      ? `<img src="${url}" alt="${reciter.name}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />`
+      ? `<img src="${url}" alt="${reciter.name}" loading="lazy" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:inherit;" onerror="this.remove()" />`
       : '';
-    return `<div class="kl-avatar ${shapeClass}"><span>${label}</span>${imgTag}</div>`;
+    return `<div class="kl-avatar ${shapeClass}" style="position:relative;overflow:hidden;display:grid;place-items:center;"><span>${label}</span>${imgTag}</div>`;
   }
 
-  // جلب صور القراء الحقيقية من ويكيبيديا العربية وحفظها في الكاش
+  // جلب صور القراء الحقيقية بطلب واحد فقط من ويكيبيديا العربية (صفر أخطاء 404 في Console)
   async function loadReciterPhotos() {
-    const targets = reciters.slice(0, 16);
-    let updated = false;
-    await Promise.all(targets.map(async (r) => {
-      const key = r.wiki || r.name;
-      if (photoCache[r.name] !== undefined) return;
-      try {
-        const res = await fetch(`https://ar.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(key)}`);
-        if (!res.ok) { photoCache[r.name] = ''; return; }
-        const data = await res.json();
-        const src = data && data.thumbnail && data.thumbnail.source ? data.thumbnail.source : '';
+    const targets = reciters.slice(0, 16).filter((r) => photoCache[r.name] === undefined);
+    if (!targets.length) return;
+    try {
+      const titlesParam = targets.map((r) => r.wiki || r.name).join('|');
+      const url = `https://ar.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titlesParam)}&prop=pageimages&piprop=thumbnail&pithumbsize=320&redirects=1&format=json&origin=*`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+      const byTitle = {};
+      pages.forEach((p) => {
+        if (p && p.title && p.thumbnail && p.thumbnail.source) {
+          byTitle[p.title.trim()] = p.thumbnail.source;
+        }
+      });
+      // دعم التحويلات (redirects)
+      const redirects = (data && data.query && Array.isArray(data.query.redirects)) ? data.query.redirects : [];
+      const redirectMap = {};
+      redirects.forEach((rd) => { redirectMap[rd.from.trim()] = rd.to.trim(); });
+
+      let updated = false;
+      targets.forEach((r) => {
+        const key = (r.wiki || r.name).trim();
+        const resolved = redirectMap[key] || key;
+        const src = byTitle[resolved] || byTitle[key] || '';
         photoCache[r.name] = src;
         if (src) updated = true;
-      } catch {
-        photoCache[r.name] = '';
+      });
+      writeJson(PHOTOS_CACHE_KEY, photoCache);
+      if (updated) {
+        renderSidebar();
+        renderMain();
+        syncPlayerUI();
       }
-    }));
-    writeJson(PHOTOS_CACHE_KEY, photoCache);
-    if (updated) {
-      renderSidebar();
-      renderMain();
-      syncPlayerUI();
-    }
+    } catch {}
   }
 
   // بناء الهيكل الأساسي داخل #view-listen + المشغل السفلي والكامل في body مرة واحدة
@@ -356,7 +369,7 @@
       ? '<div class="kl-avatar sq">📻</div>'
       : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`);
     const npArt = document.getElementById('klNpArtWrap'); if (npArt) npArt.innerHTML = artNode;
-    const barArt = document.getElementById('klBarArtWrap'); if (barArt) barArt.innerHTML = isRadio ? '<div class="kl-avatar sq" style="width:48px;height:48px;">📻</div>' : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`).replace('class="kl-avatar sq"', 'class="kl-avatar sq" style="width:48px;height:48px;"');
+    const barArt = document.getElementById('klBarArtWrap'); if (barArt) barArt.innerHTML = isRadio ? '<div class="kl-avatar sq" style="width:48px;height:48px;">📻</div>' : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`).replace('style="position:relative;overflow:hidden;display:grid;place-items:center;"', 'style="position:relative;overflow:hidden;display:grid;place-items:center;width:48px;height:48px;"');
     const fpArt = document.getElementById('klFpArtWrap'); if (fpArt) fpArt.innerHTML = artNode.replace('class="kl-avatar sq"', 'class="kl-avatar sq kl-fp-art"');
 
     const bio = document.getElementById('klNpBio');
@@ -426,7 +439,7 @@
       ordered.forEach((r) => {
         html += `
           <button type="button" class="kl-lib-item ${activeView === 'reciter' && selectedReciter.id === r.id ? 'active' : ''}" data-klrec="${r.id}">
-            ${avatarHtml(r, 'round').replace('class="kl-avatar round"', 'class="kl-avatar round" style="width:42px;height:42px;"')}
+            ${avatarHtml(r, 'round').replace('style="position:relative;overflow:hidden;display:grid;place-items:center;"', 'style="position:relative;overflow:hidden;display:grid;place-items:center;width:42px;height:42px;"')}
             <div class="kl-lib-meta"><strong>${r.name}</strong><span>${r.riwayah || 'حفص عن عاصم'}</span></div>
           </button>
         `;
