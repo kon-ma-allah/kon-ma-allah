@@ -1,7 +1,9 @@
 /* ================================================================
-   قسم الاستماع — تنظيم Spotify الكامل كجزء أصيل من «كن مع الله»
-   يدعم الوضع الليلي والنهاري واستوديو المظهر، ويجلب صور القراء الحقيقية
-   من ويكيبيديا العربية تلقائياً مع حفظها مؤقتاً، مع مشغل مركزي واحد.
+   قسم الاستماع — تنظيم Spotify الكامل بهوية «كن مع الله»
+   • مكتبة كاملة من القراء (MP3Quran v3) مع Pagination + صور ويكيبيديا العربية
+   • مكتبة ضخمة من الإذاعات المباشرة (MP3Quran Radios API v3) في شبكة واضحة
+   • قوائم مختارة، أعجبني/المفضلة، وقوائم تشغيل شخصية كاملة (إنشاء/إضافة/حذف/تشغيل)
+   • مشغل صوت مركزي واحد لا يتوقف عند التنقل، ويدعم الوضع الليلي واستوديو المظهر
    ================================================================ */
 (function () {
   const container = document.getElementById('view-listen');
@@ -10,7 +12,7 @@
   const FAV_SURAHS_KEY = 'kon_sp_fav_surahs_v1';
   const FAV_RECITERS_KEY = 'kon_sp_fav_reciters_v1';
   const PLAYLISTS_KEY = 'kon_sp_playlists_v1';
-  const PHOTOS_CACHE_KEY = 'kon_reciter_photos_v2';
+  const PHOTOS_CACHE_KEY = 'kon_reciter_photos_v3';
   const LAST_KEY = 'kon_sp_last_v1';
 
   const FALLBACK_RECITERS = [
@@ -29,7 +31,11 @@
     { id: 'ajamy', name: 'أحمد بن علي العجمي', wiki: 'أحمد العجمي', server: 'https://server10.mp3quran.net/ajm/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'قارئ سعودي معروف بصوته الجهوري العذب.' },
     { id: 'hudaifi', name: 'علي الحذيفي', wiki: 'علي الحذيفي', server: 'https://server9.mp3quran.net/hthfi/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام وخطيب المسجد النبوي الشريف.' },
     { id: 'tablawi', name: 'محمد محمود الطبلاوي', wiki: 'محمد محمود الطبلاوي', server: 'https://server12.mp3quran.net/tblawi/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'أحد أعلام مدرسة التلاوة المصرية الأصيلة.' },
-    { id: 'banna', name: 'محمود علي البنا', wiki: 'محمود علي البنا', server: 'https://server8.mp3quran.net/bna/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'قارئ مصري كبير بصوته الخاشع المتقن.' }
+    { id: 'banna', name: 'محمود علي البنا', wiki: 'محمود علي البنا', server: 'https://server8.mp3quran.net/bna/', country: 'مصر', riwayah: 'حفص عن عاصم', bio: 'قارئ مصري كبير بصوته الخاشع المتقن.' },
+    { id: 'juhany', name: 'عبد الله عواد الجهني', wiki: 'عبد الله عواد الجهني', server: 'https://server13.mp3quran.net/jhn/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام المسجد الحرام بمكة المكرمة.' },
+    { id: 'baleela', name: 'بندر بليلة', wiki: 'بندر بليلة', server: 'https://server6.mp3quran.net/balilah/', country: 'السعودية', riwayah: 'حفص عن عاصم', bio: 'إمام وخطيب المسجد الحرام.' },
+    { id: 'abkar', name: 'إدريس أبكر', wiki: 'إدريس أبكر', server: 'https://server6.mp3quran.net/abkr/', country: 'اليمن', riwayah: 'حفص عن عاصم', bio: 'قارئ وإمام معروف بصوته المؤثر.' },
+    { id: 'fares', name: 'فارس عباد', wiki: 'فارس عباد', server: 'https://server8.mp3quran.net/frs_a/', country: 'اليمن', riwayah: 'حفص عن عاصم', bio: 'قارئ يمني يتميز بتلاوته الخاشعة.' }
   ];
 
   const FALLBACK_SURAHS = [
@@ -41,33 +47,50 @@
     { number: 113, name: 'الفلق', numberOfAyahs: 5 }, { number: 114, name: 'الناس', numberOfAyahs: 6 }
   ];
 
-  const RADIOS = [
+  const FALLBACK_RADIOS = [
     { id: 'r_cairo', name: 'إذاعة القرآن الكريم — القاهرة', url: 'https://stream.radiojar.com/8s5u5tpdtwzuv', country: 'مصر' },
-    { id: 'r_makkah', name: 'إذاعة القرآن الكريم — مكة المكرمة', url: 'https://backup.qurango.net/radio/tarateel', country: 'السعودية' },
+    { id: 'r_tarateel', name: 'إذاعة تراتيل قصيرة', url: 'https://backup.qurango.net/radio/tarateel', country: 'مباشر' },
     { id: 'r_afasy', name: 'إذاعة مشاري العفاسي', url: 'https://backup.qurango.net/radio/mishary_alafasi', country: 'الكويت' },
     { id: 'r_maher', name: 'إذاعة ماهر المعيقلي', url: 'https://backup.qurango.net/radio/maher', country: 'السعودية' },
+    { id: 'r_yasser', name: 'إذاعة ياسر الدوسري', url: 'https://backup.qurango.net/radio/yasser_aldosari', country: 'السعودية' },
+    { id: 'r_sudais', name: 'إذاعة عبد الرحمن السديس', url: 'https://backup.qurango.net/radio/abdulrahman_alsudaes', country: 'السعودية' },
     { id: 'r_husary', name: 'إذاعة محمود خليل الحصري', url: 'https://backup.qurango.net/radio/mahmoud_khalil_alhussary', country: 'مصر' },
-    { id: 'r_minsh', name: 'إذاعة محمد صديق المنشاوي', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi', country: 'مصر' }
+    { id: 'r_minsh', name: 'إذاعة محمد صديق المنشاوي', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi', country: 'مصر' },
+    { id: 'r_basit', name: 'إذاعة عبد الباسط عبد الصمد', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad', country: 'مصر' },
+    { id: 'r_shuraim', name: 'إذاعة سعود الشريم', url: 'https://backup.qurango.net/radio/saud_alshuraim', country: 'السعودية' },
+    { id: 'r_ghamdi', name: 'إذاعة سعد الغامدي', url: 'https://backup.qurango.net/radio/saad_alghamdi', country: 'السعودية' },
+    { id: 'r_qatami', name: 'إذاعة ناصر القطامي', url: 'https://backup.qurango.net/radio/nasser_alqatami', country: 'السعودية' },
+    { id: 'r_ajamy', name: 'إذاعة أحمد العجمي', url: 'https://backup.qurango.net/radio/ahmad_alajmy', country: 'السعودية' },
+    { id: 'r_abkar', name: 'إذاعة إدريس أبكر', url: 'https://backup.qurango.net/radio/idrees_abkr', country: 'اليمن' },
+    { id: 'r_fares', name: 'إذاعة فارس عباد', url: 'https://backup.qurango.net/radio/fares_abbad', country: 'اليمن' },
+    { id: 'r_ayyub', name: 'إذاعة محمد أيوب', url: 'https://backup.qurango.net/radio/mohammed_ayyub', country: 'السعودية' }
   ];
 
   const MIXES = [
-    { id: 'mix_fajr', title: 'تلاوات الفجر', desc: 'سور قصيرة وخاشعة لبدء يومك', surahs: [36, 55, 67, 56], reciterId: 'yasser' },
+    { id: 'mix_fajr', title: 'تلاوات الفجر', desc: 'سور قصيرة وخاشعة لبدء يومك', surahs: [36, 55, 67, 56, 78, 87], reciterId: 'yasser' },
     { id: 'mix_sleep', title: 'قبل النوم', desc: 'سكينة وهدوء للقلب قبل النوم', surahs: [67, 56, 18, 112, 113, 114], reciterId: 'maher' },
-    { id: 'mix_jumua', title: 'سورة الكهف والجمعة', desc: 'أشهر تلاوات يوم الجمعة', surahs: [18, 19, 1], reciterId: 'alafasy' },
-    { id: 'mix_haram', title: 'تلاوات الحرمين', desc: 'أجواء مكة والمدينة بصوت الأئمة', surahs: [1, 2, 3], reciterId: 'sudais' }
+    { id: 'mix_jumua', title: 'سورة الكهف والجمعة', desc: 'أشهر تلاوات يوم الجمعة', surahs: [18, 19, 1, 87, 88], reciterId: 'alafasy' },
+    { id: 'mix_haram', title: 'تلاوات الحرمين', desc: 'أجواء مكة والمدينة بصوت الأئمة', surahs: [1, 2, 3, 55, 67], reciterId: 'sudais' },
+    { id: 'mix_egypt', title: 'مدرسة مصر الخالدة', desc: 'روائع الحصري والمنشاوي وعبد الباسط', surahs: [1, 12, 19, 36, 55], reciterId: 'minshawi' },
+    { id: 'mix_short', title: 'جزء عمّ المختار', desc: 'سور قصيرة للمراجعة والحفظ', surahs: [78, 93, 94, 97, 108, 112, 113, 114], reciterId: 'husary' }
   ];
 
   const audio = new Audio();
   audio.preload = 'metadata';
 
   let reciters = [...FALLBACK_RECITERS];
+  let radios = [...FALLBACK_RADIOS];
   let surahs = [...FALLBACK_SURAHS];
   let photoCache = readJson(PHOTOS_CACHE_KEY, {});
-  let activeView = 'home'; // 'home' | 'reciter' | 'radios' | 'library' | 'mix'
+  let recitersVisibleCount = 24;
+  let radiosVisibleCount = 24;
+
+  let activeView = 'home'; // 'home' | 'reciter' | 'radios' | 'library' | 'mix' | 'playlist'
   let homeChip = 'all';
   let libFilter = 'all';
   let selectedReciter = reciters[0];
   let selectedMix = MIXES[0];
+  let selectedPlaylistId = null;
   let currentTrack = { type: 'surah', reciter: reciters[0], surah: surahs[0], url: '' };
   let isShuffle = false;
   let isRepeat = false;
@@ -87,68 +110,175 @@
   function pad3(n) { return String(n).padStart(3, '0'); }
   function getFavSurahs() { return readJson(FAV_SURAHS_KEY, []); }
   function getFavReciters() { return readJson(FAV_RECITERS_KEY, []); }
-  function getPlaylists() { return readJson(PLAYLISTS_KEY, [{ id: 'pl_fav', name: 'تلاوات أحبها', items: [] }]); }
+  function getPlaylists() { return readJson(PLAYLISTS_KEY, []); }
+  function savePlaylists(list) { writeJson(PLAYLISTS_KEY, list); }
   function trackKey(recId, surahNum) { return `${recId}__${surahNum}`; }
   function isLiked() {
     if (currentTrack.type !== 'surah') return false;
     return getFavSurahs().includes(trackKey(currentTrack.reciter.id, currentTrack.surah.number));
   }
-
-  function avatarHtml(reciter, shapeClass = 'round', fallbackChar = '') {
-    const label = fallbackChar || (reciter && reciter.name ? reciter.name.trim()[0] : 'ق');
-    const url = reciter ? photoCache[reciter.name] || photoCache[reciter.wiki] : '';
-    const imgTag = url
-      ? `<img src="${url}" alt="${reciter.name}" loading="lazy" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:inherit;" onerror="this.remove()" />`
-      : '';
-    return `<div class="kl-avatar ${shapeClass}" style="position:relative;overflow:hidden;display:grid;place-items:center;"><span>${label}</span>${imgTag}</div>`;
+  function escAttr(str) {
+    return String(str || '').replace(/"/g, '&quot;');
   }
 
-  // جلب صور القراء الحقيقية بطلب واحد فقط من ويكيبيديا العربية (صفر أخطاء 404 في Console)
-  async function loadReciterPhotos() {
-    const targets = reciters.slice(0, 16).filter((r) => photoCache[r.name] === undefined);
+  function avatarHtml(reciter, shapeClass = 'round', fallbackChar = '', sizeStyle = '') {
+    const label = fallbackChar || (reciter && reciter.name ? reciter.name.trim()[0] : 'ق');
+    const url = reciter ? (photoCache[reciter.name] || photoCache[reciter.wiki] || '') : '';
+    const imgTag = url
+      ? `<img src="${escAttr(url)}" alt="${escAttr(reciter.name)}" loading="lazy" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:inherit;" onerror="this.remove()" />`
+      : '';
+    return `<div class="kl-avatar ${shapeClass}" style="position:relative;overflow:hidden;display:grid;place-items:center;${sizeStyle}"><span>${label}</span>${imgTag}</div>`;
+  }
+
+  // جلب صور القراء الحقيقية بدفعات ≤ 40 من ويكيبيديا العربية (صفر أخطاء 404)
+  let loadingPhotos = false;
+  async function loadReciterPhotos(listToLoad) {
+    if (loadingPhotos) return;
+    const targets = (listToLoad || reciters.slice(0, recitersVisibleCount))
+      .filter((r) => photoCache[r.name] === undefined)
+      .slice(0, 40);
     if (!targets.length) return;
+    loadingPhotos = true;
     try {
       const titlesParam = targets.map((r) => r.wiki || r.name).join('|');
       const url = `https://ar.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titlesParam)}&prop=pageimages&piprop=thumbnail&pithumbsize=320&redirects=1&format=json&origin=*`;
       const res = await fetch(url);
-      if (!res.ok) return;
-      const data = await res.json();
-      const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
-      const byTitle = {};
-      pages.forEach((p) => {
-        if (p && p.title && p.thumbnail && p.thumbnail.source) {
-          byTitle[p.title.trim()] = p.thumbnail.source;
-        }
-      });
-      // دعم التحويلات (redirects)
-      const redirects = (data && data.query && Array.isArray(data.query.redirects)) ? data.query.redirects : [];
-      const redirectMap = {};
-      redirects.forEach((rd) => { redirectMap[rd.from.trim()] = rd.to.trim(); });
+      if (res.ok) {
+        const data = await res.json();
+        const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+        const byTitle = {};
+        pages.forEach((p) => {
+          if (p && p.title && p.thumbnail && p.thumbnail.source) {
+            byTitle[p.title.trim()] = p.thumbnail.source;
+          }
+        });
+        const redirects = (data && data.query && Array.isArray(data.query.redirects)) ? data.query.redirects : [];
+        const redirectMap = {};
+        redirects.forEach((rd) => { redirectMap[rd.from.trim()] = rd.to.trim(); });
 
-      let updated = false;
-      targets.forEach((r) => {
-        const key = (r.wiki || r.name).trim();
-        const resolved = redirectMap[key] || key;
-        const src = byTitle[resolved] || byTitle[key] || '';
-        photoCache[r.name] = src;
-        if (src) updated = true;
-      });
-      writeJson(PHOTOS_CACHE_KEY, photoCache);
-      if (updated) {
-        renderSidebar();
-        renderMain();
-        syncPlayerUI();
+        let updated = false;
+        targets.forEach((r) => {
+          const key = (r.wiki || r.name).trim();
+          const resolved = redirectMap[key] || key;
+          const src = byTitle[resolved] || byTitle[key] || '';
+          photoCache[r.name] = src;
+          if (src) updated = true;
+        });
+        writeJson(PHOTOS_CACHE_KEY, photoCache);
+        if (updated) {
+          renderSidebar();
+          renderMain();
+          syncPlayerUI();
+        }
       }
     } catch {}
+    loadingPhotos = false;
   }
 
-  // بناء الهيكل الأساسي داخل #view-listen + المشغل السفلي والكامل في body مرة واحدة
+  // نافذة إضافة سورة إلى قائمة تشغيل شخصية
+  function openAddToPlaylistModal(reciter, surah) {
+    let backdrop = document.getElementById('klPlModal');
+    if (backdrop) backdrop.remove();
+    backdrop = document.createElement('div');
+    backdrop.id = 'klPlModal';
+    backdrop.className = 'kl-modal-backdrop';
+    const pls = getPlaylists();
+    backdrop.innerHTML = `
+      <div class="kl-modal-card" role="dialog" aria-modal="true">
+        <div class="kl-modal-head">
+          <h4>إضافة «سورة ${surah.name}» لقائمة</h4>
+          <button type="button" class="kl-outline-btn" id="klPlCloseBtn">إغلاق</button>
+        </div>
+        <div style="display:flex; gap:0.45rem;">
+          <input type="text" id="klNewPlQuickInp" placeholder="اسم قائمة جديدة..." style="flex:1;padding:0.5rem 0.7rem;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);" />
+          <button type="button" class="kl-outline-btn active" id="klNewPlQuickBtn">إنشاء</button>
+        </div>
+        ${pls.length ? pls.map((p) => `
+          <button type="button" class="kl-pl-choice" data-addplid="${p.id}">
+            <span>♫ ${p.name}</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);">${(p.items || []).length} سورة</span>
+          </button>`).join('') : '<p style="margin:0;font-size:0.84rem;color:var(--text-muted);">أنشئ أول قائمة تشغيل لك بالأعلى.</p>'}
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const close = () => backdrop.remove();
+    backdrop.querySelector('#klPlCloseBtn').onclick = close;
+    backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
+
+    backdrop.querySelector('#klNewPlQuickBtn').onclick = () => {
+      const name = backdrop.querySelector('#klNewPlQuickInp').value.trim();
+      if (!name) return toast('أدخل اسم القائمة');
+      const list = getPlaylists();
+      const newPl = { id: 'pl_' + Date.now(), name, items: [{ reciterId: reciter.id, surahNum: surah.number }] };
+      list.unshift(newPl);
+      savePlaylists(list);
+      renderSidebar();
+      close();
+      toast(`تم إنشاء «${name}» وإضافة السورة ✓`);
+    };
+
+    backdrop.querySelectorAll('[data-addplid]').forEach((btn) => {
+      btn.onclick = () => {
+        const list = getPlaylists();
+        const pl = list.find((x) => x.id === btn.dataset.addplid);
+        if (!pl) return;
+        pl.items = pl.items || [];
+        const exists = pl.items.some((it) => it.reciterId === reciter.id && Number(it.surahNum) === Number(surah.number));
+        if (!exists) pl.items.push({ reciterId: reciter.id, surahNum: surah.number });
+        savePlaylists(list);
+        renderSidebar();
+        close();
+        toast(exists ? 'السورة موجودة بالفعل في القائمة' : `أُضيفت إلى «${pl.name}» ✓`);
+      };
+    });
+  }
+
+  function promptCreatePlaylist() {
+    let backdrop = document.getElementById('klCreatePlModal');
+    if (backdrop) backdrop.remove();
+    backdrop = document.createElement('div');
+    backdrop.id = 'klCreatePlModal';
+    backdrop.className = 'kl-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="kl-modal-card" role="dialog" aria-modal="true">
+        <div class="kl-modal-head">
+          <h4>إنشاء قائمة تشغيل جديدة</h4>
+          <button type="button" class="kl-outline-btn" id="klCpClose">إغلاق</button>
+        </div>
+        <input type="text" id="klCpName" placeholder="مثال: تلاوات السكينة، مراجعة الصباح..." style="width:100%;padding:0.62rem 0.8rem;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);" />
+        <button type="button" class="kl-outline-btn active" id="klCpSave" style="padding:0.65rem;">إنشاء القائمة</button>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    const close = () => backdrop.remove();
+    backdrop.querySelector('#klCpClose').onclick = close;
+    backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
+    backdrop.querySelector('#klCpSave').onclick = () => {
+      const name = backdrop.querySelector('#klCpName').value.trim();
+      if (!name) return toast('اكتب اسم القائمة أولاً');
+      const pls = getPlaylists();
+      const created = { id: 'pl_' + Date.now(), name, items: [] };
+      pls.unshift(created);
+      savePlaylists(pls);
+      selectedPlaylistId = created.id;
+      activeView = 'playlist';
+      close();
+      renderSidebar();
+      renderMain();
+      toast(`تم إنشاء قائمة «${name}» ✓`);
+    };
+  }
+
+  // بناء الهيكل الأساسي
   container.innerHTML = `
     <div class="kl-shell">
       <header class="kl-topbar">
         <div class="kl-top-right">
           <button type="button" class="kl-home-btn" id="klAppHomeBtn">🏠 الرئيسية</button>
           <button type="button" class="kl-home-btn" id="klListenHomeBtn">استمع للقرآن</button>
+          <button type="button" class="kl-home-btn" id="klTopRadiosBtn">📻 الإذاعات</button>
+          <button type="button" class="kl-home-btn" id="klTopFavBtn">♥ المفضلة</button>
         </div>
         <div class="kl-search-box">
           <span>🔍</span>
@@ -159,7 +289,7 @@
       <aside class="kl-panel kl-sidebar">
         <div class="kl-lib-head">
           <h3>مكتبتك</h3>
-          <button type="button" class="kl-plus-btn" id="klCreatePlBtn" title="قائمة جديدة">+</button>
+          <button type="button" class="kl-plus-btn" id="klCreatePlBtn" title="إنشاء قائمة جديدة">+</button>
         </div>
         <div class="kl-chips">
           <button type="button" class="kl-chip active" data-klfilt="all">الكل</button>
@@ -193,7 +323,7 @@
     </div>
   `;
 
-  // المشغل السفلي الثابت والمشغل الكامل (على مستوى body كي لا يتوقفا أبداً عند التنقل)
+  // المشغل السفلي والكامل على مستوى body كي لا يتوقف الصوت أبداً عند التنقل
   let playerBar = document.getElementById('klPlayerBar');
   if (!playerBar) {
     playerBar = document.createElement('div');
@@ -294,27 +424,30 @@
   }
 
   function playSurah(reciter, surah) {
+    if (!reciter || !surah || !reciter.server) return;
     const base = reciter.server.endsWith('/') ? reciter.server : reciter.server + '/';
     const url = `${base}${pad3(surah.number)}.mp3`;
     currentTrack = { type: 'surah', reciter, surah, url };
     audio.src = url;
     audio.playbackRate = SPEEDS[speedIdx];
     audio.play().catch(() => toast('تعذر تشغيل التلاوة — تحقق من الاتصال'));
-    writeJson(LAST_KEY, { reciterId: reciter.id, surahNum: surah.number });
+    writeJson(LAST_KEY, { reciterId: reciter.id, surahNum: surah.number, rName: reciter.name, sName: surah.name });
     updateBarVisibility();
     syncMediaSession();
     syncPlayerUI();
-    if (activeView === 'reciter' || activeView === 'mix') renderMain();
+    if (activeView === 'reciter' || activeView === 'mix' || activeView === 'playlist' || activeView === 'library') renderMain();
   }
 
   function playRadio(rad) {
+    if (!rad || !rad.url) return;
     currentTrack = { type: 'radio', radio: rad, url: rad.url };
     audio.src = rad.url;
     audio.playbackRate = 1;
-    audio.play().catch(() => toast('تعذر تشغيل الإذاعة الآن'));
+    audio.play().catch(() => toast('تعذر تشغيل هذه الإذاعة الآن — جرّب محطة أخرى'));
     updateBarVisibility();
     syncMediaSession();
     syncPlayerUI();
+    if (activeView === 'radios' || activeView === 'home') renderMain();
   }
 
   function nextSurah() {
@@ -353,7 +486,7 @@
   function syncPlayerUI() {
     const isRadio = currentTrack.type === 'radio';
     const title = isRadio ? currentTrack.radio.name : `سورة ${currentTrack.surah.name}`;
-    const artist = isRadio ? `بث مباشر • ${currentTrack.radio.country || ''}` : currentTrack.reciter.name;
+    const artist = isRadio ? `بث مباشر ${currentTrack.radio.country ? '• ' + currentTrack.radio.country : ''}` : currentTrack.reciter.name;
     const liked = isLiked();
     const icon = audio.paused ? '▶' : '⏸';
 
@@ -362,30 +495,33 @@
     ['klBarPlay', 'klFpPlay'].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = icon; });
     ['klNpHeart', 'klBarHeart', 'klFpHeart'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) { el.textContent = liked ? '♥' : '♡'; el.classList.toggle('liked', liked); }
+      if (el) { el.textContent = liked ? '♥' : '♡'; el.classList.toggle('liked', liked); el.hidden = isRadio; }
     });
 
-    const artNode = isRadio
-      ? '<div class="kl-avatar sq">📻</div>'
-      : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`);
-    const npArt = document.getElementById('klNpArtWrap'); if (npArt) npArt.innerHTML = artNode;
-    const barArt = document.getElementById('klBarArtWrap'); if (barArt) barArt.innerHTML = isRadio ? '<div class="kl-avatar sq" style="width:48px;height:48px;">📻</div>' : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`).replace('style="position:relative;overflow:hidden;display:grid;place-items:center;"', 'style="position:relative;overflow:hidden;display:grid;place-items:center;width:48px;height:48px;"');
-    const fpArt = document.getElementById('klFpArtWrap'); if (fpArt) fpArt.innerHTML = artNode.replace('class="kl-avatar sq"', 'class="kl-avatar sq kl-fp-art"');
+    const npArt = document.getElementById('klNpArtWrap');
+    if (npArt) npArt.innerHTML = isRadio ? '<div class="kl-avatar sq" style="width:100%;aspect-ratio:1/1;font-size:3rem;">📻</div>' : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`, 'width:100%;aspect-ratio:1/1;font-size:3rem;');
+    const barArt = document.getElementById('klBarArtWrap');
+    if (barArt) barArt.innerHTML = isRadio ? '<div class="kl-avatar sq" style="width:46px;height:46px;">📻</div>' : avatarHtml(currentTrack.reciter, 'sq', `﴿${currentTrack.surah.number}﴾`, 'width:46px;height:46px;');
+    const fpArt = document.getElementById('klFpArtWrap');
+    if (fpArt) fpArt.innerHTML = isRadio ? '<div class="kl-avatar sq kl-fp-art">📻</div>' : avatarHtml(currentTrack.reciter, 'sq kl-fp-art', `﴿${currentTrack.surah.number}﴾`);
 
     const bio = document.getElementById('klNpBio');
     if (bio) bio.textContent = isRadio ? 'بث قرآني مباشر على مدار الساعة.' : (currentTrack.reciter.bio || `${currentTrack.reciter.name} — ${currentTrack.reciter.riwayah || 'حفص عن عاصم'}`);
     const nxt = document.getElementById('klNpNext');
-    if (nxt && !isRadio) {
-      const idx = surahs.findIndex((s) => s.number === currentTrack.surah.number);
-      const ns = surahs[(idx + 1) % surahs.length];
-      nxt.textContent = `التالي: سورة ${ns.name} — ${currentTrack.reciter.name}`;
+    if (nxt) {
+      if (isRadio) nxt.textContent = 'البث المباشر يعمل بدون قائمة انتظار.';
+      else {
+        const idx = surahs.findIndex((s) => s.number === currentTrack.surah.number);
+        const ns = surahs[(idx + 1) % surahs.length];
+        nxt.textContent = `التالي: سورة ${ns.name} — ${currentTrack.reciter.name}`;
+      }
     }
     const dl = document.getElementById('klFpDownload');
     if (dl) { dl.href = isRadio ? '#' : currentTrack.url; dl.style.display = isRadio ? 'none' : 'inline-flex'; }
-    document.getElementById('klBarShuffle').classList.toggle('active', isShuffle);
-    document.getElementById('klFpShuffle').classList.toggle('active', isShuffle);
-    document.getElementById('klBarRepeat').classList.toggle('active', isRepeat);
-    document.getElementById('klFpRepeat').classList.toggle('active', isRepeat);
+    const bSh = document.getElementById('klBarShuffle'); if (bSh) bSh.classList.toggle('active', isShuffle);
+    const fSh = document.getElementById('klFpShuffle'); if (fSh) fSh.classList.toggle('active', isShuffle);
+    const bRp = document.getElementById('klBarRepeat'); if (bRp) bRp.classList.toggle('active', isRepeat);
+    const fRp = document.getElementById('klFpRepeat'); if (fRp) fRp.classList.toggle('active', isRepeat);
   }
 
   audio.addEventListener('play', () => { syncPlayerUI(); updateBarVisibility(); });
@@ -397,12 +533,12 @@
   audio.addEventListener('timeupdate', () => {
     if (!isFinite(audio.duration) || audio.duration <= 0) return;
     const pct = (audio.currentTime / audio.duration) * 100;
-    document.getElementById('klBarSeek').value = pct;
-    document.getElementById('klFpSeek').value = pct;
-    document.getElementById('klBarCur').textContent = fmt(audio.currentTime);
-    document.getElementById('klBarDur').textContent = fmt(audio.duration);
-    document.getElementById('klFpCur').textContent = fmt(audio.currentTime);
-    document.getElementById('klFpDur').textContent = fmt(audio.duration);
+    const bs = document.getElementById('klBarSeek'); if (bs) bs.value = pct;
+    const fs = document.getElementById('klFpSeek'); if (fs) fs.value = pct;
+    const bc = document.getElementById('klBarCur'); if (bc) bc.textContent = fmt(audio.currentTime);
+    const bd = document.getElementById('klBarDur'); if (bd) bd.textContent = fmt(audio.duration);
+    const fc = document.getElementById('klFpCur'); if (fc) fc.textContent = fmt(audio.currentTime);
+    const fd = document.getElementById('klFpDur'); if (fd) fd.textContent = fmt(audio.duration);
   });
 
   function renderSidebar() {
@@ -412,34 +548,34 @@
     let html = '';
     if (libFilter !== 'reciters') {
       html += `
-        <button type="button" class="kl-lib-item" data-kllibrary="fav">
+        <button type="button" class="kl-lib-item ${activeView === 'library' ? 'active' : ''}" data-kllibrary="fav">
           <div class="kl-avatar sq" style="width:42px;height:42px;">♥</div>
-          <div class="kl-lib-meta"><strong>التلاوات المفضلة</strong><span>${getFavSurahs().length} سورة محفوظة</span></div>
+          <div class="kl-lib-meta"><strong>أعجبني (المفضلة)</strong><span>${getFavSurahs().length} سورة محفوظة</span></div>
         </button>
       `;
+      getPlaylists().forEach((p) => {
+        html += `
+          <button type="button" class="kl-lib-item ${activeView === 'playlist' && selectedPlaylistId === p.id ? 'active' : ''}" data-klopenpl="${p.id}">
+            <div class="kl-avatar sq" style="width:42px;height:42px;">♫</div>
+            <div class="kl-lib-meta"><strong>${p.name}</strong><span>قائمة شخصية • ${(p.items || []).length}</span></div>
+          </button>
+        `;
+      });
       MIXES.forEach((m) => {
         html += `
-          <button type="button" class="kl-lib-item" data-klmix="${m.id}">
+          <button type="button" class="kl-lib-item ${activeView === 'mix' && selectedMix.id === m.id ? 'active' : ''}" data-klmix="${m.id}">
             <div class="kl-avatar sq" style="width:42px;height:42px;">♪</div>
             <div class="kl-lib-meta"><strong>${m.title}</strong><span>${m.surahs.length} سور مختارة</span></div>
           </button>
         `;
       });
-      getPlaylists().filter((p) => p.id !== 'pl_fav').forEach((p) => {
-        html += `
-          <button type="button" class="kl-lib-item">
-            <div class="kl-avatar sq" style="width:42px;height:42px;">♫</div>
-            <div class="kl-lib-meta"><strong>${p.name}</strong><span>قائمة شخصية</span></div>
-          </button>
-        `;
-      });
     }
     if (libFilter !== 'playlists') {
-      const ordered = reciters.filter((r) => favRec.includes(r.id)).concat(reciters.filter((r) => !favRec.includes(r.id))).slice(0, 14);
+      const ordered = reciters.filter((r) => favRec.includes(r.id)).concat(reciters.filter((r) => !favRec.includes(r.id))).slice(0, 18);
       ordered.forEach((r) => {
         html += `
           <button type="button" class="kl-lib-item ${activeView === 'reciter' && selectedReciter.id === r.id ? 'active' : ''}" data-klrec="${r.id}">
-            ${avatarHtml(r, 'round').replace('style="position:relative;overflow:hidden;display:grid;place-items:center;"', 'style="position:relative;overflow:hidden;display:grid;place-items:center;width:42px;height:42px;"')}
+            ${avatarHtml(r, 'round', '', 'width:42px;height:42px;')}
             <div class="kl-lib-meta"><strong>${r.name}</strong><span>${r.riwayah || 'حفص عن عاصم'}</span></div>
           </button>
         `;
@@ -457,40 +593,50 @@
         selectedMix = MIXES.find((x) => x.id === b.dataset.klmix) || MIXES[0];
         activeView = 'mix';
         renderMain();
+        renderSidebar();
+      };
+    });
+    list.querySelectorAll('[data-klopenpl]').forEach((b) => {
+      b.onclick = () => {
+        selectedPlaylistId = b.dataset.klopenpl;
+        activeView = 'playlist';
+        renderMain();
+        renderSidebar();
       };
     });
     list.querySelectorAll('[data-kllibrary]').forEach((b) => {
-      b.onclick = () => { activeView = 'library'; renderMain(); };
+      b.onclick = () => { activeView = 'library'; renderMain(); renderSidebar(); };
     });
   }
 
   function renderMain() {
     const main = document.getElementById('klMain');
     if (!main) return;
-    const q = (document.getElementById('klSearchInp').value || '').trim().toLowerCase();
+    const searchEl = document.getElementById('klSearchInp');
+    const q = (searchEl && searchEl.value ? searchEl.value : '').trim().toLowerCase();
 
     if (q) {
       const mRec = reciters.filter((r) => r.name.toLowerCase().includes(q) || (r.country || '').toLowerCase().includes(q));
       const mSur = surahs.filter((s) => s.name.includes(q) || String(s.number) === q);
-      const mRad = RADIOS.filter((r) => r.name.toLowerCase().includes(q));
+      const mRad = radios.filter((r) => r.name.toLowerCase().includes(q));
       main.innerHTML = `
         <h2 class="kl-greeting">نتائج البحث عن «${q}»</h2>
-        ${mRec.length ? `<div><div class="kl-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="kl-shelf-row">${mRec.slice(0, 12).map((r) => `
+        ${mRec.length ? `<div><div class="kl-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="kl-shelf-row">${mRec.slice(0, 24).map((r) => `
           <button type="button" class="kl-card" data-klrec="${r.id}">
             <div class="kl-card-art-wrap">${avatarHtml(r, 'round')}<div class="kl-play-dot">▶</div></div>
-            <strong>${r.name}</strong><span>${r.country || 'قارئ قرآن'}</span>
+            <strong>${r.name}</strong><span>${r.country || r.riwayah || 'قارئ قرآن'}</span>
           </button>`).join('')}</div></div>` : ''}
-        ${mSur.length ? `<div><div class="kl-shelf-head"><h3>السور (${mSur.length})</h3></div><div class="kl-track-table">${mSur.slice(0, 18).map((s) => `
+        ${mSur.length ? `<div><div class="kl-shelf-head"><h3>السور (${mSur.length})</h3></div><div class="kl-track-table">${mSur.slice(0, 24).map((s) => `
           <div class="kl-track-row" data-klplays="${s.number}">
             <div class="kl-track-num">${s.number}</div>
             <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${selectedReciter.name}</div></div>
             <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
-            <button type="button" class="kl-heart-btn">▶</button>
+            <div class="kl-row-actions"><button type="button" class="kl-heart-btn" data-kladdpl="${s.number}" title="إضافة لقائمة">＋</button></div>
           </div>`).join('')}</div></div>` : ''}
-        ${mRad.length ? `<div><div class="kl-shelf-head"><h3>الإذاعات</h3></div><div class="kl-shelf-row">${mRad.map((rad) => `
+        ${mRad.length ? `<div><div class="kl-shelf-head"><h3>الإذاعات (${mRad.length})</h3></div><div class="kl-shelf-row">${mRad.slice(0, 24).map((rad) => `
           <button type="button" class="kl-card" data-klrad="${rad.id}">
-            <div class="kl-card-art-wrap"><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
-            <strong>${rad.name}</strong><span>بث مباشر</span>
+            <div class="kl-card-art-wrap"><span class="kl-live-badge">مباشر</span><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
+            <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
           </button>`).join('')}</div></div>` : ''}
         ${!mRec.length && !mSur.length && !mRad.length ? '<p style="color:var(--text-muted);">لا توجد نتائج مطابقة.</p>' : ''}
       `;
@@ -503,9 +649,9 @@
       const isFol = getFavReciters().includes(r.id);
       main.innerHTML = `
         <div class="kl-artist-hero">
-          ${avatarHtml(r, 'round')}
+          ${avatarHtml(r, 'round', '', 'width:124px;height:124px;font-size:2.8rem;')}
           <div class="kl-artist-info">
-            <div class="kl-verified">✓ قارئ موثق • ${r.riwayah || 'حفص عن عاصم'}</div>
+            <div class="kl-verified">✓ قارئ متاح • ${r.riwayah || 'حفص عن عاصم'}</div>
             <h2>${r.name}</h2>
             <p>${r.country || 'العالم الإسلامي'} • ${surahs.length} سورة متاحة للاستماع</p>
           </div>
@@ -525,7 +671,10 @@
                 <div class="kl-track-num">${playing && !audio.paused ? 'ılı' : s.number}</div>
                 <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${r.name}</div></div>
                 <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
-                <button type="button" class="kl-heart-btn ${liked ? 'liked' : ''}" data-kllikes="${s.number}">${liked ? '♥' : '♡'}</button>
+                <div class="kl-row-actions">
+                  <button type="button" class="kl-heart-btn" data-kladdpl="${s.number}" title="إضافة لقائمة تشغيل">＋</button>
+                  <button type="button" class="kl-heart-btn ${liked ? 'liked' : ''}" data-kllikes="${s.number}" title="المفضلة">${liked ? '♥' : '♡'}</button>
+                </div>
               </div>`;
           }).join('')}
         </div>
@@ -546,16 +695,30 @@
     }
 
     if (activeView === 'radios') {
+      const shownRadios = radios.slice(0, radiosVisibleCount);
       main.innerHTML = `
-        <h2 class="kl-greeting">الإذاعات القرآنية المباشرة</h2>
-        <div class="kl-shelf-row">
-          ${RADIOS.map((rad) => `
-            <button type="button" class="kl-card" data-klrad="${rad.id}">
-              <div class="kl-card-art-wrap"><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
-              <strong>${rad.name}</strong><span>بث مباشر 24/7 • ${rad.country}</span>
-            </button>`).join('')}
+        <div class="kl-shelf-head">
+          <h2 class="kl-greeting" style="margin:0;">الإذاعات القرآنية المباشرة</h2>
+          <span class="kl-count-pill">${radios.length} إذاعة</span>
         </div>
+        <div class="kl-shelf-row">
+          ${shownRadios.map((rad) => {
+            const isPlayingRad = currentTrack.type === 'radio' && currentTrack.radio.id === rad.id && !audio.paused;
+            return `
+              <button type="button" class="kl-card ${isPlayingRad ? 'is-playing' : ''}" data-klrad="${rad.id}">
+                <div class="kl-card-art-wrap">
+                  <span class="kl-live-badge">${isPlayingRad ? 'تعمل الآن' : 'مباشر'}</span>
+                  <div class="kl-avatar sq">📻</div>
+                  <div class="kl-play-dot">${isPlayingRad ? '⏸' : '▶'}</div>
+                </div>
+                <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
+              </button>`;
+          }).join('')}
+        </div>
+        ${radiosVisibleCount < radios.length ? `<div class="kl-load-more-wrap"><button type="button" class="kl-load-more-btn" id="klMoreRadiosBtn">عرض المزيد من الإذاعات (${radios.length - radiosVisibleCount})</button></div>` : ''}
       `;
+      const moreR = main.querySelector('#klMoreRadiosBtn');
+      if (moreR) moreR.onclick = () => { radiosVisibleCount += 24; renderMain(); };
       bindMain(main);
       return;
     }
@@ -575,24 +738,106 @@
         </div>
         <div class="kl-action-bar">
           <button type="button" class="kl-big-play" id="klMixPlayBtn">▶</button>
-          <button type="button" class="kl-outline-btn" id="klMixBackBtn">← رجوع</button>
+          <button type="button" class="kl-outline-btn" id="klMixBackBtn">← الرئيسية</button>
         </div>
         <div class="kl-track-table">
-          ${mixSurahs.map((s) => `
-            <div class="kl-track-row" data-klmixs="${s.number}">
-              <div class="kl-track-num">${s.number}</div>
-              <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${mixRec.name}</div></div>
-              <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
-              <button type="button" class="kl-heart-btn">▶</button>
-            </div>`).join('')}
+          ${mixSurahs.map((s) => {
+            const liked = getFavSurahs().includes(trackKey(mixRec.id, s.number));
+            return `
+              <div class="kl-track-row" data-klmixs="${s.number}">
+                <div class="kl-track-num">${s.number}</div>
+                <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${mixRec.name}</div></div>
+                <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
+                <div class="kl-row-actions">
+                  <button type="button" class="kl-heart-btn" data-klmixadd="${s.number}">＋</button>
+                  <button type="button" class="kl-heart-btn ${liked ? 'liked' : ''}" data-klmixlike="${s.number}">${liked ? '♥' : '♡'}</button>
+                </div>
+              </div>`;
+          }).join('')}
         </div>
       `;
       main.querySelector('#klMixPlayBtn').onclick = () => { if (mixSurahs[0]) playSurah(mixRec, mixSurahs[0]); };
       main.querySelector('#klMixBackBtn').onclick = () => { activeView = 'home'; renderMain(); };
       main.querySelectorAll('[data-klmixs]').forEach((row) => {
-        row.onclick = () => {
+        row.onclick = (e) => {
+          if (e.target.closest('[data-klmixlike], [data-klmixadd]')) return;
           const s = surahs.find((x) => x.number === Number(row.dataset.klmixs));
           if (s) playSurah(mixRec, s);
+        };
+      });
+      main.querySelectorAll('[data-klmixlike]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const s = surahs.find((x) => x.number === Number(btn.dataset.klmixlike));
+          if (s) { toggleLike(mixRec, s); renderMain(); }
+        };
+      });
+      main.querySelectorAll('[data-klmixadd]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const s = surahs.find((x) => x.number === Number(btn.dataset.klmixadd));
+          if (s) openAddToPlaylistModal(mixRec, s);
+        };
+      });
+      return;
+    }
+
+    if (activeView === 'playlist') {
+      const pls = getPlaylists();
+      const pl = pls.find((x) => x.id === selectedPlaylistId);
+      if (!pl) { activeView = 'library'; renderMain(); return; }
+      const items = (pl.items || []).map((it) => ({
+        reciter: reciters.find((x) => x.id === it.reciterId) || reciters[0],
+        surah: surahs.find((x) => x.number === Number(it.surahNum)) || surahs[0]
+      }));
+      main.innerHTML = `
+        <div class="kl-artist-hero">
+          <div class="kl-avatar sq" style="width:116px;height:116px;font-size:2.6rem;">♫</div>
+          <div class="kl-artist-info">
+            <div class="kl-verified">قائمة تشغيل شخصية</div>
+            <h2>${pl.name}</h2>
+            <p>${items.length} تلاوة محفوظة</p>
+          </div>
+        </div>
+        <div class="kl-action-bar">
+          <button type="button" class="kl-big-play" id="klPlPlayAll">▶</button>
+          <button type="button" class="kl-outline-btn" id="klPlDelete">حذف القائمة</button>
+          <button type="button" class="kl-outline-btn" id="klPlBack">← مكتبتك</button>
+        </div>
+        ${items.length ? `<div class="kl-track-table">${items.map((it, idx) => `
+          <div class="kl-track-row" data-klplidx="${idx}">
+            <div class="kl-track-num">${idx + 1}</div>
+            <div><div class="kl-track-title">سورة ${it.surah.name}</div><div class="kl-track-sub">${it.reciter.name}</div></div>
+            <div class="kl-track-meta">${it.surah.numberOfAyahs || ''} آية</div>
+            <div class="kl-row-actions">
+              <button type="button" class="kl-heart-btn" data-klplrem="${idx}" title="إزالة">✕</button>
+            </div>
+          </div>`).join('')}</div>` : '<p style="color:var(--text-muted);">القائمة فارغة — افتح أي قارئ واضغط زر (＋) بجانب السورة لإضافتها هنا.</p>'}
+      `;
+      main.querySelector('#klPlPlayAll').onclick = () => { if (items[0]) playSurah(items[0].reciter, items[0].surah); else toast('القائمة فارغة'); };
+      main.querySelector('#klPlBack').onclick = () => { activeView = 'library'; renderMain(); };
+      main.querySelector('#klPlDelete').onclick = () => {
+        savePlaylists(getPlaylists().filter((x) => x.id !== pl.id));
+        activeView = 'library';
+        renderSidebar();
+        renderMain();
+        toast('تم حذف القائمة');
+      };
+      main.querySelectorAll('[data-klplidx]').forEach((row) => {
+        row.onclick = (e) => {
+          if (e.target.closest('[data-klplrem]')) return;
+          const it = items[Number(row.dataset.klplidx)];
+          if (it) playSurah(it.reciter, it.surah);
+        };
+      });
+      main.querySelectorAll('[data-klplrem]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const all = getPlaylists();
+          const cur = all.find((x) => x.id === pl.id);
+          if (cur) { cur.items.splice(Number(btn.dataset.klplrem), 1); savePlaylists(all); }
+          renderSidebar();
+          renderMain();
         };
       });
       return;
@@ -600,51 +845,90 @@
 
     if (activeView === 'library') {
       const favKeys = getFavSurahs();
+      const pls = getPlaylists();
       main.innerHTML = `
-        <h2 class="kl-greeting">مفضلتك وقوائمك</h2>
-        <div class="kl-shelf-row">
-          ${MIXES.map((m) => `
-            <button type="button" class="kl-card" data-klmix="${m.id}">
-              <div class="kl-card-art-wrap"><div class="kl-avatar sq">♪</div><div class="kl-play-dot">▶</div></div>
-              <strong>${m.title}</strong><span>${m.desc}</span>
-            </button>`).join('')}
+        <div class="kl-shelf-head">
+          <h2 class="kl-greeting" style="margin:0;">أعجبني وقوائمك</h2>
+          <button type="button" class="kl-outline-btn active" id="klLibCreateBtn">+ قائمة جديدة</button>
         </div>
-        <div class="kl-shelf-head" style="margin-top:0.5rem;"><h3>التلاوات المفضلة (${favKeys.length})</h3></div>
-        ${favKeys.length ? `<div class="kl-track-table">${favKeys.map((key) => {
-          const [rid, snum] = key.split('__');
-          const r = reciters.find((x) => x.id === rid) || reciters[0];
-          const s = surahs.find((x) => x.number === Number(snum)) || surahs[0];
-          return `
-            <div class="kl-track-row" data-klfavplay="${key}">
-              <div class="kl-track-num">♥</div>
-              <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${r.name}</div></div>
-              <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
-              <button type="button" class="kl-heart-btn liked">▶</button>
-            </div>`;
-        }).join('')}</div>` : '<p style="color:var(--text-muted); margin:0;">لم تضف تلاوات للمفضلة بعد — اضغط القلب بجانب أي سورة.</p>'}
+        ${pls.length ? `<div><div class="kl-shelf-head"><h3>قوائمك الشخصية (${pls.length})</h3></div><div class="kl-shelf-row">${pls.map((p) => `
+          <button type="button" class="kl-card" data-klopenpl="${p.id}">
+            <div class="kl-card-art-wrap"><div class="kl-avatar sq">♫</div><div class="kl-play-dot">▶</div></div>
+            <strong>${p.name}</strong><span>${(p.items || []).length} سورة</span>
+          </button>`).join('')}</div></div>` : ''}
+        <div>
+          <div class="kl-shelf-head"><h3>التلاوات المفضلة / أعجبني (${favKeys.length})</h3></div>
+          ${favKeys.length ? `<div class="kl-track-table">${favKeys.map((key) => {
+            const [rid, snum] = key.split('__');
+            const r = reciters.find((x) => x.id === rid) || reciters[0];
+            const s = surahs.find((x) => x.number === Number(snum)) || surahs[0];
+            return `
+              <div class="kl-track-row" data-klfavplay="${key}">
+                <div class="kl-track-num">♥</div>
+                <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${r.name}</div></div>
+                <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
+                <div class="kl-row-actions"><button type="button" class="kl-heart-btn liked" data-klfavrem="${key}">♥</button></div>
+              </div>`;
+          }).join('')}</div>` : '<p style="color:var(--text-muted); margin:0;">لم تضف تلاوات للمفضلة بعد — اضغط القلب (♡) بجانب أي سورة.</p>'}
+        </div>
+        <div>
+          <div class="kl-shelf-head"><h3>قوائم مختارة</h3></div>
+          <div class="kl-shelf-row">
+            ${MIXES.map((m) => `
+              <button type="button" class="kl-card" data-klmix="${m.id}">
+                <div class="kl-card-art-wrap"><div class="kl-avatar sq">♪</div><div class="kl-play-dot">▶</div></div>
+                <strong>${m.title}</strong><span>${m.desc}</span>
+              </button>`).join('')}
+          </div>
+        </div>
       `;
-      bindMain(main);
+      main.querySelector('#klLibCreateBtn').onclick = promptCreatePlaylist;
+      main.querySelectorAll('[data-klopenpl]').forEach((b) => {
+        b.onclick = () => { selectedPlaylistId = b.dataset.klopenpl; activeView = 'playlist'; renderMain(); renderSidebar(); };
+      });
       main.querySelectorAll('[data-klfavplay]').forEach((row) => {
-        row.onclick = () => {
+        row.onclick = (e) => {
+          if (e.target.closest('[data-klfavrem]')) return;
           const [rid, snum] = row.dataset.klfavplay.split('__');
-          const r = reciters.find((x) => x.id === rid) || reciters[0];
-          const s = surahs.find((x) => x.number === Number(snum)) || surahs[0];
-          playSurah(r, s);
+          playSurah(reciters.find((x) => x.id === rid) || reciters[0], surahs.find((x) => x.number === Number(snum)) || surahs[0]);
         };
       });
+      main.querySelectorAll('[data-klfavrem]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const [rid, snum] = btn.dataset.klfavrem.split('__');
+          toggleLike(reciters.find((x) => x.id === rid) || reciters[0], surahs.find((x) => x.number === Number(snum)) || surahs[0]);
+          renderMain();
+        };
+      });
+      bindMain(main);
       return;
     }
 
-    // الرئيسية (نفس تنظيم Spotify بالضبط بهوية كن مع الله)
+    // الرئيسية الكاملة (بدون أي تمرير أفقي يخفي المحتوى!)
     const hr = new Date().getHours();
     const greet = hr < 12 ? 'صباح الخير والسكينة' : (hr < 18 ? 'طاب يومك بذكر الله' : 'مساء الطمأنينة والقرآن');
+    const last = readJson(LAST_KEY, null);
+    const shownReciters = reciters.slice(0, recitersVisibleCount);
+    const shownRadios = radios.slice(0, 12);
+
     main.innerHTML = `
       <div class="kl-chips">
         <button type="button" class="kl-chip ${homeChip === 'all' ? 'active' : ''}" data-klhchip="all">الكل</button>
-        <button type="button" class="kl-chip ${homeChip === 'reciters' ? 'active' : ''}" data-klhchip="reciters">القراء</button>
-        <button type="button" class="kl-chip ${homeChip === 'radios' ? 'active' : ''}" data-klhchip="radios">الإذاعات</button>
+        <button type="button" class="kl-chip ${homeChip === 'reciters' ? 'active' : ''}" data-klhchip="reciters">القراء (${reciters.length})</button>
+        <button type="button" class="kl-chip ${homeChip === 'radios' ? 'active' : ''}" data-klhchip="radios">الإذاعات (${radios.length})</button>
       </div>
       <h2 class="kl-greeting">${greet}</h2>
+
+      ${last ? `
+        <div class="kl-resume-banner">
+          <div>
+            <strong>🎧 متابعة آخر استماع: سورة ${last.sName || ''}</strong>
+            <span>${last.rName || ''}</span>
+          </div>
+          <button type="button" class="kl-outline-btn active" id="klResumeLastBtn">▶ استكمال</button>
+        </div>
+      ` : ''}
 
       ${homeChip !== 'radios' ? `
         <div class="kl-quick-grid">
@@ -657,7 +941,7 @@
         </div>
 
         <div>
-          <div class="kl-shelf-head"><h3>قوائم قرآنية مختارة لك</h3></div>
+          <div class="kl-shelf-head"><h3>قوائم قرآنية مختارة</h3></div>
           <div class="kl-shelf-row">
             ${MIXES.map((m) => `
               <button type="button" class="kl-card" data-klmix="${m.id}">
@@ -668,30 +952,56 @@
         </div>
 
         <div>
-          <div class="kl-shelf-head"><h3>أشهر القراء</h3></div>
+          <div class="kl-shelf-head">
+            <h3>مكتبة القراء</h3>
+            <span class="kl-count-pill">${reciters.length} قارئ متاح</span>
+          </div>
           <div class="kl-shelf-row">
-            ${reciters.slice(0, 16).map((r) => `
+            ${shownReciters.map((r) => `
               <button type="button" class="kl-card" data-klrec="${r.id}">
                 <div class="kl-card-art-wrap">${avatarHtml(r, 'round')}<div class="kl-play-dot">▶</div></div>
-                <strong>${r.name}</strong><span>${r.country || 'قارئ قرآن'}</span>
+                <strong>${r.name}</strong><span>${r.country || r.riwayah || 'قارئ قرآن'}</span>
               </button>`).join('')}
           </div>
+          ${recitersVisibleCount < reciters.length ? `<div class="kl-load-more-wrap"><button type="button" class="kl-load-more-btn" id="klMoreRecBtn">عرض المزيد من القراء (${reciters.length - recitersVisibleCount})</button></div>` : ''}
         </div>
       ` : ''}
 
       ${homeChip !== 'reciters' ? `
         <div>
-          <div class="kl-shelf-head"><h3>إذاعات مباشرة 24/7</h3></div>
+          <div class="kl-shelf-head">
+            <h3>إذاعات مباشرة 24/7</h3>
+            <button type="button" class="kl-outline-btn" id="klAllRadiosBtn">عرض الكل (${radios.length})</button>
+          </div>
           <div class="kl-shelf-row">
-            ${RADIOS.map((rad) => `
+            ${shownRadios.map((rad) => `
               <button type="button" class="kl-card" data-klrad="${rad.id}">
-                <div class="kl-card-art-wrap"><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
-                <strong>${rad.name}</strong><span>بث مباشر • ${rad.country}</span>
+                <div class="kl-card-art-wrap"><span class="kl-live-badge">مباشر</span><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
+                <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
               </button>`).join('')}
           </div>
         </div>
       ` : ''}
     `;
+
+    const resBtn = main.querySelector('#klResumeLastBtn');
+    if (resBtn && last) {
+      resBtn.onclick = () => {
+        const r = reciters.find((x) => x.id === last.reciterId) || reciters[0];
+        const s = surahs.find((x) => x.number === Number(last.surahNum)) || surahs[0];
+        playSurah(r, s);
+      };
+    }
+    const moreRec = main.querySelector('#klMoreRecBtn');
+    if (moreRec) {
+      moreRec.onclick = () => {
+        recitersVisibleCount += 24;
+        renderMain();
+        loadReciterPhotos(reciters.slice(recitersVisibleCount - 24, recitersVisibleCount));
+      };
+    }
+    const allRad = main.querySelector('#klAllRadiosBtn');
+    if (allRad) allRad.onclick = () => { activeView = 'radios'; renderMain(); };
     main.querySelectorAll('[data-klhchip]').forEach((b) => {
       b.onclick = () => { homeChip = b.dataset.klhchip; renderMain(); };
     });
@@ -707,7 +1017,7 @@
     });
     root.querySelectorAll('[data-klrad]').forEach((el) => {
       el.onclick = () => {
-        const rad = RADIOS.find((x) => x.id === el.dataset.klrad);
+        const rad = radios.find((x) => x.id === el.dataset.klrad);
         if (rad) playRadio(rad);
       };
     });
@@ -716,11 +1026,12 @@
         selectedMix = MIXES.find((x) => x.id === el.dataset.klmix) || MIXES[0];
         activeView = 'mix';
         renderMain();
+        renderSidebar();
       };
     });
     root.querySelectorAll('[data-klplays]').forEach((row) => {
       row.onclick = (e) => {
-        if (e.target.closest('[data-kllikes]')) return;
+        if (e.target.closest('[data-kllikes], [data-kladdpl]')) return;
         const s = surahs.find((x) => x.number === Number(row.dataset.klplays));
         if (s) playSurah(selectedReciter, s);
       };
@@ -732,15 +1043,32 @@
         if (s) { toggleLike(selectedReciter, s); renderMain(); }
       };
     });
+    root.querySelectorAll('[data-kladdpl]').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const s = surahs.find((x) => x.number === Number(btn.dataset.kladdpl));
+        if (s) openAddToPlaylistModal(selectedReciter, s);
+      };
+    });
   }
 
-  // أزرار التنقل العلوية داخل القسم
+  // أزرار الشريط العلوي داخل القسم
   document.getElementById('klAppHomeBtn').onclick = () => {
     if (window.KonApp && typeof window.KonApp.switchView === 'function') window.KonApp.switchView('home');
   };
   document.getElementById('klListenHomeBtn').onclick = () => {
     document.getElementById('klSearchInp').value = '';
     activeView = 'home';
+    renderMain();
+  };
+  document.getElementById('klTopRadiosBtn').onclick = () => {
+    document.getElementById('klSearchInp').value = '';
+    activeView = 'radios';
+    renderMain();
+  };
+  document.getElementById('klTopFavBtn').onclick = () => {
+    document.getElementById('klSearchInp').value = '';
+    activeView = 'library';
     renderMain();
   };
   document.getElementById('klSearchInp').oninput = () => renderMain();
@@ -752,17 +1080,9 @@
       renderSidebar();
     };
   });
-  document.getElementById('klCreatePlBtn').onclick = () => {
-    const name = prompt('اسم قائمة التشغيل الجديدة:');
-    if (!name || !name.trim()) return;
-    const pls = getPlaylists();
-    pls.push({ id: 'pl_' + Date.now(), name: name.trim(), items: [] });
-    writeJson(PLAYLISTS_KEY, pls);
-    renderSidebar();
-    toast('تم إنشاء القائمة ✓');
-  };
+  document.getElementById('klCreatePlBtn').onclick = promptCreatePlaylist;
 
-  // ربط أزرار المشغل السفلي والكامل
+  // ربط أزرار المشغل
   document.getElementById('klBarPlay').onclick = (e) => { e.stopPropagation(); togglePlay(); };
   document.getElementById('klFpPlay').onclick = togglePlay;
   document.getElementById('klBarNext').onclick = nextSurah;
@@ -826,6 +1146,7 @@
         surahs = sj.data.map((s) => ({ number: s.number, name: s.name.replace(/^سُورَةُ\s*/, ''), numberOfAyahs: s.numberOfAyahs }));
       }
     } catch {}
+
     try {
       const rr = await fetch('https://mp3quran.net/api/v3/reciters?language=ar');
       const rj = await rr.json();
@@ -849,10 +1170,23 @@
         reciters = FALLBACK_RECITERS.concat(extras);
       }
     } catch {}
+
+    try {
+      const radRes = await fetch('https://mp3quran.net/api/v3/radios?language=ar');
+      const radJson = await radRes.json();
+      if (radJson && Array.isArray(radJson.radios) && radJson.radios.length > 10) {
+        const seenUrls = new Set(FALLBACK_RADIOS.map((x) => x.url));
+        const liveRadios = radJson.radios
+          .filter((x) => x && x.name && x.url && !seenUrls.has(x.url))
+          .map((x) => ({ id: 'rad_' + x.id, name: x.name, url: x.url, country: 'مباشر' }));
+        radios = FALLBACK_RADIOS.concat(liveRadios);
+      }
+    } catch {}
+
     renderSidebar();
     renderMain();
     syncPlayerUI();
-    loadReciterPhotos();
+    loadReciterPhotos(reciters.slice(0, 36));
   }
 
   renderSidebar();

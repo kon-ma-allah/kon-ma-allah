@@ -695,15 +695,11 @@
   .kl-quick-tile .kl-avatar { width: 52px; height: 52px; }
   .kl-play-dot { display: none !important; }
   .kl-shelf-row {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
-    scrollbar-width: none;
-    padding-bottom: 0.2rem;
   }
-  .kl-shelf-row::-webkit-scrollbar { display: none; }
-  .kl-card { min-width: 142px; max-width: 142px; scroll-snap-align: start; }
+  .kl-card { min-width: 0; max-width: none; width: 100%; }
   .kl-artist-hero { flex-direction: column; align-items: center; text-align: center; }
   .kl-track-head, .kl-track-row { grid-template-columns: 28px minmax(0, 1fr) 38px; }
   .kl-track-meta { display: none; }
@@ -722,4 +718,138 @@
   .kl-pl-right, .kl-scrub, .kl-pl-btns .kl-ctrl { display: none !important; }
   .kl-pl-center { justify-self: end; }
   .kl-pl-info .kl-avatar { width: 42px; height: 42px; }
+}
+
+/* تحسينات الجودة والاحترافية: قوائم التشغيل، الإذاعات الحية، المتابعة، وزر المزيد */
+.kl-resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--bg-card)), var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+}
+.kl-resume-banner strong { display: block; font-size: 0.96rem; color: var(--text-main); }
+.kl-resume-banner span { font-size: 0.8rem; color: var(--text-muted); }
+
+.kl-live-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  z-index: 2;
+  letter-spacing: 0.02em;
+}
+
+.kl-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+
+.kl-load-more-btn {
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.55rem 1.4rem;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.kl-load-more-btn:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.kl-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.15rem;
+}
+
+.kl-track-head, .kl-track-row {
+  grid-template-columns: 32px minmax(0, 1fr) 74px 76px;
+}
+
+@media (max-width: 900px) {
+  .kl-track-head, .kl-track-row {
+    grid-template-columns: 26px minmax(0, 1fr) 72px;
+  }
+}
+
+.kl-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10080;
+  background: rgba(10, 16, 26, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.8rem;
+}
+@media (min-width: 640px) {
+  .kl-modal-backdrop { align-items: center; }
+}
+.kl-modal-card {
+  width: min(100%, 420px);
+  max-height: 82dvh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.kl-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.kl-modal-head h4 { margin: 0; font-size: 1rem; font-weight: 800; }
+.kl-pl-choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: 12px;
+  padding: 0.62rem 0.8rem;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kl-pl-choice:hover { border-color: var(--accent); color: var(--accent); }
+
+.kl-count-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+  color: var(--accent);
+}
+
+.kl-card.is-playing {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
 }
