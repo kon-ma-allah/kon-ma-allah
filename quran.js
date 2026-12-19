@@ -929,8 +929,8 @@
     const dx = e.changedTouches[0].clientX - hStartX;
     const dy = e.changedTouches[0].clientY - hStartY;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0 && currentPage < 604) { lastTurnDir = 'next'; loadPage(currentPage + 1); }
-      else if (dx > 0 && currentPage > 1) { lastTurnDir = 'prev'; loadPage(currentPage - 1); }
+      if (dx > 0 && currentPage < 604) { lastTurnDir = 'next'; loadPage(currentPage + 1); }
+      else if (dx < 0 && currentPage > 1) { lastTurnDir = 'prev'; loadPage(currentPage - 1); }
     }
   }, { passive: true });
 

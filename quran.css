@@ -581,12 +581,12 @@
 
 /* حركة ناعمة عند تقليب الصفحات */
 @keyframes mushafSlideNext {
-  from { opacity: 0.25; transform: translateX(-18px); }
+  from { opacity: 0.25; transform: translateX(18px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes mushafSlidePrev {
-  from { opacity: 0.25; transform: translateX(18px); }
+  from { opacity: 0.25; transform: translateX(-18px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
