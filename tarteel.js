@@ -330,137 +330,66 @@
     else renderTajweed();
   }
 
-  // ==================== شاشة اختبار الحفظ ====================
+  // ==================== شاشة اختبار الحفظ (مصحف بالشاشة الكاملة) ====================
+  let isNightMushaf = document.body.classList.contains('dark-mode') || localStorage.getItem('kon_tarteel_night') === '1';
+
   function renderMemorize() {
+    const surahTitle = (ayahsData[0] && ayahsData[0].surah) ? ayahsData[0].surah.name : 'المصحف الشريف';
+    const juzTitle = (ayahsData[0] && ayahsData[0].juz) ? `الجزء ${toArabicDigits(ayahsData[0].juz)}` : '';
+    const pageTitle = pageLoaded ? `صفحة ${toArabicDigits(currentPage)}` : '';
+
     container.innerHTML = `
-      <div class="tr-wrap">
-        <header class="tr-header">
-          <div>
-            <h2>🧠 اختبار الحفظ</h2>
-            <p>اقرأ جزءًا من أي آية ليُحدد النظام السورة تلقائيًا، مع إخفاء الآيات وتتبعك كلمة بكلمة</p>
-          </div>
-          <div class="tr-header-actions">
-            <button type="button" class="tr-btn" id="trBackChoose">← تغيير الاختبار</button>
-            <button type="button" class="back-home-btn" id="trGoAppHome">🏠 الرئيسية</button>
-          </div>
-        </header>
-
-        <div class="tr-mem-layout">
-          <div class="tr-main-col">
-            <section class="tr-card tr-hero">
-              <button type="button" id="trMicBtn" class="tr-mic-btn ${isListening ? 'is-listening' : ''}">
-                <span class="tr-mic-dot"></span>
-                <span id="trMicLabel">${isListening ? 'إيقاف الاستماع' : 'ابدأ الاستماع'}</span>
-              </button>
-              <div id="trDetectedPill" class="tr-detected-pill" hidden></div>
-              <div id="trStatusBox" class="tr-status-box">
-                اقرأ جزءًا من أي آية وسيحدد النظام السورة والآية تلقائيًا ويخفي البقية لتسميعك.
-              </div>
-              <details class="tr-quick-details">
-                <summary>▾ أو اختر السورة / الصفحة يدويًا</summary>
-                <div class="tr-quick-pick">
-                  <select id="trSurahSelect" class="tr-select">
-                    <option value="">اختر سورة...</option>
-                    ${SURAHS_META.map(([n, name, pg]) => `<option value="${pg}">${n}. سورة ${name} (ص ${pg})</option>`).join('')}
-                  </select>
-                  <input id="trPageInput" class="tr-input" type="number" min="1" max="604" placeholder="ص (1-604)" />
-                  <button type="button" id="trOpenPageBtn" class="tr-btn tr-btn-accent">فتح</button>
-                </div>
-                ${lastPage >= 1 && lastPage <= TOTAL_PAGES ? `<div style="text-align:center;margin-top:0.5rem;"><button type="button" id="trResumeBtn" class="tr-btn">↩️ متابعة آخر صفحة (ص ${lastPage})</button></div>` : ''}
-              </details>
-            </section>
-
-            <section id="trMushafCard" class="tr-card" ${pageLoaded ? '' : 'hidden'}>
-              <div class="tr-mushaf-top">
-                <span id="trPageBadge" class="tr-page-badge">صفحة ${currentPage} من ${TOTAL_PAGES}</span>
-                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                  <button type="button" id="trHintBtn" class="tr-btn">💡 تلميح كلمة</button>
-                  <button type="button" id="trResetPageBtn" class="tr-btn">↺ إعادة إخفاء الصفحة</button>
-                </div>
-              </div>
-              <div class="tr-progress-meta">
-                <span id="trProgLbl">0 / 0 كلمة</span>
-                <span id="trProgPct">0%</span>
-              </div>
-              <div class="tr-progress-track"><div id="trProgFill" class="tr-progress-fill"></div></div>
-              <div class="tr-mushaf-frame">
-                <div id="trAyahsFlow" class="tr-ayahs-flow"></div>
-              </div>
-              <div class="tr-pager">
-                <button type="button" id="trPrevPage" class="tr-btn">➡️ السابقة</button>
-                <span id="trPagerInfo" style="font-size:0.82rem;font-weight:700;color:var(--text-muted);">صفحة ${currentPage} / ${TOTAL_PAGES}</span>
-                <button type="button" id="trNextPage" class="tr-btn">التالية ⬅️</button>
-              </div>
-            </section>
+      <div class="tr-fs-mushaf ${isNightMushaf ? 'is-night' : ''}" id="trFsMushaf">
+        <div class="tr-fs-frame">
+          <div class="tr-fs-head">
+            <span id="trFsSurahLbl">${pageLoaded ? surahTitle : 'اختبار الحفظ'}</span>
+            <span id="trFsJuzLbl" style="font-size:0.84rem;opacity:0.85;">${juzTitle}</span>
+            <div class="tr-fs-head-actions">
+              <button type="button" class="tr-fs-mini-btn" id="trFsNightBtn" title="تبديل وضع القراءة">${isNightMushaf ? '☀️' : '🌙'}</button>
+              <button type="button" class="tr-fs-mini-btn" id="trFsCloseBtn" title="إغلاق">✕</button>
+            </div>
           </div>
 
-          <aside class="tr-side-col">
-            <section class="tr-card">
-              <h3 class="tr-card-title">📊 إحصائيات التسميع</h3>
-              <div class="tr-stats-grid">
-                <div class="tr-stat-box"><strong id="trStatAcc">—</strong><span>الدقة</span></div>
-                <div class="tr-stat-box is-ok"><strong id="trStatOk">${sessionCorrect}</strong><span>صحيحة</span></div>
-                <div class="tr-stat-box is-err"><strong id="trStatErr">${sessionMistakes}</strong><span>أخطاء</span></div>
-              </div>
-            </section>
+          <div class="tr-fs-body" id="trFsBody">
+            ${pageLoaded
+              ? '<div id="trAyahsFlow" class="tr-fs-flow"></div>'
+              : `<div class="tr-fs-empty" id="trFsEmpty">
+                   <div style="font-size:2rem;opacity:0.5;">📖</div>
+                   <div>اضغط على زر الميكروفون أسفل اليمين وابدأ القراءة…</div>
+                 </div>`
+            }
+          </div>
 
-            <section class="tr-card">
-              <h3 class="tr-card-title">
-                <span>📌 الأخطاء والنسيان (<span id="trMisCount">0</span>)</span>
-                <button type="button" id="trClearMis" class="tr-btn" style="padding:0.24rem 0.6rem;font-size:0.74rem;">مسح</button>
-              </h3>
-              <div id="trHistoryList" class="tr-history-list"></div>
-            </section>
-          </aside>
+          <div class="tr-fs-footer" id="trFsFooter">${pageTitle}</div>
         </div>
 
-        <div id="trStickyDock" class="tr-sticky-dock" ${pageLoaded ? '' : 'hidden'}>
-          <button type="button" id="trDockMic" class="tr-dock-mic ${isListening ? 'is-listening' : ''}">${isListening ? '⏹ إيقاف' : '🎙 استماع'}</button>
-          <button type="button" id="trDockHint" class="tr-dock-btn">💡 تلميح</button>
-          <button type="button" id="trDockPrev" class="tr-dock-btn">➡️ سابقة</button>
-          <button type="button" id="trDockNext" class="tr-dock-btn">تالية ⬅️</button>
-        </div>
+        <div class="tr-fs-status" id="trStatusBox">${isListening ? 'أستمع إليك الآن…' : ''}</div>
+        <button type="button" class="tr-fs-mic-fab ${isListening ? 'is-listening' : ''}" id="trMicBtn" aria-label="الميكروفون" title="ابدأ / إيقاف التلاوة">
+          ${isListening ? '⏹' : '🎙️'}
+        </button>
       </div>
     `;
 
-    document.getElementById('trGoAppHome').onclick = () => { stopAllAudioAndRec(); window.KonApp?.switchView('home'); };
-    document.getElementById('trBackChoose').onclick = () => { stopListening(); screen = 'choose'; render(); };
+    document.getElementById('trFsCloseBtn').onclick = () => {
+      stopListening();
+      pageLoaded = false;
+      isDetected = false;
+      ayahsData = [];
+      flatWords = [];
+      screen = 'choose';
+      render();
+    };
+    document.getElementById('trFsNightBtn').onclick = () => {
+      isNightMushaf = !isNightMushaf;
+      try { localStorage.setItem('kon_tarteel_night', isNightMushaf ? '1' : '0'); } catch {}
+      const fs = document.getElementById('trFsMushaf');
+      const btn = document.getElementById('trFsNightBtn');
+      if (fs) fs.classList.toggle('is-night', isNightMushaf);
+      if (btn) btn.textContent = isNightMushaf ? '☀️' : '🌙';
+    };
     document.getElementById('trMicBtn').onclick = () => (isListening ? stopListening() : startListening());
-    document.getElementById('trDockMic').onclick = () => (isListening ? stopListening() : startListening());
-    document.getElementById('trHintBtn').onclick = revealHint;
-    document.getElementById('trDockHint').onclick = revealHint;
-    document.getElementById('trPrevPage').onclick = () => { if (currentPage > 1) loadPage(currentPage - 1); };
-    document.getElementById('trDockPrev').onclick = () => { if (currentPage > 1) loadPage(currentPage - 1); };
-    document.getElementById('trNextPage').onclick = () => { if (currentPage < TOTAL_PAGES) loadPage(currentPage + 1); };
-    document.getElementById('trDockNext').onclick = () => { if (currentPage < TOTAL_PAGES) loadPage(currentPage + 1); };
-    document.getElementById('trResetPageBtn').onclick = () => {
-      cursorIndex = 0;
-      flatWords.forEach((w) => { w.revealed = false; w.checkedOk = false; w.mistakeNow = false; });
-      renderPageAyahs();
-      updateMemStats();
-    };
-    document.getElementById('trSurahSelect').onchange = (e) => {
-      const pg = Number(e.target.value);
-      if (pg >= 1 && pg <= TOTAL_PAGES) loadPage(pg);
-    };
-    document.getElementById('trOpenPageBtn').onclick = () => {
-      const pg = Number(document.getElementById('trPageInput').value || document.getElementById('trSurahSelect').value || 1);
-      if (pg >= 1 && pg <= TOTAL_PAGES) loadPage(pg);
-      else toast('أدخل رقم صفحة بين 1 و604');
-    };
-    const resBtn = document.getElementById('trResumeBtn');
-    if (resBtn) resBtn.onclick = () => loadPage(lastPage);
-    document.getElementById('trClearMis').onclick = () => {
-      mistakesMap = {};
-      saveMistakes();
-      renderMistakesHistory();
-      if (pageLoaded) renderPageAyahs();
-      toast('تم مسح سجل الأخطاء');
-    };
 
     if (pageLoaded) renderPageAyahs();
-    updateMemStats();
-    renderMistakesHistory();
   }
 
   function updateMemStats() {
@@ -528,25 +457,22 @@
     pageLoaded = true;
     isDetected = true;
 
-    const card = document.getElementById('trMushafCard');
-    const dock = document.getElementById('trStickyDock');
-    if (card) card.hidden = false;
-    if (dock) dock.hidden = false;
-
     try {
       const res = await fetch(`https://api.alquran.cloud/v1/page/${clamped}/ar.alafasy`);
       if (!res.ok) throw new Error('Network');
       const json = await res.json();
       ayahsData = json.data.ayahs || [];
       const juz = ayahsData[0] ? ayahsData[0].juz : 1;
-      const badge = document.getElementById('trPageBadge');
-      const pInfo = document.getElementById('trPagerInfo');
-      if (badge) badge.textContent = `صفحة ${clamped} من ${TOTAL_PAGES} • الجزء ${juz}`;
-      if (pInfo) pInfo.textContent = `صفحة ${clamped} / ${TOTAL_PAGES}`;
-      const pill = document.getElementById('trDetectedPill');
-      if (pill && ayahsData[0] && ayahsData[0].surah) {
-        pill.textContent = `📖 ${ayahsData[0].surah.name}${targetAyah ? ' • آية ' + toArabicDigits(targetAyah) : ''}`;
-        pill.hidden = false;
+      const sName = ayahsData[0] && ayahsData[0].surah ? ayahsData[0].surah.name : 'المصحف الشريف';
+      const sLbl = document.getElementById('trFsSurahLbl');
+      const jLbl = document.getElementById('trFsJuzLbl');
+      const fLbl = document.getElementById('trFsFooter');
+      const bodyEl = document.getElementById('trFsBody');
+      if (sLbl) sLbl.textContent = sName;
+      if (jLbl) jLbl.textContent = `الجزء ${toArabicDigits(juz)}`;
+      if (fLbl) fLbl.textContent = `صفحة ${toArabicDigits(clamped)}`;
+      if (bodyEl && !document.getElementById('trAyahsFlow')) {
+        bodyEl.innerHTML = '<div id="trAyahsFlow" class="tr-fs-flow"></div>';
       }
     } catch {
       toast('تعذّر تحميل صفحة المصحف');
@@ -629,18 +555,18 @@
       if (w.surahNum !== lastSurah) {
         if (lastAyahIdx !== -1) {
           const e = document.createElement('span');
-          e.className = 'tr-ayah-end';
+          e.className = 'tr-fs-ayah-num';
           e.textContent = toArabicDigits(flatWords[idx - 1].ayahNum);
           flow.appendChild(e);
         }
         const b = document.createElement('div');
-        b.className = 'tr-surah-banner';
-        b.style.marginTop = lastSurah === -1 ? '0' : '1rem';
+        b.className = 'tr-fs-surah-banner';
+        b.style.marginTop = lastSurah === -1 ? '0' : '0.9rem';
         b.innerHTML = `<h3>${w.surahName}</h3>`;
         flow.appendChild(b);
         if (w.ayahNum === 1 && w.surahNum !== 1 && w.surahNum !== 9) {
           const p = document.createElement('p');
-          p.className = 'tr-basmalah';
+          p.className = 'tr-fs-basmalah';
           p.textContent = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
           flow.appendChild(p);
         }
@@ -648,15 +574,15 @@
         lastAyahIdx = w.ayahIndex;
       } else if (w.ayahIndex !== lastAyahIdx) {
         const e = document.createElement('span');
-        e.className = 'tr-ayah-end';
+        e.className = 'tr-fs-ayah-num';
         e.textContent = toArabicDigits(flatWords[idx - 1].ayahNum);
         flow.appendChild(e);
         lastAyahIdx = w.ayahIndex;
       }
 
       const sp = document.createElement('span');
-      const stateCls = w.mistakeNow ? 'is-mistake' : w.checkedOk ? 'is-correct' : w.revealed ? 'is-revealed' : 'is-hidden';
-      sp.className = `tr-word ${stateCls} ${idx === cursorIndex ? 'is-target' : ''} ${getHistCls(w.id)}`;
+      const stateCls = w.mistakeNow ? 'is-mistake' : (w.revealed || w.checkedOk) ? 'is-revealed' : 'is-hidden';
+      sp.className = `tr-fs-word ${stateCls}`;
       sp.textContent = w.raw;
       sp.onclick = () => {
         if (!w.revealed) {
@@ -679,7 +605,7 @@
 
     if (flatWords.length) {
       const e = document.createElement('span');
-      e.className = 'tr-ayah-end';
+      e.className = 'tr-fs-ayah-num';
       e.textContent = toArabicDigits(flatWords[flatWords.length - 1].ayahNum);
       flow.appendChild(e);
     }
@@ -784,11 +710,11 @@
 
   function syncMicUI() {
     const b = document.getElementById('trMicBtn');
-    const lbl = document.getElementById('trMicLabel');
-    const db = document.getElementById('trDockMic');
-    if (b) b.classList.toggle('is-listening', isListening);
-    if (lbl) lbl.textContent = isListening ? 'إيقاف الاستماع' : 'ابدأ الاستماع';
-    if (db) { db.classList.toggle('is-listening', isListening); db.textContent = isListening ? '⏹ إيقاف' : '🎙 استماع'; }
+    if (b) {
+      b.classList.toggle('is-listening', isListening);
+      b.textContent = isListening ? '⏹' : '🎙️';
+    }
+    if (!isListening) setMemStatus('', false);
   }
 
   function startListening() {
