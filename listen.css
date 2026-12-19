@@ -870,3 +870,18 @@
   background: var(--accent, #1d4ed8);
   color: var(--accent-contrast, #ffffff);
 }
+
+/* إخفاء أزرار التنقل المكررة أعلى قسم الاستماع على الجوال (موجودة بالفعل في الشريط السفلي) */
+@media (max-width: 900px) {
+  .kl-topbar {
+    grid-template-columns: 1fr;
+    justify-content: stretch;
+  }
+  .kl-top-right {
+    display: none !important;
+  }
+  .kl-search-box {
+    width: 100%;
+    max-width: none;
+  }
+}

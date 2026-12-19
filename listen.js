@@ -38,6 +38,84 @@
     { id: 'fares', name: 'فارس عباد', wiki: 'فارس عباد', server: 'https://server8.mp3quran.net/frs_a/', country: 'اليمن', riwayah: 'حفص عن عاصم', bio: 'قارئ يمني يتميز بتلاوته الخاشعة.' }
   ];
 
+  // ترتيب أولوية القراء (284 اسمًا فريدًا بناءً على قائمة المستخدم)
+  const PRIORITY_RECITERS = [
+    'مشاري راشد العفاسي', 'عبد الباسط عبد الصمد', 'ماهر المعيقلي', 'سعد الغامدي', 'ياسر الدوسري',
+    'محمد صديق المنشاوي', 'محمود خليل الحصري', 'عبد الرحمن السديس', 'سعود الشريم', 'ناصر القطامي',
+    'فارس عباد', 'أحمد بن علي العجمي', 'إسلام صبحي', 'هزاع البلوشي', 'إدريس أبكر',
+    'خالد الجليل', 'محمد أيوب', 'علي جابر', 'أبو بكر الشاطري', 'مصطفى إسماعيل',
+    'محمد رفعت', 'محمود علي البنا', 'محمد جبريل', 'هاني الرفاعي', 'بندر بليلة',
+    'عبد الله عواد الجهني', 'صلاح البدير', 'علي عبد الرحمن الحذيفي', 'عبد المحسن القاسم', 'حسين آل الشيخ',
+    'عبد الباري الثبيتي', 'صلاح بو خاطر', 'توفيق الصايغ', 'محمد اللحيدان', 'عبد الله بصفر',
+    'عادل الكلباني', 'نبيل الرفاعي', 'أحمد الحواشي', 'عبد الودود حنيف', 'يحيى حوا',
+    'عبد الرشيد صوفي', 'عمر القزابري', 'العيون الكوشي', 'ياسين الجزائري', 'توفيق النوري',
+    'عبد العزيز الأحمد', 'إبراهيم الأخضر', 'محمد الطبلاوي', 'الشحات محمد أنور', 'محمود الشحات أنور',
+    'رعد محمد الكردي', 'وديع اليمني', 'شريف مصطفى', 'عبد الرحمن مسعد', 'حمزة بوديب',
+    'منصور السالمي', 'نايف الفيصل', 'بدر التركي', 'عبد الله الخلف', 'صالح آل طالب',
+    'خالد القحطاني', 'محمد المحيسني', 'عبد الله المطرود', 'زكي داغستاني', 'سهل ياسين',
+    'عادل ريان', 'أحمد نعينع', 'راغب مصطفى غلوش', 'عبد الفتاح الشعشاعي', 'كامل يوسف البهتيمي',
+    'طه الفشني', 'عنتر سعيد مسلم', 'صديق أحمد حمدون', 'نورين محمد صديق', 'الزين محمد أحمد',
+    'الفاتح محمد الزبير', 'عبد الله كامل', 'مصطفى اللاهوني', 'شعبان الصياد', 'سعيد محمد نور',
+    'محمود صديق المنشاوي', 'أحمد عامر', 'إبراهيم الجبرين', 'خالد المهنا', 'محمد عبد الكريم',
+    'مفتاح السلطني', 'الدوكالي محمد العالم', 'طارق عبد الغني دعوب', 'عبد الهادي كناكري', 'محمد صالح عالم شاه',
+    'جمعان العصيمي', 'حاتم فريد الواعر', 'ماجد الزامل', 'عبد الله خياط', 'محمد رشاد الشريف',
+    'عماد زهير حافظ', 'لاشين أبو الخير', 'رزق خليل حبة', 'إبراهيم العسيري', 'إبراهيم الدوسري',
+    'أحمد السويلم', 'أحمد الطرابلسي', 'أحمد المصباحي', 'أحمد خليل شاهين', 'أحمد ديبان',
+    'أحمد سعود', 'أحمد صابر', 'أحمد محمد طاهر', 'أكرم العلاقمي', 'الحسين العزازي',
+    'الحسيني العزازي', 'العشري عمران', 'الفاتح الزبير', 'القارئ ياسين', 'بندر نعمان',
+    'تركي الرميح', 'جاسم الأميري', 'جمال شاكر عبد الله', 'حاتم المالكي', 'حجاج الهنداوي',
+    'حسن صالح', 'حسن محمد صالح', 'حمد الدغريري', 'خالد أبو شادي', 'خالد الوهيبي',
+    'خالد عبد الكافي', 'خليفة الطنيجي', 'داود حمزة', 'رشيد إفراد', 'رشيد بلعالية',
+    'زكريا حمامة', 'زياد باتل', 'سامي الحسن', 'سامي الدوسري', 'سعد السبيعي',
+    'سعود الفايز', 'سعيد الخطيب', 'سلمان العتيبي', 'سليمان العلوان', 'سيد رمضان',
+    'سيد متولي عبد العال', 'شيرزاد عبد الرحمن طاهر', 'صابر عبد الحكم', 'صالح الهبدان', 'صالح الصاهود',
+    'صلاح الهاشم', 'طارق إبراهيم', 'طارق محمد', 'عادل المسلم', 'عبد الباري محمد',
+    'عبد الباسط هاشم', 'عبد الرحمن العوسي', 'عبد الرحمن الماجد', 'عبد الرحمن الشحات', 'عبد الرحيم النبولسي',
+    'عبد العزيز الزهراني', 'عبد العزيز العسيري', 'عبد العزيز الكرعاني', 'عبد الغني عبد الله', 'عبد الله البريمي',
+    'عبد الله البعيجان', 'عبد الله الكندري', 'عبد الله الموسى', 'عبد الله غيلان', 'عبد الله فهمي',
+    'عبد المحسن الحارثي', 'عبد المحسن العبيكان', 'عبد الولي الأركاني', 'عبيدة موفق', 'عثمان الأنصاري',
+    'عدنان السرساوي', 'عزيز عليلي', 'علاء المزجاجي', 'علي أبو هاشم', 'علي الحذيفي',
+    'علي السويس', 'علي حجاج السويسي', 'عماد المنصري', 'عمر الدريويز', 'عمر الضحيان',
+    'عمران محمد', 'عيسى العجمي', 'غسان الشوربجي', 'فؤاد الخامري', 'فهد العتيبي',
+    'فهد الكندري', 'فواز الكعبي', 'فيصل الرشود', 'كمال المروش', 'لافي العوني',
+    'ماجد العنزي', 'مالك شيبة الحمد', 'ماهر شخاشيرو', 'محمد البراك', 'محمد الحافظ',
+    'محمد الحسن بوصو', 'محمد الزبيدي', 'محمد السعيد', 'محمد الطيب حمدان', 'محمد العريفي',
+    'محمد الغزالي', 'محمد الفقي', 'محمد الكنتاوي', 'محمد المنشد', 'محمد حسان',
+    'محمد سليمان باتل', 'محمد صالح', 'محمد طه الجنيد', 'محمد عبد الحكيم سعيد العبد الله', 'محمد عثمان خان',
+    'محمد محمود الطبلاوي', 'محمود الرفاعي', 'محمود الشيمي', 'مروان العكري', 'مشاري العفاسي',
+    'مصطفى رعد العزاوي', 'مصطفى غربي', 'معاذ الدويك', 'معتز آقائي', 'معمر الأندونيسي',
+    'ممدوح عامر', 'منصور الزهراني', 'موسى بلال', 'ناصر العبيد', 'ناصر الماجد',
+    'نبيل العوضي', 'نعمة الحسان', 'هيثم الجدعاني', 'هيثم الدخين', 'وحيد ظفر قاسمي',
+    'وليد الدليمي', 'وليد النائحي', 'ياسر الفيلكاوي', 'ياسر القرشي', 'ياسر المزروعي',
+    'ياسر سلامة', 'يوسف الشويعي', 'يوسف العيدروس', 'يوسف القرضاوي', 'يوسف كالو علي',
+    'يوسف معاطي', 'يوسف نوح أحمد', 'أبو بكر الظبي', 'أحمد الحذيفي', 'أحمد العبيد',
+    'أحمد العجمي', 'أحمد المعصراوي', 'أحمد النفيس', 'أحمد حمادي', 'أحمد سعيد مندور',
+    'أحمد سليمان', 'أحمد عبد الرازق', 'أحمد عيسى المعصراوي', 'أسامة الصافي', 'إسلام فكري',
+    'إسماعيل النوري', 'أنس العمادي', 'أنس الميمان', 'أيمن الديب', 'أيمن سويد',
+    'باسم السندي', 'بدر العلي', 'بلال دربالي', 'جابر عبد الحميد', 'جمال الدين الزيلعي',
+    'حازم سيف', 'حسام خوجة', 'حسن الدغريري', 'حسين الجفري', 'حمزة الفار',
+    'خالد الغامدي', 'خليل ديديه', 'رامي الدعيس', 'رضوان المنيعي', 'سالم الرويلي',
+    'سامي العسيري', 'سعد التوم', 'إبراهيم الجرمي', 'إبراهيم كشيدان', 'أحمد بن طالب حميد',
+    'أحمد خضر الطرابلسي', 'أحمد سليمان السعدني', 'أبو الحسن الكردي', 'أبو بكر دكوري'
+  ];
+
+  function priorityRank(name) {
+    const n = normalizeAr(name).replace(/\s+بن\s+/g, ' ').replace(/ /g, '');
+    for (let i = 0; i < PRIORITY_RECITERS.length; i++) {
+      const p = normalizeAr(PRIORITY_RECITERS[i]).replace(/\s+بن\s+/g, ' ').replace(/ /g, '');
+      if (n === p || n.includes(p) || p.includes(n)) return i;
+    }
+    // Check shorter distinctive surname + first name match for classic reciters
+    const toks = normalizeAr(name).split(' ').filter((w) => w.length > 2 && w !== 'الشيخ' && w !== 'بن');
+    if (toks.length >= 2) {
+      for (let i = 0; i < PRIORITY_RECITERS.length; i++) {
+        const pt = normalizeAr(PRIORITY_RECITERS[i]).split(' ').filter((w) => w.length > 2 && w !== 'الشيخ' && w !== 'بن');
+        if (pt.length >= 2 && toks[0] === pt[0] && toks[toks.length - 1] === pt[pt.length - 1]) return i;
+      }
+    }
+    return 9999;
+  }
+
   const FALLBACK_SURAHS = [
     { number: 1, name: 'الفاتحة', numberOfAyahs: 7 }, { number: 2, name: 'البقرة', numberOfAyahs: 286 },
     { number: 3, name: 'آل عمران', numberOfAyahs: 200 }, { number: 18, name: 'الكهف', numberOfAyahs: 110 },
@@ -102,7 +180,7 @@
   let radios = [...FALLBACK_RADIOS];
   let surahs = [...FALLBACK_SURAHS];
   let photoCache = readJson(PHOTOS_CACHE_KEY, {});
-  let recitersVisibleCount = 36;
+  let recitersVisibleCount = 150;
   let radiosVisibleCount = 50;
   let radioFilter = 'all'; // 'all' | 'live' | 'stream' | 'special'
 
@@ -187,16 +265,18 @@
   let loadingPhotos = false;
   async function loadReciterPhotos(listToLoad) {
     if (loadingPhotos) return;
-    const targets = (listToLoad || reciters.slice(0, recitersVisibleCount))
-      .filter((r) => photoCache[r.name] === undefined)
-      .slice(0, 40);
-    if (!targets.length) return;
+    const allTargets = (listToLoad || reciters.slice(0, recitersVisibleCount))
+      .filter((r) => photoCache[r.name] === undefined);
+    if (!allTargets.length) return;
     loadingPhotos = true;
+    let updated = false;
     try {
-      const titlesParam = targets.map((r) => r.wiki || r.name).join('|');
-      const url = `https://ar.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titlesParam)}&prop=pageimages&piprop=thumbnail&pithumbsize=320&redirects=1&format=json&origin=*`;
-      const res = await fetch(url);
-      if (res.ok) {
+      for (let i = 0; i < allTargets.length; i += 40) {
+        const targets = allTargets.slice(i, i + 40);
+        const titlesParam = targets.map((r) => r.wiki || r.name).join('|');
+        const url = `https://ar.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titlesParam)}&prop=pageimages&piprop=thumbnail&pithumbsize=320&redirects=1&format=json&origin=*`;
+        const res = await fetch(url);
+        if (!res.ok) continue;
         const data = await res.json();
         const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
         const byTitle = {};
@@ -209,20 +289,19 @@
         const redirectMap = {};
         redirects.forEach((rd) => { redirectMap[rd.from.trim()] = rd.to.trim(); });
 
-        let updated = false;
         targets.forEach((r) => {
           const key = (r.wiki || r.name).trim();
           const resolved = redirectMap[key] || key;
-          const src = byTitle[resolved] || byTitle[key] || '';
-          photoCache[r.name] = src;
-          if (src) updated = true;
+          const imgSrc = byTitle[resolved] || byTitle[key] || '';
+          photoCache[r.name] = imgSrc;
+          if (imgSrc) updated = true;
         });
-        writeJson(PHOTOS_CACHE_KEY, photoCache);
-        if (updated) {
-          renderSidebar();
-          renderMain();
-          syncPlayerUI();
-        }
+      }
+      writeJson(PHOTOS_CACHE_KEY, photoCache);
+      if (updated) {
+        renderSidebar();
+        renderMain();
+        syncPlayerUI();
       }
     } catch {}
     loadingPhotos = false;
@@ -1258,7 +1337,11 @@
             });
           });
         });
-        reciters = FALLBACK_RECITERS.concat(extras);
+        const combined = FALLBACK_RECITERS.concat(extras);
+        const primary = combined.filter((x, idx) => idx < FALLBACK_RECITERS.length || !x.name.includes('('));
+        const variants = combined.filter((x, idx) => idx >= FALLBACK_RECITERS.length && x.name.includes('('));
+        primary.sort((a, b) => priorityRank(a.name) - priorityRank(b.name));
+        reciters = primary.concat(variants);
       }
     } catch {}
 
@@ -1295,7 +1378,7 @@
     renderSidebar();
     renderMain();
     syncPlayerUI();
-    loadReciterPhotos(reciters.slice(0, 60));
+    loadReciterPhotos(reciters.slice(0, 100));
   }
 
   radios = FALLBACK_RADIOS.concat(buildContinuousStations(FALLBACK_RECITERS)).slice(0, 50);
