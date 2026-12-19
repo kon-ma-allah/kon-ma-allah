@@ -97,7 +97,36 @@
         <div class="quran-surah-screen">
           <div class="quran-top-bar">
             <h2>📖 المصحف الشريف</h2>
-
+            <nav class="quran-desktop-nav" aria-label="التنقل داخل قسم القرآن">
+              <button type="button" class="quran-dnav-btn ${viewMode === 'surahs' ? 'active' : ''}" data-qdesk="surahs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 0 2 23V5.5Z" fill="currentColor" fill-opacity="0.16" stroke="none"></path>
+                  <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 0 2 23V5.5Z"></path>
+                  <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 1 2.5 2V5.5Z"></path>
+                </svg>
+                <span>قائمة السور</span>
+              </button>
+              <button type="button" class="quran-dnav-btn ${viewMode === 'mushaf' ? 'active' : ''}" data-qdesk="mushaf">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="3" width="16" height="18" rx="3" fill="currentColor" fill-opacity="0.16" stroke="none"></rect>
+                  <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+                  <line x1="8" y1="8" x2="16" y2="8"></line>
+                  <line x1="8" y1="12" x2="16" y2="12"></line>
+                  <line x1="8" y1="16" x2="13" y2="16"></line>
+                </svg>
+                <span>صفحة المصحف</span>
+              </button>
+              <button type="button" class="quran-dnav-btn ${viewMode === 'khatma' ? 'active' : ''}" data-qdesk="khatma">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4.5" width="18" height="16.5" rx="3" fill="currentColor" fill-opacity="0.16" stroke="none"></rect>
+                  <rect x="3" y="4.5" width="18" height="16.5" rx="3"></rect>
+                  <line x1="8" y1="2.5" x2="8" y2="6.5"></line>
+                  <line x1="16" y1="2.5" x2="16" y2="6.5"></line>
+                  <path d="m8.8 13.5 2.2 2.2 4.3-4.3"></path>
+                </svg>
+                <span>الختمة</span>
+              </button>
+            </nav>
           </div>
 
           <div id="qViewSurahs" ${viewMode !== 'surahs' ? 'hidden' : ''}>
@@ -125,7 +154,10 @@
 
             <!-- شريطان عائمان شفافان يظهران فقط عند لمس الصفحة لإبقاء القراءة بلا تشتيت -->
             <div id="mushafOverlayTop" class="mushaf-overlay-bar mushaf-overlay-top" ${viewMode === 'mushaf' && isOverlayVisible ? '' : 'hidden'}>
-              <button type="button" id="mushafExitOverlayBtn" class="mushaf-ov-btn">✕ السور</button>
+              <div style="display:flex; gap:0.3rem; align-items:center;">
+                <button type="button" id="mushafExitOverlayBtn" class="mushaf-ov-btn">✕ السور</button>
+                <button type="button" id="mushafToKhatmaOverlayBtn" class="mushaf-ov-btn">الختمة</button>
+              </div>
               <span id="qOverlayMeta" class="mushaf-ov-meta">ص ${toArabicDigits(currentPage)} / ٦٠٤</span>
               <button type="button" id="mushafNightToggleBtn" class="mushaf-ov-btn">${isNightReading ? '☀️ ورقي' : '🌙 ليلي'}</button>
             </div>
@@ -1602,6 +1634,14 @@
       };
     }
 
+        container.querySelectorAll('[data-qdesk]').forEach((btn) => {
+      btn.onclick = () => {
+        hideWordPopover();
+        const mode = btn.dataset.qdesk;
+        window.KonQuran.setMode(mode);
+      };
+    });
+
     const backBtn = document.getElementById('qBackToSurahsBtn');
     if (backBtn) backBtn.onclick = () => { hideWordPopover(); viewMode = 'surahs'; renderLayout(); };
 
@@ -1679,6 +1719,17 @@
       if (ovTop) ovTop.hidden = !show;
       if (ovBot) ovBot.hidden = !show;
     }
+
+    const ovToKhatma = document.getElementById('mushafToKhatmaOverlayBtn');
+    if (ovToKhatma) ovToKhatma.onclick = (ev) => {
+      ev.stopPropagation();
+      hideWordPopover();
+      isOverlayVisible = false;
+      viewMode = 'khatma';
+      const bnav = document.querySelector('.bottom-nav');
+      if (bnav) bnav.style.display = '';
+      renderLayout();
+    };
 
     if (ovExit) ovExit.onclick = (ev) => {
       ev.stopPropagation();
