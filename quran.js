@@ -14,6 +14,7 @@
   const MULTI_BM_KEY = 'kon_quran_multi_bm_v1';
   const FAVS_KEY = 'kon_quran_favs_v1';
   const KHATMA_KEY = 'kon_quran_khatma_v2';
+  const NIGHT_KEY = 'kon_quran_night_v1';
 
   const FALLBACK_SURAHS = [
     { number: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', englishName: 'Al-Fatihah', numberOfAyahs: 7, revelationType: 'Meccan' },
@@ -47,7 +48,16 @@
   let currentPage = 1;
   let currentAyahs = [];
   let fontSizeRem = 1.65;
-  let isPaperMode = false;
+  let isPaperMode = true;
+  let isNightReading = false;
+  try { isNightReading = localStorage.getItem(NIGHT_KEY) === '1'; } catch {}
+  let isOverlayVisible = false;
+  let lastTurnDir = '';
+  let overlayHintShown = false;
+
+  function toArabicDigits(val) {
+    return String(val).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  }
   let activeWordInfo = null; // { word, ayah }
   let activeAyahObj = null;
   const audioEl = new Audio();
@@ -94,25 +104,29 @@
           </div>
 
           <div id="qViewMushaf" ${viewMode !== 'mushaf' ? 'hidden' : ''}>
-            <button type="button" id="mushafExitChip" class="mushaf-exit-chip" ${viewMode === 'mushaf' ? '' : 'hidden'}>✕ خروج</button>
-            <div class="mushaf-full-stage ${isPaperMode ? 'paper-mode' : ''}" id="mushafFullStage">
-              <div class="mushaf-floating-toolbar" id="mushafToolbar">
-                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
-                  <span id="qHeaderSurah" style="font-weight:800; color:var(--accent);">سورة الفاتحة</span>
-                  <span id="qHeaderJuz" style="font-size:0.82rem; color:var(--text-muted);">• الجزء 1</span>
-                  <span id="qHeaderPage" style="font-size:0.82rem; font-weight:700;">• ص ${currentPage} / 604</span>
+            <div class="mushaf-full-stage ${viewMode === 'mushaf' ? 'fullscreen-reading' : ''} ${isNightReading ? 'night-reading' : 'paper-mode'}" id="mushafFullStage">
+              <div class="mushaf-ornament-frame">
+                <div class="mushaf-running-header">
+                  <span id="qHeaderSurah">سورة الفاتحة</span>
+                  <span id="qHeaderJuz">الجزء ١</span>
                 </div>
-                <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
-                  
-                  
-                  
-                  
-                  
-                  <button type="button" class="q-btn" id="qHideBarsBtn">إخفاء</button>
+                <div id="qMushafPagesContent" class="mushaf-full-text" style="font-size:${fontSizeRem}rem;">جاري تحميل صفحة المصحف...</div>
+                <div class="mushaf-running-footer">
+                  <span id="qFooterPage" class="mushaf-page-num-pill">﴿ ${toArabicDigits(currentPage)} ﴾</span>
                 </div>
               </div>
+            </div>
 
-              <div id="qMushafPagesContent" class="mushaf-full-text" style="font-size:${fontSizeRem}rem; line-height:2.22; max-height:74vh; overflow-y:auto; -webkit-overflow-scrolling:touch;">جاري تحميل صفحة المصحف...</div>
+            <!-- شريطان عائمان شفافان يظهران فقط عند لمس الصفحة لإبقاء القراءة بلا تشتيت -->
+            <div id="mushafOverlayTop" class="mushaf-overlay-bar mushaf-overlay-top" ${viewMode === 'mushaf' && isOverlayVisible ? '' : 'hidden'}>
+              <button type="button" id="mushafExitOverlayBtn" class="mushaf-ov-btn">✕ السور</button>
+              <span id="qOverlayMeta" class="mushaf-ov-meta">ص ${toArabicDigits(currentPage)} / ٦٠٤</span>
+              <button type="button" id="mushafNightToggleBtn" class="mushaf-ov-btn">${isNightReading ? '☀️ ورقي' : '🌙 ليلي'}</button>
+            </div>
+            <div id="mushafOverlayBottom" class="mushaf-overlay-bar mushaf-overlay-bottom" ${viewMode === 'mushaf' && isOverlayVisible ? '' : 'hidden'}>
+              <button type="button" id="mushafOvPrevBtn" class="mushaf-ov-btn">السابق →</button>
+              <button type="button" id="mushafOvBookmarkBtn" class="mushaf-ov-btn">🔖 حفظ</button>
+              <button type="button" id="mushafOvNextBtn" class="mushaf-ov-btn">← التالي</button>
             </div>
 
             <!-- لوحة تفسير الكلمة أو إجراءات الآية عند اختيارها -->
@@ -138,6 +152,8 @@
     if (viewMode === 'mushaf') renderCurrentPageAyahs();
     if (viewMode === 'khatma') renderKhatmaView();
     if (viewMode === 'marks') renderMarksView();
+    const _bnav = document.querySelector('.bottom-nav');
+    if (_bnav) _bnav.style.display = (viewMode === 'mushaf') ? 'none' : '';
   }
 
   function renderSurahsList() {
@@ -173,6 +189,7 @@
 
   async function openSurahFullScreen(surahNum) {
     viewMode = 'mushaf';
+    isOverlayVisible = false;
     renderLayout();
     const stg = document.getElementById('mushafFullStage');
     if (stg) stg.classList.add('fullscreen-reading');
@@ -671,22 +688,7 @@
         }
       });
 
-      // تقليب الصفحات بالسحب باللمس
-      let sx = 0, sy = 0;
-      stage.addEventListener('touchstart', (e) => {
-        if (!e.touches || !e.touches.length) return;
-        sx = e.touches[0].clientX;
-        sy = e.touches[0].clientY;
-      }, { passive: true });
-      stage.addEventListener('touchend', (e) => {
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        const dx = e.changedTouches[0].clientX - sx;
-        const dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          if (dx < 0) loadPage(currentPage + 1);
-          else loadPage(currentPage - 1);
-        }
-      }, { passive: true });
+      // تقليب الصفحات بالسحب باللمس يُدار من مستمع واحد فقط أسفل الملف لتفادي التخطي المزدوج
     }
 
     const bmBtn = document.getElementById('qBookmarkPageBtn');
@@ -702,6 +704,76 @@
       ev.stopPropagation();
       if (activeWordInfo) speakWordAudio(activeWordInfo.word, activeWordInfo.ayah);
     };
+
+    const ovTop = document.getElementById('mushafOverlayTop');
+    const ovBot = document.getElementById('mushafOverlayBottom');
+    const ovExit = document.getElementById('mushafExitOverlayBtn');
+    const ovNight = document.getElementById('mushafNightToggleBtn');
+    const ovPrev = document.getElementById('mushafOvPrevBtn');
+    const ovNext = document.getElementById('mushafOvNextBtn');
+    const ovBm = document.getElementById('mushafOvBookmarkBtn');
+
+    function setOverlay(show) {
+      isOverlayVisible = show;
+      if (ovTop) ovTop.hidden = !show;
+      if (ovBot) ovBot.hidden = !show;
+    }
+
+    if (ovExit) ovExit.onclick = (ev) => {
+      ev.stopPropagation();
+      hideWordPopover();
+      isOverlayVisible = false;
+      viewMode = 'surahs';
+      const bnav = document.querySelector('.bottom-nav');
+      if (bnav) bnav.style.display = '';
+      renderLayout();
+    };
+
+    if (ovNight) ovNight.onclick = (ev) => {
+      ev.stopPropagation();
+      isNightReading = !isNightReading;
+      try { localStorage.setItem(NIGHT_KEY, isNightReading ? '1' : '0'); } catch {}
+      const stg = document.getElementById('mushafFullStage');
+      if (stg) {
+        stg.classList.toggle('night-reading', isNightReading);
+        stg.classList.toggle('paper-mode', !isNightReading);
+      }
+      ovNight.textContent = isNightReading ? '☀️ ورقي' : '🌙 ليلي';
+    };
+
+    if (ovPrev) ovPrev.onclick = (ev) => {
+      ev.stopPropagation();
+      if (currentPage > 1) {
+        lastTurnDir = 'prev';
+        loadPage(currentPage - 1);
+      }
+    };
+
+    if (ovNext) ovNext.onclick = (ev) => {
+      ev.stopPropagation();
+      if (currentPage < 604) {
+        lastTurnDir = 'next';
+        loadPage(currentPage + 1);
+      }
+    };
+
+    if (ovBm) ovBm.onclick = (ev) => {
+      ev.stopPropagation();
+      const bms = readJson(MULTI_BM_KEY, []);
+      bms.unshift({ page: currentPage });
+      writeJson(MULTI_BM_KEY, bms);
+      toast(`تم حفظ علامة على صفحة ${toArabicDigits(currentPage)} 🔖`);
+    };
+
+    const fullStageTap = document.getElementById('mushafFullStage');
+    if (fullStageTap) {
+      fullStageTap.addEventListener('click', (ev) => {
+        if (!fullStageTap.classList.contains('fullscreen-reading')) return;
+        if (ev.target.closest('.q-word, .q-ayah-num, #wordMiniPopover, #qDetailDrawer, .mushaf-overlay-bar')) return;
+        hideWordPopover();
+        setOverlay(!isOverlayVisible);
+      });
+    }
 
     const wMeaning = document.getElementById('wordBtnMeaning');
     if (wMeaning) wMeaning.onclick = (ev) => {
@@ -728,7 +800,7 @@
   }
 
   function buildPageFragmentHtml(pageNum, ayahs) {
-    let part = `<div class="mushaf-page-header" data-page-anchor="${pageNum}"><span>${ayahs[0] ? ayahs[0].surah.name : ''}</span><span>الجزء ${ayahs[0] ? ayahs[0].juz : 1}</span><span>صفحة ${pageNum} / 604</span></div>`;
+    let part = '';
     let prevS = -1;
     ayahs.forEach((ayah) => {
       if (ayah.surah.number !== prevS) {
@@ -746,7 +818,7 @@
       }
       const words = txt.split(/\s+/).filter(Boolean);
       const wHtml = words.map((w) => `<span class="q-word" data-word="${w.replace(/"/g, '&quot;')}">${w}</span>`).join(' ');
-      part += `${wHtml} <span class="q-ayah-num" data-ayah-global="${ayah.number}">﴿${ayah.numberInSurah}﴾</span> `;
+      part += `${wHtml} <span class="q-ayah-num" data-ayah-global="${ayah.number}">﴿${toArabicDigits(ayah.numberInSurah)}﴾</span> `;
     });
     return part;
   }
@@ -790,13 +862,24 @@
       const hdrS = document.getElementById('qHeaderSurah');
       if (hdrS) hdrS.textContent = ayahs[0].surah.name;
       const hdrJ = document.getElementById('qHeaderJuz');
-      if (hdrJ) hdrJ.textContent = `• الجزء ${ayahs[0].juz}`;
-      const hdrP = document.getElementById('qHeaderPage');
-      if (hdrP) hdrP.textContent = `• ص ${p} / 604`;
+      if (hdrJ) hdrJ.textContent = `الجزء ${toArabicDigits(ayahs[0].juz)}`;
+      const ftrP = document.getElementById('qFooterPage');
+      if (ftrP) ftrP.textContent = `﴿ ${toArabicDigits(p)} ﴾`;
+      const ovMeta = document.getElementById('qOverlayMeta');
+      if (ovMeta) ovMeta.textContent = `ص ${toArabicDigits(p)} / ٦٠٤`;
       writeJson(BOOKMARK_KEY, { page: p, surahName: ayahs[0].surah.name });
+      contentEl.classList.remove('page-turn-next', 'page-turn-prev');
+      void contentEl.offsetWidth;
+      if (lastTurnDir === 'next') contentEl.classList.add('page-turn-next');
+      else if (lastTurnDir === 'prev') contentEl.classList.add('page-turn-prev');
+      lastTurnDir = '';
       contentEl.innerHTML = buildPageFragmentHtml(p, ayahs);
       contentEl.scrollTop = 0;
       attachWordAndAyahListeners(contentEl);
+      if (!overlayHintShown && viewMode === 'mushaf') {
+        overlayHintShown = true;
+        toast('اضغط على الصفحة لإظهار أو إخفاء الأدوات');
+      }
       // تحميل الصفحة التالية مسبقاً في الكاش
       if (p < 604) fetchPageData(p + 1).catch(() => {});
     }
@@ -806,7 +889,8 @@
   let appendingNext = false;
   container.addEventListener('scroll', async () => {
     const contentEl = document.getElementById('qMushafPagesContent');
-    if (!contentEl || viewMode !== 'mushaf' || appendingNext) return;
+    const _stgNow = document.getElementById('mushafFullStage');
+    if (!contentEl || viewMode !== 'mushaf' || appendingNext || (_stgNow && _stgNow.classList.contains('fullscreen-reading'))) return;
     if (contentEl.scrollTop + contentEl.clientHeight >= contentEl.scrollHeight - 140) {
       const maxLoaded = Math.max(...Array.from(loadedPagesSet));
       if (maxLoaded < 604) {
@@ -845,8 +929,8 @@
     const dx = e.changedTouches[0].clientX - hStartX;
     const dy = e.changedTouches[0].clientY - hStartY;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0 && currentPage < 604) loadPage(currentPage + 1);
-      else if (dx > 0 && currentPage > 1) loadPage(currentPage - 1);
+      if (dx < 0 && currentPage < 604) { lastTurnDir = 'next'; loadPage(currentPage + 1); }
+      else if (dx > 0 && currentPage > 1) { lastTurnDir = 'prev'; loadPage(currentPage - 1); }
     }
   }, { passive: true });
 
@@ -880,6 +964,7 @@
     setMode(m) {
       if (m === 'mushaf') {
         viewMode = 'mushaf';
+        isOverlayVisible = false;
         renderLayout();
         if (!currentAyahs.length) {
           const bm = readJson(BOOKMARK_KEY, { page: 1 });
