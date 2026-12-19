@@ -177,6 +177,10 @@
   let pageLoaded = false;
   let isDetected = false;
   let isSearchingMatch = false;
+  let lockedSurahNum = null;       // قفل السورة بعد تحديدها بثقة لمنع القفز لسورة أخرى
+  let preloadedPageNum = null;     // الصفحة التالية محمّلة مسبقًا لقلب فوري بدون تأخير
+  let preloadedAyahs = null;
+  let detectBufferTokens = [];     // ذاكرة تراكمية لأول كلمات التلاوة
   let sessionCorrect = 0;
   let sessionMistakes = 0;
   let lastBeepAt = 0;
@@ -345,6 +349,7 @@
             <span id="trFsSurahLbl">${pageLoaded ? surahTitle : 'اختبار الحفظ'}</span>
             <span id="trFsJuzLbl" style="font-size:0.84rem;opacity:0.85;">${juzTitle}</span>
             <div class="tr-fs-head-actions">
+              <button type="button" class="tr-fs-mini-btn" id="trFsResetBtn" title="بدء سورة أخرى">↺</button>
               <button type="button" class="tr-fs-mini-btn" id="trFsNightBtn" title="تبديل وضع القراءة">${isNightMushaf ? '☀️' : '🌙'}</button>
               <button type="button" class="tr-fs-mini-btn" id="trFsCloseBtn" title="إغلاق">✕</button>
             </div>
@@ -374,11 +379,30 @@
       stopListening();
       pageLoaded = false;
       isDetected = false;
+      lockedSurahNum = null;
+      preloadedPageNum = null;
+      preloadedAyahs = null;
+      detectBufferTokens = [];
       ayahsData = [];
       flatWords = [];
       screen = 'choose';
       render();
     };
+    const rstBtn = document.getElementById('trFsResetBtn');
+    if (rstBtn) {
+      rstBtn.onclick = () => {
+        pageLoaded = false;
+        isDetected = false;
+        lockedSurahNum = null;
+        preloadedPageNum = null;
+        preloadedAyahs = null;
+        detectBufferTokens = [];
+        ayahsData = [];
+        flatWords = [];
+        renderMemorize();
+        if (isListening) setMemStatus('أستمع إليك… اقرأ أي آية للانتقال للسورة الجديدة', true);
+      };
+    }
     document.getElementById('trFsNightBtn').onclick = () => {
       isNightMushaf = !isNightMushaf;
       try { localStorage.setItem('kon_tarteel_night', isNightMushaf ? '1' : '0'); } catch {}
@@ -419,34 +443,133 @@
     box.classList.toggle('is-live', live);
   }
 
+  // إزالة الاستعاذة والبسملة المكررة لتجنب التباس التعرّف بين السور
+  function stripIntroPhrases(tokens) {
+    let arr = tokens.slice();
+    const normStr = arr.map(normalizeArabic).join(' ');
+    if (normStr.startsWith('اعوذ بالله من الشيطان الرجيم')) {
+      arr = arr.slice(5);
+    }
+    const afterStr = arr.map(normalizeArabic).join(' ');
+    if (afterStr.startsWith('بسم الله الرحمن الرحيم')) {
+      arr = arr.slice(4);
+    }
+    return arr;
+  }
+
+  function scoreAyahMatch(candidateText, spokenNorms) {
+    const cNorms = String(candidateText || '').split(/\s+/).map(normalizeArabic).filter(Boolean);
+    if (!cNorms.length || !spokenNorms.length) return 0;
+    let bestRun = 0;
+    for (let i = 0; i < cNorms.length; i++) {
+      let run = 0;
+      for (let j = 0; j < spokenNorms.length && (i + j) < cNorms.length; j++) {
+        if (isFuzzyMatch(cNorms[i + j], spokenNorms[j])) run += 1;
+        else break;
+      }
+      if (run > bestRun) bestRun = run;
+    }
+    // مكافأة إضافية لمطابقة الكلمات المتتالية بنفس الترتيب
+    let hitCount = 0;
+    spokenNorms.forEach((sn) => {
+      if (cNorms.some((cn) => isFuzzyMatch(cn, sn))) hitCount += 1;
+    });
+    return bestRun * 10 + hitCount * 2;
+  }
+
   async function autoDetectSurahAndAyah(spokenText) {
-    if (isSearchingMatch) return;
-    const tokens = spokenText.trim().split(/\s+/).map((w) => w.replace(/[^\u0621-\u064A]/g, '')).filter((w) => w.length >= 2);
-    if (tokens.length < 2) return;
-    const query = tokens.slice(0, 4).join(' ');
+    if (isSearchingMatch || isDetected) return;
+    const rawTokens = spokenText
+      .trim()
+      .split(/\s+/)
+      .map((w) => w.replace(/[^\u0621-\u064A]/g, ''))
+      .filter((w) => w.length >= 2);
+
+    const cleaned = stripIntroPhrases(rawTokens);
+    // حفظ آخر 10 كلمات منطوقة لدمج العبارات القصيرة بثقة
+    cleaned.forEach((t) => {
+      if (detectBufferTokens[detectBufferTokens.length - 1] !== t) {
+        detectBufferTokens.push(t);
+      }
+    });
+    if (detectBufferTokens.length > 10) detectBufferTokens = detectBufferTokens.slice(-10);
+
+    // ننتظر 3 كلمات على الأقل بعد البسملة لتفادي الخلط بين السور المتشابهة
+    if (detectBufferTokens.length < 3) {
+      setMemStatus('أستمع إليك… أكمل قراءة الآية لتحديد السورة بدقة', true);
+      return;
+    }
+
+    const spokenNorms = detectBufferTokens.map(normalizeArabic).filter(Boolean);
+    const queries = [];
+    if (detectBufferTokens.length >= 5) queries.push(detectBufferTokens.slice(-5).join(' '));
+    if (detectBufferTokens.length >= 4) queries.push(detectBufferTokens.slice(-4).join(' '));
+    queries.push(detectBufferTokens.slice(-3).join(' '));
+    const uniqueQueries = [...new Set(queries)];
+
     isSearchingMatch = true;
-    setMemStatus(`جارٍ تحديد السورة والآية من: «${query}»...`, true);
+    setMemStatus('جارٍ تحديد السورة والآية بدقة…', true);
+
     try {
-      const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(query)}/all/quran-simple-clean`);
-      if (!res.ok) throw new Error('Search');
-      const json = await res.json();
-      const matches = (json.data && json.data.matches) || [];
-      if (matches.length > 0) {
-        const match = matches[0];
-        const ayahRes = await fetch(`https://api.alquran.cloud/v1/ayah/${match.surah.number}:${match.numberInSurah}`);
+      let bestMatch = null;
+      let bestScore = 0;
+      let bestMatchesCount = 999;
+
+      for (const q of uniqueQueries) {
+        const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/quran-simple-clean`);
+        if (!res.ok) continue;
+        const json = await res.json();
+        const matches = (json.data && Array.isArray(json.data.matches)) ? json.data.matches : [];
+        if (!matches.length) continue;
+
+        matches.slice(0, 25).forEach((m) => {
+          let sc = scoreAyahMatch(m.text, spokenNorms);
+          if (matches.length === 1) sc += 15; // عبارة فريدة لا توجد إلا في سورة واحدة
+          else if (matches.length <= 3) sc += 6;
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestMatch = m;
+            bestMatchesCount = matches.length;
+          }
+        });
+
+        // إذا كانت المطابقة واضحة وفريدة نتوقف فورًا لسرعة الاستجابة
+        if (bestMatch && (bestMatchesCount === 1 || bestScore >= 36)) break;
+      }
+
+      // شرط الثقة: لا نفتح سورة عشوائية أبدًا عند التشابه الشديد
+      if (bestMatch && (bestMatchesCount <= 5 || bestScore >= 32)) {
+        const ayahRes = await fetch(`https://api.alquran.cloud/v1/ayah/${bestMatch.surah.number}:${bestMatch.numberInSurah}`);
         const ayahJson = await ayahRes.json();
         const pageNum = (ayahJson.data && ayahJson.data.page) || 1;
+
+        lockedSurahNum = bestMatch.surah.number;
         isDetected = true;
-        setMemStatus(`تم تحديد ${match.surah.name} • آية ${toArabicDigits(match.numberInSurah)} — واصل القراءة`, true);
-        await loadPage(pageNum, match.surah.number, match.numberInSurah, tokens);
+        detectBufferTokens = [];
+        setMemStatus(`${bestMatch.surah.name} • آية ${toArabicDigits(bestMatch.numberInSurah)}`, true);
+        await loadPage(pageNum, bestMatch.surah.number, bestMatch.numberInSurah, cleaned);
       } else {
-        setMemStatus(`سمعتُ: «${spokenText}» — واصل القراءة لتحديد الآية بدقة...`, true);
+        setMemStatus('واصل القراءة كلمة أو كلمتين لتثبيت السورة الصحيحة…', true);
       }
     } catch {
-      setMemStatus('تحقق من الاتصال بالإنترنت للتعرّف التلقائي، أو افتح السورة يدويًا.');
+      setMemStatus('تحقق من الاتصال بالإنترنت للتعرّف التلقائي على الآيات');
     } finally {
       isSearchingMatch = false;
     }
+  }
+
+  // تحميل مسبق للصفحة التالية في الخلفية لقلب فوري مع التلاوة بدون أي تقطع
+  async function preloadNextPage(nextPageNum) {
+    if (nextPageNum > TOTAL_PAGES || preloadedPageNum === nextPageNum) return;
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/page/${nextPageNum}/ar.alafasy`);
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json && json.data && Array.isArray(json.data.ayahs)) {
+        preloadedPageNum = nextPageNum;
+        preloadedAyahs = json.data.ayahs;
+      }
+    } catch {}
   }
 
   async function loadPage(pageNum, targetSurah = null, targetAyah = null, initialTokens = []) {
@@ -458,10 +581,16 @@
     isDetected = true;
 
     try {
-      const res = await fetch(`https://api.alquran.cloud/v1/page/${clamped}/ar.alafasy`);
-      if (!res.ok) throw new Error('Network');
-      const json = await res.json();
-      ayahsData = json.data.ayahs || [];
+      if (preloadedPageNum === clamped && Array.isArray(preloadedAyahs) && preloadedAyahs.length) {
+        ayahsData = preloadedAyahs;
+        preloadedPageNum = null;
+        preloadedAyahs = null;
+      } else {
+        const res = await fetch(`https://api.alquran.cloud/v1/page/${clamped}/ar.alafasy`);
+        if (!res.ok) throw new Error('Network');
+        const json = await res.json();
+        ayahsData = json.data.ayahs || [];
+      }
       const juz = ayahsData[0] ? ayahsData[0].juz : 1;
       const sName = ayahsData[0] && ayahsData[0].surah ? ayahsData[0].surah.name : 'المصحف الشريف';
       const sLbl = document.getElementById('trFsSurahLbl');
@@ -668,7 +797,7 @@
     if (!flatWords.length || cursorIndex < flatWords.length) return;
     if (currentPage < TOTAL_PAGES) {
       toast(`ما شاء اللَّه! أتممت صفحة ${currentPage} — الانتقال للصفحة التالية`);
-      setTimeout(() => loadPage(currentPage + 1), 950);
+      setTimeout(() => loadPage(currentPage + 1), 280);
     } else {
       stopListening();
       toast('ما شاء اللَّه! أتممت المصحف كاملًا 🌟');
@@ -700,9 +829,20 @@
       } else if (cursorIndex + 2 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 2].norm, tok)) {
         exp.revealed = true; exp.mistakeNow = true;
         playErrorBeep(); recordMistake(exp); cursorIndex += 1;
+      } else if (cursorIndex + 3 < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + 3].norm, tok)) {
+        exp.revealed = true; exp.mistakeNow = true;
+        playErrorBeep(); recordMistake(exp); cursorIndex += 1;
       }
     });
     consumedInResult = toks.length;
+    // تحميل الصفحة التالية مسبقًا عند تجاوز 65% من الصفحة الحالية لقلب سلس تلقائي
+    if (flatWords.length > 0 && cursorIndex / flatWords.length >= 0.65 && currentPage < TOTAL_PAGES) {
+      preloadNextPage(currentPage + 1);
+    }
+    // تحديث موضع التمرير لمتابعة الكلمة الحالية تلقائيًا
+    const bodyEl = document.getElementById('trFsBody');
+    const curWordEl = bodyEl ? bodyEl.querySelector('.tr-fs-word.is-revealed:last-of-type') : null;
+    if (curWordEl) curWordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     updateMemStats();
     renderPageAyahs();
     checkComplete();
