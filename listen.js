@@ -48,22 +48,42 @@
   ];
 
   const FALLBACK_RADIOS = [
-    { id: 'r_cairo', name: 'إذاعة القرآن الكريم — القاهرة', url: 'https://stream.radiojar.com/8s5u5tpdtwzuv', country: 'مصر' },
-    { id: 'r_tarateel', name: 'إذاعة تراتيل قصيرة', url: 'https://backup.qurango.net/radio/tarateel', country: 'مباشر' },
-    { id: 'r_afasy', name: 'إذاعة مشاري العفاسي', url: 'https://backup.qurango.net/radio/mishary_alafasi', country: 'الكويت' },
-    { id: 'r_maher', name: 'إذاعة ماهر المعيقلي', url: 'https://backup.qurango.net/radio/maher', country: 'السعودية' },
-    { id: 'r_yasser', name: 'إذاعة ياسر الدوسري', url: 'https://backup.qurango.net/radio/yasser_aldosari', country: 'السعودية' },
-    { id: 'r_sudais', name: 'إذاعة عبد الرحمن السديس', url: 'https://backup.qurango.net/radio/abdulrahman_alsudaes', country: 'السعودية' },
-    { id: 'r_husary', name: 'إذاعة محمود خليل الحصري', url: 'https://backup.qurango.net/radio/mahmoud_khalil_alhussary', country: 'مصر' },
-    { id: 'r_minsh', name: 'إذاعة محمد صديق المنشاوي', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi', country: 'مصر' },
-    { id: 'r_basit', name: 'إذاعة عبد الباسط عبد الصمد', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad', country: 'مصر' },
-    { id: 'r_shuraim', name: 'إذاعة سعود الشريم', url: 'https://backup.qurango.net/radio/saud_alshuraim', country: 'السعودية' },
-    { id: 'r_ghamdi', name: 'إذاعة سعد الغامدي', url: 'https://backup.qurango.net/radio/saad_alghamdi', country: 'السعودية' },
-    { id: 'r_qatami', name: 'إذاعة ناصر القطامي', url: 'https://backup.qurango.net/radio/nasser_alqatami', country: 'السعودية' },
-    { id: 'r_ajamy', name: 'إذاعة أحمد العجمي', url: 'https://backup.qurango.net/radio/ahmad_alajmy', country: 'السعودية' },
-    { id: 'r_abkar', name: 'إذاعة إدريس أبكر', url: 'https://backup.qurango.net/radio/idrees_abkr', country: 'اليمن' },
-    { id: 'r_fares', name: 'إذاعة فارس عباد', url: 'https://backup.qurango.net/radio/fares_abbad', country: 'اليمن' },
-    { id: 'r_ayyub', name: 'إذاعة محمد أيوب', url: 'https://backup.qurango.net/radio/mohammed_ayyub', country: 'السعودية' }
+    { id: 'r_cairo', name: 'إذاعة القرآن الكريم — القاهرة', url: 'https://stream.radiojar.com/8s5u5tpdtwzuv', country: 'مصر', category: 'live' },
+    { id: 'r_saudi', name: 'إذاعة القرآن الكريم — السعودية', url: 'https://n12.radiojar.com/0tpy1h0kxtzuv', country: 'السعودية', category: 'live' },
+    { id: 'r_mix', name: 'الإذاعة العامة — متنوعة لمختلف القراء', url: 'https://qurango.net/radio/mix', country: 'بث مباشر 24/7', category: 'live' },
+    { id: 'r_tarateel', name: 'إذاعة تراتيل قصيرة', url: 'https://backup.qurango.net/radio/tarateel', country: 'مباشر', category: 'live' },
+    { id: 'r_minsh', name: 'إذاعة محمد صديق المنشاوي', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi', country: 'مصر', category: 'live' },
+    { id: 'r_husary', name: 'إذاعة محمود خليل الحصري', url: 'https://backup.qurango.net/radio/mahmoud_khalil_alhussary', country: 'مصر', category: 'live' },
+    { id: 'r_basit', name: 'إذاعة عبد الباسط عبد الصمد', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad', country: 'مصر', category: 'live' },
+    { id: 'r_afasy', name: 'إذاعة مشاري العفاسي', url: 'https://backup.qurango.net/radio/mishary_alafasi', country: 'الكويت', category: 'live' },
+    { id: 'r_maher', name: 'إذاعة ماهر المعيقلي', url: 'https://backup.qurango.net/radio/maher', country: 'السعودية', category: 'live' },
+    { id: 'r_yasser', name: 'إذاعة ياسر الدوسري', url: 'https://backup.qurango.net/radio/yasser_aldosari', country: 'السعودية', category: 'live' },
+    { id: 'r_sudais', name: 'إذاعة عبد الرحمن السديس', url: 'https://backup.qurango.net/radio/abdulrahman_alsudaes', country: 'السعودية', category: 'live' },
+    { id: 'r_shuraim', name: 'إذاعة سعود الشريم', url: 'https://backup.qurango.net/radio/saud_alshuraim', country: 'السعودية', category: 'live' },
+    { id: 'r_ghamdi', name: 'إذاعة سعد الغامدي', url: 'https://backup.qurango.net/radio/saad_alghamdi', country: 'السعودية', category: 'live' },
+    { id: 'r_qatami', name: 'إذاعة ناصر القطامي', url: 'https://backup.qurango.net/radio/nasser_alqatami', country: 'السعودية', category: 'live' },
+    { id: 'r_ajamy', name: 'إذاعة أحمد العجمي', url: 'https://backup.qurango.net/radio/ahmad_alajmy', country: 'السعودية', category: 'live' },
+    { id: 'r_abkar', name: 'إذاعة إدريس أبكر', url: 'https://backup.qurango.net/radio/idrees_abkr', country: 'اليمن', category: 'live' },
+    { id: 'r_fares', name: 'إذاعة فارس عباد', url: 'https://backup.qurango.net/radio/fares_abbad', country: 'اليمن', category: 'live' },
+    { id: 'r_ayyub', name: 'إذاعة محمد أيوب', url: 'https://backup.qurango.net/radio/mohammed_ayyub', country: 'السعودية', category: 'live' },
+    { id: 'r_bandar', name: 'إذاعة بندر بليلة', url: 'https://qurango.net/radio/bandar_balilah', country: 'السعودية', category: 'live' },
+    { id: 'r_tawfeeq', name: 'إذاعة توفيق الصايغ', url: 'https://qurango.net/radio/tawfeeq_assayegh', country: 'مباشر', category: 'live' },
+    { id: 'r_alzain', name: 'إذاعة الزين محمد أحمد', url: 'https://qurango.net/radio/alzain_mohammad_ahmad', country: 'السودان', category: 'live' },
+    { id: 'r_alkoshi', name: 'إذاعة العيون الكوشي — ورش', url: 'https://qurango.net/radio/aloyoon_alkoshi', country: 'المغرب', category: 'live' },
+    { id: 'r_dokali', name: 'إذاعة الدوكالي محمد العالم — قالون', url: 'https://qurango.net/radio/addokali_mohammad_alalim', country: 'ليبيا', category: 'live' },
+    { id: 'r_fateh', name: 'إذاعة الفاتح الزبير — الدوري', url: 'https://qurango.net/radio/alfateh_alzubair', country: 'السودان', category: 'live' },
+    { id: 'r_yassen', name: 'إذاعة القارئ ياسين — ورش', url: 'https://qurango.net/radio/alqaria_yassen', country: 'الجزائر', category: 'live' },
+    { id: 'r_trabulsi', name: 'إذاعة أحمد الطرابلسي', url: 'https://qurango.net/radio/ahmed_altrabulsi', country: 'مباشر', category: 'live' },
+    { id: 'r_amer', name: 'إذاعة أحمد عامر', url: 'https://qurango.net/radio/ahmed_amer', country: 'مصر', category: 'live' },
+    { id: 'r_alaqmi', name: 'إذاعة أكرم العلاقمي', url: 'https://qurango.net/radio/akram_alalaqmi', country: 'مباشر', category: 'live' },
+    { id: 'r_sakeenah', name: 'إذاعة السكينة — تلاوات هادئة', url: 'https://qurango.net/radio/sakeenah', country: 'تلاوات هادئة', category: 'special' },
+    { id: 'r_albaqarah', name: 'إذاعة سورة البقرة — لعدة قراء', url: 'https://qurango.net/radio/albaqarah', country: 'منوعات', category: 'special' },
+    { id: 'r_tafseer', name: 'إذاعة التفسير', url: 'https://qurango.net/radio/tafseer', country: 'تفسير', category: 'special' },
+    { id: 'r_mukhtasar', name: 'إذاعة المختصر في التفسير', url: 'https://qurango.net/radio/mukhtasartafsir', country: 'تفسير', category: 'special' },
+    { id: 'r_sabah', name: 'إذاعة أذكار الصباح', url: 'https://qurango.net/radio/athkar_sabah', country: 'أذكار', category: 'special' },
+    { id: 'r_masa', name: 'إذاعة أذكار المساء', url: 'https://qurango.net/radio/athkar_masa', country: 'أذكار', category: 'special' },
+    { id: 'r_roqiah', name: 'إذاعة الرقية الشرعية', url: 'https://qurango.net/radio/roqiah', country: 'الرقية الشرعية', category: 'special' },
+    { id: 'r_eid', name: 'إذاعة تكبيرات العيد', url: 'https://qurango.net/radio/eid', country: 'منوعات', category: 'special' }
   ];
 
   const MIXES = [
@@ -82,8 +102,41 @@
   let radios = [...FALLBACK_RADIOS];
   let surahs = [...FALLBACK_SURAHS];
   let photoCache = readJson(PHOTOS_CACHE_KEY, {});
-  let recitersVisibleCount = 24;
-  let radiosVisibleCount = 24;
+  let recitersVisibleCount = 36;
+  let radiosVisibleCount = 50;
+  let radioFilter = 'all'; // 'all' | 'live' | 'stream' | 'special'
+
+  function normalizeAr(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function matchesQuery(text, q) {
+    const nq = normalizeAr(q);
+    if (!nq) return true;
+    const nt = normalizeAr(text);
+    const words = nq.split(' ').filter(Boolean);
+    return words.every((w) => nt.includes(w)) || nt.replace(/ /g, '').includes(nq.replace(/ /g, ''));
+  }
+
+  function buildContinuousStations(list) {
+    return list
+      .filter((rec) => rec && rec.server)
+      .map((rec) => ({
+        id: 'st_' + rec.id,
+        name: rec.name.startsWith('إذاعة') ? rec.name : `إذاعة ${rec.name}`,
+        country: rec.riwayah || rec.country || 'تلاوات متواصلة',
+        category: 'stream',
+        kind: 'stream',
+        reciter: rec
+      }));
+  }
 
   let activeView = 'home'; // 'home' | 'reciter' | 'radios' | 'library' | 'mix' | 'playlist'
   let homeChip = 'all';
@@ -439,7 +492,13 @@
   }
 
   function playRadio(rad) {
-    if (!rad || !rad.url) return;
+    if (!rad) return;
+    if (rad.kind === 'stream' && rad.reciter && rad.reciter.server) {
+      playSurah(rad.reciter, surahs[0]);
+      toast(`تم تشغيل ${rad.name} (متواصلة)`);
+      return;
+    }
+    if (!rad.url) return;
     currentTrack = { type: 'radio', radio: rad, url: rad.url };
     audio.src = rad.url;
     audio.playbackRate = 1;
@@ -613,31 +672,40 @@
     const main = document.getElementById('klMain');
     if (!main) return;
     const searchEl = document.getElementById('klSearchInp');
-    const q = (searchEl && searchEl.value ? searchEl.value : '').trim().toLowerCase();
+    const q = (searchEl && searchEl.value ? searchEl.value : '').trim();
 
     if (q) {
-      const mRec = reciters.filter((r) => r.name.toLowerCase().includes(q) || (r.country || '').toLowerCase().includes(q));
-      const mSur = surahs.filter((s) => s.name.includes(q) || String(s.number) === q);
-      const mRad = radios.filter((r) => r.name.toLowerCase().includes(q));
+      const mRec = reciters.filter((r) => matchesQuery(`${r.name} ${r.country || ''} ${r.riwayah || ''}`, q));
+      const mSur = surahs.filter((s) => matchesQuery(`سورة ${s.name}`, q) || String(s.number) === q);
+      const mRad = radios.filter((r) => matchesQuery(`${r.name} ${r.country || ''} ${r.reciter ? (r.reciter.riwayah || '') : ''}`, q));
+
+      const radBlock = mRad.length ? `<div><div class="kl-shelf-head"><h3>الإذاعات (${mRad.length})</h3></div><div class="kl-radio-grid">${mRad.slice(0, 60).map((rad) => {
+        const isStream = rad.kind === 'stream' && rad.reciter;
+        const badge = isStream ? 'متواصلة' : 'مباشر';
+        const art = isStream ? avatarHtml(rad.reciter, 'sq') : '<div class="kl-avatar sq">📻</div>';
+        return `<button type="button" class="kl-card kl-radio-card" data-klrad="${rad.id}">
+          <div class="kl-card-art-wrap"><span class="kl-live-badge ${isStream ? 'is-stream' : ''}">${badge}</span>${art}<div class="kl-play-dot">▶</div></div>
+          <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
+        </button>`;
+      }).join('')}</div></div>` : '';
+
+      const recBlock = mRec.length ? `<div><div class="kl-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="kl-shelf-row">${mRec.slice(0, 36).map((r) => `
+        <button type="button" class="kl-card" data-klrec="${r.id}">
+          <div class="kl-card-art-wrap">${avatarHtml(r, 'round')}<div class="kl-play-dot">▶</div></div>
+          <strong>${r.name}</strong><span>${r.country || r.riwayah || 'قارئ قرآن'}</span>
+        </button>`).join('')}</div></div>` : '';
+
+      const surBlock = mSur.length ? `<div><div class="kl-shelf-head"><h3>السور (${mSur.length})</h3></div><div class="kl-track-table">${mSur.slice(0, 24).map((s) => `
+        <div class="kl-track-row" data-klplays="${s.number}">
+          <div class="kl-track-num">${s.number}</div>
+          <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${selectedReciter.name}</div></div>
+          <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
+          <div class="kl-row-actions"><button type="button" class="kl-heart-btn" data-kladdpl="${s.number}" title="إضافة لقائمة">＋</button></div>
+        </div>`).join('')}</div></div>` : '';
+
       main.innerHTML = `
         <h2 class="kl-greeting">نتائج البحث عن «${q}»</h2>
-        ${mRec.length ? `<div><div class="kl-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="kl-shelf-row">${mRec.slice(0, 24).map((r) => `
-          <button type="button" class="kl-card" data-klrec="${r.id}">
-            <div class="kl-card-art-wrap">${avatarHtml(r, 'round')}<div class="kl-play-dot">▶</div></div>
-            <strong>${r.name}</strong><span>${r.country || r.riwayah || 'قارئ قرآن'}</span>
-          </button>`).join('')}</div></div>` : ''}
-        ${mSur.length ? `<div><div class="kl-shelf-head"><h3>السور (${mSur.length})</h3></div><div class="kl-track-table">${mSur.slice(0, 24).map((s) => `
-          <div class="kl-track-row" data-klplays="${s.number}">
-            <div class="kl-track-num">${s.number}</div>
-            <div><div class="kl-track-title">سورة ${s.name}</div><div class="kl-track-sub">${selectedReciter.name}</div></div>
-            <div class="kl-track-meta">${s.numberOfAyahs || ''} آية</div>
-            <div class="kl-row-actions"><button type="button" class="kl-heart-btn" data-kladdpl="${s.number}" title="إضافة لقائمة">＋</button></div>
-          </div>`).join('')}</div></div>` : ''}
-        ${mRad.length ? `<div><div class="kl-shelf-head"><h3>الإذاعات (${mRad.length})</h3></div><div class="kl-shelf-row">${mRad.slice(0, 24).map((rad) => `
-          <button type="button" class="kl-card" data-klrad="${rad.id}">
-            <div class="kl-card-art-wrap"><span class="kl-live-badge">مباشر</span><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
-            <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
-          </button>`).join('')}</div></div>` : ''}
+        ${activeView === 'radios' ? radBlock + recBlock + surBlock : recBlock + radBlock + surBlock}
         ${!mRec.length && !mSur.length && !mRad.length ? '<p style="color:var(--text-muted);">لا توجد نتائج مطابقة.</p>' : ''}
       `;
       bindMain(main);
@@ -695,30 +763,62 @@
     }
 
     if (activeView === 'radios') {
-      const shownRadios = radios.slice(0, radiosVisibleCount);
+      const filteredRadios = radios.filter((rad) => {
+        if (radioFilter === 'live') return rad.category === 'live' || (!rad.category && rad.kind !== 'stream');
+        if (radioFilter === 'stream') return rad.kind === 'stream';
+        if (radioFilter === 'special') return rad.category === 'special';
+        return true;
+      });
+      const shownRadios = filteredRadios.slice(0, radiosVisibleCount);
+      const liveTotal = radios.filter((x) => x.category === 'live' || (!x.category && x.kind !== 'stream')).length;
+      const specTotal = radios.filter((x) => x.category === 'special').length;
+
       main.innerHTML = `
-        <div class="kl-shelf-head">
-          <h2 class="kl-greeting" style="margin:0;">الإذاعات القرآنية المباشرة</h2>
-          <span class="kl-count-pill">${radios.length} إذاعة</span>
+        <div class="kl-shelf-head" style="flex-wrap:wrap;gap:0.5rem;">
+          <h2 class="kl-greeting" style="margin:0;">الإذاعات القرآنية</h2>
+          <span class="kl-count-pill">${filteredRadios.length} إذاعة</span>
         </div>
-        <div class="kl-shelf-row">
+        <div class="kl-chips" style="margin-bottom:0.85rem;">
+          <button type="button" class="kl-chip ${radioFilter === 'all' ? 'active' : ''}" data-klrfilter="all">الكل (${radios.length})</button>
+          <button type="button" class="kl-chip ${radioFilter === 'live' ? 'active' : ''}" data-klrfilter="live">بث مباشر (${liveTotal})</button>
+          <button type="button" class="kl-chip ${radioFilter === 'special' ? 'active' : ''}" data-klrfilter="special">تفسير وأذكار (${specTotal})</button>
+        </div>
+        <div class="kl-radio-grid">
           ${shownRadios.map((rad) => {
-            const isPlayingRad = currentTrack.type === 'radio' && currentTrack.radio.id === rad.id && !audio.paused;
+            const isStream = rad.kind === 'stream' && rad.reciter;
+            const isPlayingRad = isStream
+              ? (currentTrack.type === 'surah' && currentTrack.reciter && currentTrack.reciter.id === rad.reciter.id && !audio.paused)
+              : (currentTrack.type === 'radio' && currentTrack.radio.id === rad.id && !audio.paused);
+            const art = isStream ? avatarHtml(rad.reciter, 'sq') : '<div class="kl-avatar sq">📻</div>';
+            const badgeText = isPlayingRad ? 'تعمل الآن' : (isStream ? 'متواصلة' : 'مباشر');
             return `
-              <button type="button" class="kl-card ${isPlayingRad ? 'is-playing' : ''}" data-klrad="${rad.id}">
+              <button type="button" class="kl-card kl-radio-card ${isPlayingRad ? 'is-playing' : ''}" data-klrad="${rad.id}">
                 <div class="kl-card-art-wrap">
-                  <span class="kl-live-badge">${isPlayingRad ? 'تعمل الآن' : 'مباشر'}</span>
-                  <div class="kl-avatar sq">📻</div>
+                  <span class="kl-live-badge ${isStream && !isPlayingRad ? 'is-stream' : ''}">${badgeText}</span>
+                  ${art}
                   <div class="kl-play-dot">${isPlayingRad ? '⏸' : '▶'}</div>
                 </div>
                 <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
               </button>`;
           }).join('')}
         </div>
-        ${radiosVisibleCount < radios.length ? `<div class="kl-load-more-wrap"><button type="button" class="kl-load-more-btn" id="klMoreRadiosBtn">عرض المزيد من الإذاعات (${radios.length - radiosVisibleCount})</button></div>` : ''}
+        ${radiosVisibleCount < filteredRadios.length ? `
+          <div class="kl-load-more-wrap" style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="kl-load-more-btn" id="klMoreRadiosBtn">عرض المزيد (${filteredRadios.length - radiosVisibleCount})</button>
+            <button type="button" class="kl-load-more-btn" id="klAllRadiosBtn">عرض الكل (${filteredRadios.length})</button>
+          </div>` : ''}
       `;
+      main.querySelectorAll('[data-klrfilter]').forEach((btn) => {
+        btn.onclick = () => {
+          radioFilter = btn.dataset.klrfilter;
+          radiosVisibleCount = 60;
+          renderMain();
+        };
+      });
       const moreR = main.querySelector('#klMoreRadiosBtn');
-      if (moreR) moreR.onclick = () => { radiosVisibleCount += 24; renderMain(); };
+      if (moreR) moreR.onclick = () => { radiosVisibleCount += 60; renderMain(); };
+      const allR = main.querySelector('#klAllRadiosBtn');
+      if (allR) allR.onclick = () => { radiosVisibleCount = filteredRadios.length; renderMain(); };
       bindMain(main);
       return;
     }
@@ -910,13 +1010,13 @@
     const greet = hr < 12 ? 'صباح الخير والسكينة' : (hr < 18 ? 'طاب يومك بذكر الله' : 'مساء الطمأنينة والقرآن');
     const last = readJson(LAST_KEY, null);
     const shownReciters = reciters.slice(0, recitersVisibleCount);
-    const shownRadios = radios.slice(0, 12);
+    if (homeChip === 'radios') homeChip = 'all';
 
     main.innerHTML = `
       <div class="kl-chips">
         <button type="button" class="kl-chip ${homeChip === 'all' ? 'active' : ''}" data-klhchip="all">الكل</button>
         <button type="button" class="kl-chip ${homeChip === 'reciters' ? 'active' : ''}" data-klhchip="reciters">القراء (${reciters.length})</button>
-        <button type="button" class="kl-chip ${homeChip === 'radios' ? 'active' : ''}" data-klhchip="radios">الإذاعات (${radios.length})</button>
+
       </div>
       <h2 class="kl-greeting">${greet}</h2>
 
@@ -967,21 +1067,7 @@
         </div>
       ` : ''}
 
-      ${homeChip !== 'reciters' ? `
-        <div>
-          <div class="kl-shelf-head">
-            <h3>إذاعات مباشرة 24/7</h3>
-            <button type="button" class="kl-outline-btn" id="klAllRadiosBtn">عرض الكل (${radios.length})</button>
-          </div>
-          <div class="kl-shelf-row">
-            ${shownRadios.map((rad) => `
-              <button type="button" class="kl-card" data-klrad="${rad.id}">
-                <div class="kl-card-art-wrap"><span class="kl-live-badge">مباشر</span><div class="kl-avatar sq">📻</div><div class="kl-play-dot">▶</div></div>
-                <strong>${rad.name}</strong><span>${rad.country || 'بث مباشر 24/7'}</span>
-              </button>`).join('')}
-          </div>
-        </div>
-      ` : ''}
+      
     `;
 
     const resBtn = main.querySelector('#klResumeLastBtn');
@@ -1152,43 +1238,67 @@
       const rj = await rr.json();
       if (rj && Array.isArray(rj.reciters) && rj.reciters.length > 20) {
         const seen = new Set(FALLBACK_RECITERS.map((x) => x.name));
+        const seenServers = new Set(FALLBACK_RECITERS.map((x) => x.server));
         const extras = [];
         rj.reciters.forEach((rec) => {
-          const m = rec.moshaf && rec.moshaf[0];
-          if (m && m.server && !seen.has(rec.name)) {
+          if (!rec || !Array.isArray(rec.moshaf)) return;
+          rec.moshaf.forEach((m, idx) => {
+            if (!m || !m.server || seenServers.has(m.server)) return;
+            seenServers.add(m.server);
+            const riw = m.name || 'حفص عن عاصم';
+            const displayName = idx === 0 && !seen.has(rec.name) ? rec.name : `${rec.name} (${riw})`;
             extras.push({
-              id: 'mp3_' + rec.id,
-              name: rec.name,
+              id: `mp3_${rec.id}_${idx}`,
+              name: displayName,
               wiki: rec.name,
               server: m.server,
               country: '',
-              riwayah: m.name || 'حفص عن عاصم',
-              bio: `${rec.name} — ${m.name || 'تلاوة مرتلة'}`
+              riwayah: riw,
+              bio: `${rec.name} — ${riw}`
             });
-          }
+          });
         });
         reciters = FALLBACK_RECITERS.concat(extras);
       }
     } catch {}
 
+    let liveList = [...FALLBACK_RADIOS];
     try {
       const radRes = await fetch('https://mp3quran.net/api/v3/radios?language=ar');
       const radJson = await radRes.json();
       if (radJson && Array.isArray(radJson.radios) && radJson.radios.length > 10) {
         const seenUrls = new Set(FALLBACK_RADIOS.map((x) => x.url));
-        const liveRadios = radJson.radios
+        const extraLive = radJson.radios
           .filter((x) => x && x.name && x.url && !seenUrls.has(x.url))
-          .map((x) => ({ id: 'rad_' + x.id, name: x.name, url: x.url, country: 'مباشر' }));
-        radios = FALLBACK_RADIOS.concat(liveRadios);
+          .map((x) => {
+            const norm = normalizeAr(x.name);
+            const isSpecial = norm.includes('تفسير') || norm.includes('اذكار') || norm.includes('رقيه') || norm.includes('تكبير') || norm.includes('سكين') || norm.includes('فتاوي') || norm.includes('سيره') || norm.includes('دعاء');
+            return {
+              id: 'rad_' + x.id,
+              name: x.name,
+              url: x.url,
+              country: isSpecial ? 'محتوى إسلامي مباشر' : 'بث مباشر 24/7',
+              category: isSpecial ? 'special' : 'live'
+            };
+          });
+        liveList = FALLBACK_RADIOS.concat(extraLive);
       }
     } catch {}
+
+    if (liveList.length < 50) {
+      const continuousStations = buildContinuousStations(reciters);
+      radios = liveList.concat(continuousStations).slice(0, 50);
+    } else {
+      radios = liveList.slice(0, 50);
+    }
 
     renderSidebar();
     renderMain();
     syncPlayerUI();
-    loadReciterPhotos(reciters.slice(0, 36));
+    loadReciterPhotos(reciters.slice(0, 60));
   }
 
+  radios = FALLBACK_RADIOS.concat(buildContinuousStations(FALLBACK_RECITERS)).slice(0, 50);
   renderSidebar();
   renderMain();
   syncPlayerUI();

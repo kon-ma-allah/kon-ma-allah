@@ -853,3 +853,20 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
 }
+
+/* === Radio 2-Column Grid (Side-by-Side) === */
+.kl-radio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.72rem;
+}
+.kl-radio-card {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  text-align: right;
+}
+.kl-live-badge.is-stream {
+  background: var(--accent, #1d4ed8);
+  color: var(--accent-contrast, #ffffff);
+}
