@@ -133,7 +133,7 @@
     <div class="listen-hero">
       <div>
         <span class="listen-hero-kicker">✨ السلام الداخلي يبدأ بآية</span>
-        <h2>استمع بقلبك ❤️</h2>
+        <h2>استمع للقرآن</h2>
         <p>اختر قارئك المفضل واستمتع بتلاوة القرآن الكريم مع المتابعة والتكرار والإذاعات المباشرة</p>
         <span id="listenCountBadge" class="listen-count-badge">🎙️ جاري تحميل مكتبة القراء...</span>
       </div>
@@ -1191,4 +1191,23 @@
     loadTrack(false);
     loadAllAudioLibraries();
   });
+
+  // واجهة تحكم داخلية للشريط السفلي والعلوي دون إيقاف الصوت
+  function activateListenPanel(panelKey) {
+    const target = panelKey === 'favorites' ? 'library' : (panelKey || 'reciters');
+    const panelEl = container.querySelector(`#lpanel-${target}`);
+    if (!panelEl) return;
+    container.querySelectorAll('.listen-subpanel[id^="lpanel-"]').forEach((p) => {
+      p.hidden = p.id !== `lpanel-${target}`;
+    });
+    container.querySelectorAll('.listen-quick-tile').forEach((t) => {
+      t.classList.toggle('active', t.dataset.lpanel === target);
+    });
+    const section = document.getElementById('lpanel-' + target);
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  window.KonListen = {
+    setPanel: activateListenPanel
+  };
 })();

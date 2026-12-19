@@ -1246,7 +1246,10 @@
     headphones: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="12" width="4" height="7" rx="2"/><rect class="duotone-secondary" x="17" y="12" width="4" height="7" rx="2"/><path class="duotone-primary" d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect class="duotone-primary" x="3" y="12" width="4" height="7" rx="2"/><rect class="duotone-primary" x="17" y="12" width="4" height="7" rx="2"/></svg>',
     mosque: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M6 12c0-3.2 6-7.5 6-7.5s6 4.3 6 7.5v8H6v-8z"/><path class="duotone-primary" d="M4 20h16M6 20v-8c0-3.2 6-7.5 6-7.5s6 4.3 6 7.5v8"/><path class="duotone-primary" d="M10 20v-4a2 2 0 0 1 4 0v4"/></svg>',
     mic: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="9" y="3" width="6" height="11" rx="3"/><rect class="duotone-primary" x="9" y="3" width="6" height="11" rx="3"/><path class="duotone-primary" d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>',
-    sparkles: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path class="duotone-primary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>'
+    sparkles: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path class="duotone-primary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
+    radio: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="8" width="18" height="12" rx="3"/><rect class="duotone-primary" x="3" y="8" width="18" height="12" rx="3"/><path class="duotone-primary" d="M6 8l10-4M14 14h3M14 17h3"/><circle class="duotone-primary" cx="8.5" cy="14" r="2.2"/></svg>',
+    listMusic: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="5" width="12" height="14" rx="2"/><path class="duotone-primary" d="M4 7h10M4 12h7M4 17h7M17 16V7l4-1.5V14"/><circle class="duotone-primary" cx="15.5" cy="16.5" r="2"/></svg>',
+    heart: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.8 0 5.9 3.5 4.6 7-1.7 4.3-9.2 9-9.2 9z"/><path class="duotone-primary" d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.8 0 5.9 3.5 4.6 7-1.7 4.3-9.2 9-9.2 9z"/></svg>'
   };
 
   // شريط تنقل سفلي يتكيف مع القسم الحالي
@@ -1271,6 +1274,26 @@
             switchView('home');
           } else if (window.KonQuran && typeof window.KonQuran.setMode === 'function') {
             window.KonQuran.setMode(act);
+          }
+        });
+      });
+    } else if (sectionKey === 'listen') {
+      bottomNav.innerHTML = `
+        <button type="button" class="bottom-item" data-lbar="home">${DUOTONE_SVGS.home}<span class="bottom-label">الرئيسية</span></button>
+        <button type="button" class="bottom-item active" data-lbar="reciters">${DUOTONE_SVGS.headphones}<span class="bottom-label">القراء</span></button>
+        <button type="button" class="bottom-item" data-lbar="radios">${DUOTONE_SVGS.radio}<span class="bottom-label">الراديو</span></button>
+        <button type="button" class="bottom-item" data-lbar="library">${DUOTONE_SVGS.listMusic}<span class="bottom-label">قوائمي</span></button>
+        <button type="button" class="bottom-item" data-lbar="favorites">${DUOTONE_SVGS.heart}<span class="bottom-label">المفضلة</span></button>
+      `;
+      bottomNav.querySelectorAll('[data-lbar]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bottomNav.querySelectorAll('[data-lbar]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const act = btn.dataset.lbar;
+          if (act === 'home') {
+            switchView('home');
+          } else if (window.KonListen && typeof window.KonListen.setPanel === 'function') {
+            window.KonListen.setPanel(act === 'favorites' ? 'library' : act);
           }
         });
       });
