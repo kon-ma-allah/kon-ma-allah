@@ -1,527 +1,714 @@
-/* تنسيقات قسم مواقيت الصلاة والأذان والقبلة (ملف مستقل) */
+/* ================================================================
+   قسم صلاتي — مواقيت الصلاة • القبلة • الأذان • قيام الليل • الإعدادات
+   هوية «كن مع الله»: أزرق ملكي + أبيض + لمسات ذهبية هادئة
+   متجاوب تمامًا مع الجوال والتابلت والكمبيوتر والوضع الليلي
+   ================================================================ */
 
-.prayer-page-header {
+.sl-wrap {
+  --sl-navy: #0c2340;
+  --sl-blue: #164e87;
+  --sl-gold: #d9b157;
+  --sl-gold-soft: rgba(217, 177, 87, 0.16);
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 0 6.2rem;
+  direction: rtl;
+  box-sizing: border-box;
+}
+
+/* رأس القسم */
+.sl-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.25rem;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
 }
 
-.prayer-page-title h2 {
-  font-size: 1.45rem;
+.sl-topbar-title h2 {
+  margin: 0;
+  font-size: 1.32rem;
   font-weight: 800;
   color: var(--accent);
 }
 
-.prayer-page-title p {
-  font-size: 0.9rem;
+.sl-topbar-title span {
+  display: block;
+  font-size: 0.78rem;
   color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 0.1rem;
 }
 
-.back-home-btn {
-  padding: 0.5rem 1rem;
+.sl-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sl-icon-pill {
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
   color: var(--text-main);
-  font-family: inherit;
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 1.05rem;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 
-.back-home-btn:hover {
-  border-color: var(--accent);
+.sl-icon-pill:hover,
+.sl-icon-pill.is-active {
+  border-color: var(--sl-gold);
+  background: var(--sl-gold-soft);
   color: var(--accent);
 }
 
-/* شريط الموقع وطريقة الحساب */
-.prayer-controls-card {
+/* البطاقة الأساسية */
+.sl-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 20px;
-  padding: 1.25rem;
+  padding: 1.05rem;
   box-shadow: var(--shadow);
-  margin-bottom: 1.35rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  margin-bottom: 0.85rem;
+  box-sizing: border-box;
 }
 
-.location-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto auto;
-  gap: 0.65rem;
+.sl-card-head {
+  display: flex;
   align-items: center;
-}
-
-.prayer-input,
-.prayer-select {
-  width: 100%;
-  padding: 0.65rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card);
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-}
-
-.prayer-input:focus,
-.prayer-select:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.prayer-btn {
-  padding: 0.65rem 1.05rem;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card);
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.15s ease, border-color 0.2s ease;
-}
-
-.prayer-btn:hover {
-  transform: translateY(-1px);
-  border-color: var(--accent);
-}
-
-.prayer-btn-accent {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
-}
-
-.quick-cities {
-  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  align-items: center;
 }
 
-.quick-cities-label {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  font-weight: 700;
-  margin-left: 0.25rem;
+.sl-card-head h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-main);
 }
 
-.city-chip {
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
+/* أزرار موحدة */
+.sl-btn {
   border: 1px solid var(--border-color);
   background: var(--bg-card);
-  color: var(--text-muted);
+  color: var(--text-main);
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
+  padding: 0.44rem 0.85rem;
+  border-radius: 11px;
   cursor: pointer;
-}
-
-.city-chip:hover,
-.city-chip.active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
-}
-
-.method-row {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 0.75rem;
-}
-
-.field-group {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.35rem;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  white-space: nowrap;
 }
 
-.field-group label {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--accent);
+.sl-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.sl-btn-primary {
+  background: linear-gradient(135deg, var(--sl-blue), var(--sl-navy));
+  border-color: var(--sl-navy);
+  color: #ffffff;
 }
 
-.angles-badge-box {
+.sl-btn-primary:hover { color: #f6e09e; filter: brightness(1.06); }
+
+.sl-btn-gold {
+  background: var(--sl-gold);
+  border-color: #c29b42;
+  color: #0c2340;
+}
+
+.sl-btn-gold:hover { color: #0c2340; filter: brightness(1.04); }
+
+/* بطاقة الصلاة القادمة (خلفية تتغير حسب وقت اليوم) */
+.sl-hero {
+  border-radius: 24px;
+  padding: 1.25rem 1.15rem;
+  color: #ffffff;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(217, 177, 87, 0.38);
+  box-shadow: 0 12px 30px rgba(12, 35, 64, 0.22);
+  margin-bottom: 0.9rem;
+  background: linear-gradient(155deg, #0d2a4a 0%, #164e87 58%, #21669e 100%);
+}
+
+.sl-hero.tod-fajr {
+  background: linear-gradient(155deg, #0f1e3a 0%, #243b6b 55%, #4f6d9a 100%);
+}
+.sl-hero.tod-day {
+  background: linear-gradient(155deg, #0c3560 0%, #1660a0 55%, #2a85c4 100%);
+}
+.sl-hero.tod-asr {
+  background: linear-gradient(155deg, #16385c 0%, #265985 55%, #9b7a4a 100%);
+}
+.sl-hero.tod-maghrib {
+  background: linear-gradient(155deg, #1b2848 0%, #5e3c5c 52%, #b06f4e 100%);
+}
+.sl-hero.tod-night {
+  background: linear-gradient(155deg, #081526 0%, #102a49 55%, #1c3f68 100%);
+}
+
+.sl-hero-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  opacity: 0.92;
+  margin-bottom: 0.75rem;
   flex-wrap: wrap;
-  padding: 0.65rem 0.95rem;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  font-size: 0.85rem;
 }
 
-.angles-info {
+.sl-hero-label {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0c2340;
+  background: var(--sl-gold);
+  margin-bottom: 0.3rem;
+}
+
+.sl-hero-prayer {
+  margin: 0.15rem 0;
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+.sl-hero-time {
+  font-size: 0.92rem;
+  opacity: 0.9;
   font-weight: 700;
+}
+
+.sl-countdown {
+  margin: 0.55rem 0 0.25rem;
+  font-size: 2.35rem;
+  font-weight: 900;
+  color: #f6d57a;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.sl-hero-sub {
+  font-size: 0.78rem;
+  opacity: 0.88;
+}
+
+/* جدول مواقيت اليوم (عمودين أنيقين) */
+.sl-times-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (min-width: 720px) {
+  .sl-times-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.sl-time-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.7rem 0.82rem;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.sl-time-item.is-next {
+  border-color: var(--sl-gold);
+  background: linear-gradient(135deg, rgba(217, 177, 87, 0.14), var(--bg-card));
+  box-shadow: 0 4px 12px rgba(217, 177, 87, 0.14);
+}
+
+.sl-time-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 800;
   color: var(--text-main);
 }
 
-.location-status {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-}
-
-/* كارت الصلاة القادمة والعداد التنازلي */
-.next-prayer-hero {
-  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-surface) 100%);
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  border-radius: 22px;
-  padding: 1.5rem;
-  box-shadow: var(--shadow);
-  margin-bottom: 1.35rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  flex-wrap: wrap;
-}
-
-.next-prayer-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.next-tag {
-  font-size: 0.82rem;
+.sl-time-val {
+  font-size: 0.9rem;
   font-weight: 800;
   color: var(--accent);
-}
-
-.next-name {
-  font-family: 'Amiri', serif;
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.next-time-sub {
-  font-size: 0.92rem;
-  color: var(--text-muted);
-}
-
-.countdown-box {
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 0.85rem 1.4rem;
-  text-align: center;
-  min-width: 190px;
-}
-
-.countdown-label {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  display: block;
-}
-
-.countdown-timer {
-  font-size: 1.75rem;
-  font-weight: 800;
-  color: var(--accent);
-  direction: ltr;
   font-variant-numeric: tabular-nums;
 }
 
-/* بطاقة المواقيت والتعديل اليدوي */
-.timings-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 20px;
-  padding: 1.35rem;
-  box-shadow: var(--shadow);
-  margin-bottom: 1.35rem;
-}
-
-.timings-head {
+/* شرائح العرض الإضافية (اليوم / الأسبوع / الشهر / رمضان) */
+.sl-chips {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-
-.timings-head h3 {
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-
-.modified-counter-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.modified-pill {
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.timings-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-  gap: 0.85rem;
-}
-
-.prayer-slot {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 1rem 0.85rem;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 0.4rem;
-  text-align: center;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
 }
 
-.prayer-slot.is-next {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.slot-icon {
-  font-size: 1.5rem;
-}
-
-.slot-name {
-  font-weight: 800;
-  font-size: 0.98rem;
-}
-
-.slot-time {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: var(--accent);
-  direction: ltr;
-}
-
-.slot-offset-badge {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #34d399;
-  min-height: 1.1em;
-}
-
-.slot-adjust {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.2rem;
-}
-
-.adj-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+.sl-chip {
   border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-main);
-  font-weight: 800;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.36rem 0.78rem;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.adj-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.sl-chip.is-active {
+  background: var(--sl-navy);
+  border-color: var(--sl-gold);
+  color: #f6d57a;
 }
 
-.adj-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
+.sl-cal-table-wrap {
+  overflow-x: auto;
 }
 
-/* شبكة الثلث الأخير + فاحص الأذان + القبلة */
-.prayer-extras-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 1.15rem;
+.sl-cal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  min-width: 440px;
 }
 
-.extra-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 20px;
-  padding: 1.35rem;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+.sl-cal-table th,
+.sl-cal-table td {
+  padding: 0.48rem 0.4rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+  white-space: nowrap;
 }
 
-.extra-card h3 {
-  font-size: 1.1rem;
+.sl-cal-table th {
   font-weight: 800;
   color: var(--accent);
+  background: var(--bg-card);
 }
 
-.night-times-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
+.sl-cal-table tr.is-today td {
+  background: var(--sl-gold-soft);
+  font-weight: 800;
 }
 
-.night-row {
+/* بطاقة الموقع */
+.sl-loc-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 0.95rem;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-}
-
-.night-row strong {
-  font-size: 0.92rem;
-}
-
-.night-time-val {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--accent);
-  direction: ltr;
-}
-
-.night-hadith {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
-  padding: 0.75rem;
-  border-radius: 12px;
-  border-right: 3px solid var(--accent);
-}
-
-/* فاحص صوت الأذان */
-.troubleshooter-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.check-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 0.8rem;
-  border-radius: 10px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  font-size: 0.84rem;
-}
-
-.check-status {
-  font-weight: 800;
-}
-
-.check-ok {
-  color: #34d399;
-}
-
-.check-warn {
-  color: #fbbf24;
-}
-
-.adhan-actions {
-  display: flex;
-  gap: 0.55rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
 }
 
-/* بوصلة القبلة */
-.qibla-compass-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
+.sl-loc-info strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text-main);
 }
 
-.qibla-svg {
-  width: 210px;
-  height: 210px;
+.sl-loc-info span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
 }
 
-.qibla-dial {
+/* ==================== صفحة القبلة ==================== */
+.sl-qibla-stage {
+  background: linear-gradient(160deg, #081a30 0%, #10325b 62%, #194a7e 100%);
+  border: 1px solid rgba(217, 177, 87, 0.4);
+  border-radius: 24px;
+  padding: 1.45rem 1rem;
+  color: #ffffff;
+  text-align: center;
+  margin-bottom: 0.9rem;
+}
+
+.sl-compass {
+  width: min(250px, 72vw);
+  height: min(250px, 72vw);
+  margin: 0.4rem auto 0.9rem;
+  border-radius: 50%;
+  position: relative;
+  border: 3px solid var(--sl-gold);
+  background:
+    radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0%, rgba(8, 26, 48, 0.92) 72%);
+  box-shadow: 0 0 0 8px rgba(217, 177, 87, 0.12), inset 0 0 28px rgba(0, 0, 0, 0.35);
+}
+
+.sl-compass-ring {
+  position: absolute;
+  inset: 0;
   transition: transform 0.25s ease-out;
-  transform-origin: 110px 110px;
 }
 
-.qibla-stats {
-  display: flex;
+.sl-dir {
+  position: absolute;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+.sl-dir.n { top: 8px; left: 50%; transform: translateX(-50%); color: #f6d57a; }
+.sl-dir.s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.sl-dir.e { right: 10px; top: 50%; transform: translateY(-50%); }
+.sl-dir.w { left: 10px; top: 50%; transform: translateY(-50%); }
+
+.sl-qibla-needle {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.3s ease-out;
+}
+
+.sl-qibla-arrow {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 58px solid var(--sl-gold);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.sl-compass-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: rgba(12, 35, 64, 0.92);
+  border: 1.5px solid var(--sl-gold);
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  font-size: 0.88rem;
+  font-size: 1.85rem;
 }
 
-.qibla-stat-pill {
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+.sl-qibla-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.sl-qstat {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 0.55rem 0.35rem;
+}
+
+.sl-qstat strong {
+  display: block;
+  font-size: 1.05rem;
+  color: #f6d57a;
+}
+
+.sl-qstat span {
+  font-size: 0.7rem;
+  opacity: 0.88;
+}
+
+/* ==================== صفحة الأذان ==================== */
+.sl-adhan-now {
+  background: linear-gradient(135deg, var(--sl-navy), var(--sl-blue));
+  border: 1px solid rgba(217, 177, 87, 0.4);
+  border-radius: 20px;
+  padding: 1rem 1.05rem;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.sl-adhan-now small {
+  display: block;
+  font-size: 0.72rem;
+  color: #f6d57a;
   font-weight: 700;
 }
 
-.qibla-note {
-  font-size: 0.8rem;
+.sl-adhan-now strong {
+  display: block;
+  font-size: 1rem;
+  margin-top: 0.15rem;
+}
+
+.sl-play-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--sl-gold);
+  background: var(--sl-gold);
+  color: #0c2340;
+  font-size: 1.15rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sl-muezzin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (min-width: 720px) {
+  .sl-muezzin-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.sl-muz-card {
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  border-radius: 15px;
+  padding: 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color 0.16s ease;
+}
+
+.sl-muz-card.is-selected {
+  border-color: var(--sl-gold);
+  background: linear-gradient(145deg, rgba(217, 177, 87, 0.14), var(--bg-card));
+}
+
+.sl-muz-name {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.25em;
+}
+
+.sl-muz-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sl-muz-actions .sl-btn {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.73rem;
+  flex: 1;
+}
+
+.sl-fav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
   color: var(--text-muted);
-  text-align: center;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
-  .location-row {
-    grid-template-columns: 1fr 1fr;
-  }
-  .method-row {
-    grid-template-columns: 1fr;
-  }
+.sl-fav-btn.is-fav {
+  color: #e11d48;
+  border-color: rgba(225, 29, 72, 0.4);
 }
 
-@media (max-width: 600px) {
-  .location-row {
-    grid-template-columns: 1fr;
-  }
-  .next-prayer-hero {
-    justify-content: center;
-    text-align: center;
-  }
-}
-
-/* البحث في مكتبة أصوات الأذان */
-.adhan-library-meta {
+/* صفوف إعدادات الأذان */
+.sl-setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  color: var(--text-muted);
+  gap: 0.65rem;
+  padding: 0.58rem 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
-.adhan-count-pill {
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
+.sl-setting-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.sl-select,
+.sl-input {
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.42rem 0.65rem;
+  border-radius: 10px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.sl-input-full { width: 100%; margin-bottom: 0.65rem; }
+
+/* ==================== صفحة قيام الليل ==================== */
+.sl-qiyam-hero {
+  background: linear-gradient(155deg, #071324 0%, #0e2747 60%, #173a66 100%);
+  border: 1px solid rgba(217, 177, 87, 0.42);
+  border-radius: 24px;
+  padding: 1.35rem 1.1rem;
+  color: #ffffff;
+  text-align: center;
+  margin-bottom: 0.9rem;
+}
+
+.sl-qiyam-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+
+.sl-qiyam-mini {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 0.65rem 0.4rem;
+}
+
+.sl-qiyam-mini strong {
+  display: block;
+  font-size: 1rem;
+  color: #f6d57a;
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-qiyam-mini span {
+  font-size: 0.7rem;
+  opacity: 0.88;
+}
+
+.sl-ayah-card {
+  border: 1px solid rgba(217, 177, 87, 0.45);
+  background: linear-gradient(135deg, rgba(217, 177, 87, 0.12), var(--bg-surface));
+  border-radius: 18px;
+  padding: 0.95rem 1.05rem;
+  text-align: center;
+  margin-bottom: 0.85rem;
+}
+
+.sl-ayah-card p {
+  margin: 0.25rem 0 0;
+  font-family: 'Amiri', serif;
+  font-size: 1.25rem;
+  line-height: 1.9;
+  color: var(--text-main);
+}
+
+/* ==================== شريط التنقل السفلي الخاص بقسم صلاتي ==================== */
+.sl-subnav {
+  position: fixed;
+  left: 0.7rem;
+  right: 0.7rem;
+  bottom: 0.65rem;
+  z-index: 60;
+  max-width: 680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  padding: 0.36rem;
+  border-radius: 20px;
+  background: var(--sl-navy);
+  border: 1px solid rgba(217, 177, 87, 0.38);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.sl-subnav-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: inherit;
+  font-size: 0.74rem;
   font-weight: 800;
+  padding: 0.48rem 0.25rem;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.16rem;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.sl-subnav-btn .ico { font-size: 1.12rem; line-height: 1; }
+
+.sl-subnav-btn.is-active {
+  background: var(--sl-gold);
+  color: #0c2340;
+}
+
+/* وضع سطح المكتب: نرفع شريط التنقل بلطف أعلى شريط التطبيق لو وُجد */
+@media (max-width: 900px) {
+  .sl-subnav {
+    bottom: 4.55rem;
+  }
+  .sl-wrap {
+    padding-bottom: 9.8rem;
+  }
+}
+
+/* أزرار مدن سريعة */
+.sl-preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.sl-toggle {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--sl-blue);
+  cursor: pointer;
+}
+
+.sl-note {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0.45rem 0 0;
+}
+
+.sl-empty {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding: 1rem;
 }
