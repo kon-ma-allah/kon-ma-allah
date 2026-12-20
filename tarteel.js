@@ -278,7 +278,6 @@
               <h2>🎙️ التلاوة الذكية</h2>
               <p>تسميع القرآن ومراجعة أحكام التجويد بخطوات واضحة وبسيطة</p>
             </div>
-            <button type="button" class="back-home-btn" id="trGoAppHome">🏠 الرئيسية</button>
           </header>
 
           <section class="tr-card tr-entry-card">
@@ -289,7 +288,6 @@
           </section>
         </div>
       `;
-      document.getElementById('trGoAppHome').onclick = () => { stopAllAudioAndRec(); window.KonApp?.switchView('home'); };
       document.getElementById('trBigStartBtn').onclick = () => { screen = 'choose'; render(); };
       return;
     }
@@ -304,8 +302,7 @@
             </div>
             <div class="tr-header-actions">
               <button type="button" class="tr-btn" id="trBackToStart">← رجوع</button>
-              <button type="button" class="back-home-btn" id="trGoAppHome">🏠 الرئيسية</button>
-            </div>
+              </div>
           </header>
 
           <div class="tr-choose-grid">
@@ -325,10 +322,9 @@
           </div>
         </div>
       `;
-      document.getElementById('trGoAppHome').onclick = () => { stopAllAudioAndRec(); window.KonApp?.switchView('home'); };
       document.getElementById('trBackToStart').onclick = () => { screen = 'start'; render(); };
-      document.getElementById('trPickMemorize').onclick = () => { screen = 'memorize'; renderMemorize(); };
-      document.getElementById('trPickTajweed').onclick = () => { screen = 'tajweed'; tjStep = 1; renderTajweed(); };
+      document.getElementById('trPickMemorize').onclick = () => { fsMode = 'memorize'; screen = 'memorize'; renderMemorize(); };
+      document.getElementById('trPickTajweed').onclick = () => { fsMode = 'tajweed'; screen = 'memorize'; renderMemorize(); };
       return;
     }
 
@@ -337,7 +333,19 @@
   }
 
   // ==================== شاشة اختبار الحفظ (مصحف بالشاشة الكاملة) ====================
+  let fsMode = 'memorize'; // 'memorize' | 'tajweed'
   let isNightMushaf = document.body.classList.contains('dark-mode') || localStorage.getItem('kon_tarteel_night') === '1';
+
+  // كشف مواضع أحكام التجويد في نص الكلمة لإبرازها بلطف أثناء القراءة
+  function detectTajweedRule(raw) {
+    const s = String(raw || '');
+    if (/(نّ|مّ)/.test(s)) return { cls: 'tj-hl-ghunnah', label: 'موضع غنة (نون أو ميم مشددة بمقدار حركتين)' };
+    if (/[آٱ]|ٓ|[ٰ]/.test(s)) return { cls: 'tj-hl-madd', label: 'موضع مد (راجع مقدار المد)' };
+    if (/[قطبجد]ْ/.test(s)) return { cls: 'tj-hl-qalqalah', label: 'موضع قلقلة (حرف مقلقل ساكن)' };
+    if (/[ًٌٍ]|نْ/.test(s)) return { cls: 'tj-hl-noon', label: 'نون ساكنة أو تنوين (إظهار / إدغام / إقلاب / إخفاء)' };
+    if (/مْ/.test(s)) return { cls: 'tj-hl-meem', label: 'ميم ساكنة (إظهار / إدغام / إخفاء شفوي)' };
+    return null;
+  }
 
   function renderMemorize() {
     const surahTitle = (ayahsData[0] && ayahsData[0].surah) ? ayahsData[0].surah.name : 'المصحف الشريف';
@@ -348,7 +356,7 @@
       <div class="tr-fs-mushaf ${isNightMushaf ? 'is-night' : ''}" id="trFsMushaf">
         <div class="tr-fs-frame">
           <div class="tr-fs-head">
-            <span id="trFsSurahLbl">${pageLoaded ? surahTitle : 'اختبار الحفظ'}</span>
+            <span id="trFsSurahLbl">${pageLoaded ? surahTitle : (fsMode === 'tajweed' ? 'اختبار التجويد' : 'اختبار الحفظ')}</span>
             <span id="trFsJuzLbl" style="font-size:0.84rem;opacity:0.85;">${juzTitle}</span>
             <div class="tr-fs-head-actions">
               <button type="button" class="tr-fs-mini-btn" id="trFsResetBtn" title="بدء سورة أخرى">↺</button>
@@ -367,6 +375,14 @@
             }
           </div>
 
+          ${fsMode === 'tajweed' ? `
+            <div class="tr-fs-tj-legend" title="إبراز نصي استرشادي لمواضع الأحكام — التقييم الصوتي الدقيق لمخارج الحروف يحتاج نموذج ذكاء اصطناعي متخصص">
+              <span><i class="tr-fs-tj-dot" style="background:#3b82f6"></i>مد</span>
+              <span><i class="tr-fs-tj-dot" style="background:#10b981"></i>غنة</span>
+              <span><i class="tr-fs-tj-dot" style="background:#f59e0b"></i>قلقلة</span>
+              <span><i class="tr-fs-tj-dot" style="background:#8b5cf6"></i>نون/تنوين</span>
+              <span><i class="tr-fs-tj-dot" style="background:#0d9488"></i>ميم</span>
+            </div>` : ''}
           <div class="tr-fs-footer" id="trFsFooter">${pageTitle}</div>
         </div>
 
@@ -830,7 +846,9 @@
 
       const sp = document.createElement('span');
       const stateCls = w.mistakeNow ? 'is-mistake' : (w.revealed || w.checkedOk) ? 'is-revealed' : 'is-hidden';
-      sp.className = `tr-fs-word ${stateCls}`;
+      const tjRule = (fsMode === 'tajweed' && (w.revealed || w.checkedOk)) ? detectTajweedRule(w.raw) : null;
+      sp.className = `tr-fs-word ${stateCls} ${tjRule ? tjRule.cls : ''}`;
+      if (tjRule) sp.title = tjRule.label;
       sp.textContent = w.raw;
       sp.onclick = () => {
         if (!w.revealed) {
@@ -843,6 +861,10 @@
           renderPageAyahs();
           checkComplete();
         } else {
+          if (fsMode === 'tajweed') {
+            const tr = detectTajweedRule(w.raw);
+            if (tr) toast(tr.label);
+          }
           w.mistakeNow = !w.mistakeNow;
           if (w.mistakeNow) { playErrorBeep(); recordMistake(w); }
           renderPageAyahs();
@@ -1170,7 +1192,6 @@
           </div>
           <div class="tr-header-actions">
             <button type="button" class="tr-btn" id="trBackChoose">← تغيير الاختبار</button>
-            <button type="button" class="back-home-btn" id="trGoAppHome">🏠 الرئيسية</button>
           </div>
         </header>
         ${stepBar}
@@ -1178,7 +1199,6 @@
       </div>
     `;
 
-    document.getElementById('trGoAppHome').onclick = () => { stopAllAudioAndRec(); window.KonApp?.switchView('home'); };
     document.getElementById('trBackChoose').onclick = () => { stopTjRecording(true); screen = 'choose'; render(); };
 
     container.querySelectorAll('[data-tjpick]').forEach((btn) => {

@@ -1251,3 +1251,48 @@
   from { opacity: 0.3; transform: translateX(28px); }
   to { opacity: 1; transform: translateX(0); }
 }
+
+/* تلوين مواضع أحكام التجويد بلطف داخل المصحف الكامل (وضع اختبار التجويد) */
+.tr-fs-word.tj-hl-ghunnah {
+  border-bottom: 2.5px solid #10b981;
+}
+.tr-fs-word.tj-hl-madd {
+  border-bottom: 2.5px solid #3b82f6;
+}
+.tr-fs-word.tj-hl-qalqalah {
+  border-bottom: 2.5px solid #f59e0b;
+}
+.tr-fs-word.tj-hl-noon {
+  border-bottom: 2.5px solid #8b5cf6;
+}
+.tr-fs-word.tj-hl-meem {
+  border-bottom: 2.5px solid #0d9488;
+}
+
+.tr-fs-tj-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #6b5320;
+  padding: 0.25rem 0.2rem 0.1rem;
+  opacity: 0.92;
+}
+.tr-fs-mushaf.is-night .tr-fs-tj-legend {
+  color: #d7c391;
+}
+.tr-fs-tj-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.tr-fs-tj-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
