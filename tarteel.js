@@ -17,8 +17,10 @@
   const API_URL_KEY = 'kon_tarteel_api_url_v1';
   const LOCAL_WHISPER_MODEL = 'Mustanad/whisper-base-ar-quran-onnx';
   let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'auto'; // 'auto' | 'local_whisper' | 'browser'
-  const DEFAULT_WHISPER_API_URL = 'https://kon-quran.yousef123450503.workers.dev/transcribe';
-  let whisperApiUrl = (localStorage.getItem(API_URL_KEY) || DEFAULT_WHISPER_API_URL).trim();
+  const DEFAULT_WHISPER_API_URL = 'https://kon-quran-api.onrender.com/transcribe';
+  const savedApiUrl = (localStorage.getItem(API_URL_KEY) || '').trim();
+  let whisperApiUrl = (!savedApiUrl || savedApiUrl.includes('workers.dev')) ? DEFAULT_WHISPER_API_URL : savedApiUrl;
+  if (savedApiUrl && savedApiUrl.includes('workers.dev')) { try { localStorage.setItem(API_URL_KEY, DEFAULT_WHISPER_API_URL); } catch (_) {} }
   let localWhisperPipe = null;
   let localWhisperLoading = false;
   let localWhisperPromise = null;
@@ -455,7 +457,7 @@
             </div>
             <div class="tr-engine-field">
               <label for="trApiUrlInput">رابط الوسيط المجاني (Cloudflare Worker + Groq)</label>
-              <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://اسمك.workers.dev/transcribe" />
+              <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://kon-quran-api.onrender.com/transcribe" />
               <p class="tr-engine-note">الصق الرابط الذي يعطيه لك موقع Cloudflare بعد وضع كود <code>worker.js</code>، وسيشتغل فورًا لجميع المستخدمين بدون أي تحميل.</p>
             </div>
             <div class="tr-engine-actions" style="margin-bottom:0.5rem;">
@@ -1412,6 +1414,11 @@
         if (!res.ok) {
           const errTxt = await res.text().catch(() => '');
           console.warn('Groq Worker error:', res.status, errTxt.slice(0, 220));
+          if (res.status === 429) {
+            stopApiListening();
+            toast('انتهت حصة Groq اليومية المجانية — تم التحويل تلقائيًا للوضع الفوري');
+            startBrowserListening();
+          }
           return;
         }
         const data = await res.json();
@@ -1459,7 +1466,7 @@
       if (rec && rec.state === 'recording') {
         try { rec.stop(); } catch {}
       }
-    }, 2800);
+    }, 4500);
   }
 
   async function startApiListening() {
