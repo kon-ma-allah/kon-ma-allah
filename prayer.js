@@ -442,18 +442,110 @@
     `;
   }
 
-  function renderSubNav() {
-    const items = [
-      { id: 'timings', ico: '🕐', lbl: 'المواقيت' },
-      { id: 'qibla', ico: '🧭', lbl: 'القبلة' },
-      { id: 'adhan', ico: '🔊', lbl: 'الأذان' },
-      { id: 'qiyam', ico: '🌙', lbl: 'قيام الليل' }
-    ];
+  const PRAYER_NAV_ITEMS = [
+    {
+      id: 'home',
+      lbl: 'الرئيسية',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>'
+    },
+    {
+      id: 'timings',
+      lbl: 'المواقيت',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>'
+    },
+    {
+      id: 'qibla',
+      lbl: 'القبلة',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>'
+    },
+    {
+      id: 'adhan',
+      lbl: 'الأذان',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+    },
+    {
+      id: 'qiyam',
+      lbl: 'قيام الليل',
+      svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+    }
+  ];
+
+  let bottomNavEl = null;
+  let originalBottomItems = [];
+  let prayerBottomNodes = [];
+  let isBottomNavSwapped = false;
+
+  function ensureBottomNavRefs() {
+    if (!bottomNavEl) {
+      bottomNavEl = document.querySelector('.bottom-nav');
+      if (bottomNavEl) {
+        originalBottomItems = Array.from(bottomNavEl.children);
+      }
+    }
+    return bottomNavEl;
+  }
+
+  function syncPrayerBottomNavActive() {
+    prayerBottomNodes.forEach((btn) => {
+      const id = btn.dataset.slbnav;
+      btn.classList.toggle('active', id === activeTab);
+    });
+  }
+
+  function mountPrayerBottomNav() {
+    const nav = ensureBottomNavRefs();
+    if (!nav || container.hidden) return;
+    if (!isBottomNavSwapped) {
+      originalBottomItems.forEach((el) => {
+        el.dataset.slPrevHidden = el.hidden ? '1' : '0';
+        el.hidden = true;
+        el.style.display = 'none';
+      });
+      prayerBottomNodes = PRAYER_NAV_ITEMS.map((it) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bottom-item sl-bnav-item';
+        btn.dataset.slbnav = it.id;
+        btn.innerHTML = `<span class="bottom-icon" aria-hidden="true">${it.svg}</span><span class="bottom-label">${it.lbl}</span>`;
+        btn.addEventListener('click', () => {
+          if (it.id === 'home') {
+            unmountPrayerBottomNav();
+            const homeLink = document.querySelector('.sidebar [data-nav="home"], .bottom-nav [data-nav="home"]');
+            if (homeLink) homeLink.click();
+            else window.location.hash = '#home';
+            return;
+          }
+          activeTab = it.id;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        nav.appendChild(btn);
+        return btn;
+      });
+      isBottomNavSwapped = true;
+    }
+    syncPrayerBottomNavActive();
+  }
+
+  function unmountPrayerBottomNav() {
+    if (!isBottomNavSwapped) return;
+    prayerBottomNodes.forEach((node) => node.remove());
+    prayerBottomNodes = [];
+    originalBottomItems.forEach((el) => {
+      if (el.dataset.slPrevHidden !== '1') el.hidden = false;
+      el.style.display = '';
+      delete el.dataset.slPrevHidden;
+    });
+    isBottomNavSwapped = false;
+  }
+
+  function renderDesktopTabs() {
+    const items = PRAYER_NAV_ITEMS.filter((it) => it.id !== 'home');
     return `
-      <nav class="sl-subnav" aria-label="تنقل قسم صلاتي">
+      <nav class="sl-desktop-tabs" aria-label="تبويبات قسم الصلاة">
         ${items.map((it) => `
-          <button type="button" class="sl-subnav-btn ${activeTab === it.id ? 'is-active' : ''}" data-sltab="${it.id}">
-            <span class="ico">${it.ico}</span>
+          <button type="button" class="sl-dtab-btn ${activeTab === it.id ? 'is-active' : ''}" data-sltab="${it.id}">
+            <span class="ico" aria-hidden="true">${it.svg}</span>
             <span>${it.lbl}</span>
           </button>
         `).join('')}
@@ -815,7 +907,10 @@
     else if (activeTab === 'qiyam') body = renderQiyamPage();
     else body = renderSettingsPage();
 
-    container.innerHTML = `<div class="sl-wrap">${body}${renderSubNav()}</div>`;
+    container.innerHTML = `<div class="sl-wrap">${renderDesktopTabs()}${body}</div>`;
+    if (!container.hidden) {
+      mountPrayerBottomNav();
+    }
     bindEvents();
   }
 
@@ -962,8 +1057,12 @@
   loadAdhanLibrary();
 
   window.KonPrayerModule = {
-    onShow: () => render(),
+    onShow: () => {
+      render();
+      mountPrayerBottomNav();
+    },
     onHide: () => {
+      unmountPrayerBottomNav();
       if (adhanAudio) { adhanAudio.pause(); playingUrl = ''; }
     }
   };
