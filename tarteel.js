@@ -212,6 +212,10 @@
       .replace(/[ؤئء]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')
+      .replace(/\bالرحمان\b/g, 'الرحمن')
+      .replace(/السموات/g, 'السماوات')
+      .replace(/صلوه|صلوات/g, 'صلاه')
+      .replace(/زكوه/g, 'زكاه')
       .replace(/[^\u0621-\u064A]/g, '')
       .trim();
   }
@@ -229,17 +233,32 @@
     }
     return dp[m][n];
   }
-  function isFuzzyMatch(expectedNorm, spokenNorm) {
+  function isFuzzyMatch(expectedNorm, spokenNorm, strict = false) {
     if (!expectedNorm || !spokenNorm) return false;
     if (expectedNorm === spokenNorm) return true;
-    const stripAlef = (s) => s.replace(/ا/g, '');
-    if (stripAlef(expectedNorm) === stripAlef(spokenNorm)) return true;
-    if (expectedNorm.includes(spokenNorm) || spokenNorm.includes(expectedNorm)) {
-      if (Math.min(expectedNorm.length, spokenNorm.length) >= 2) return true;
-    }
+    const minLen = Math.min(expectedNorm.length, spokenNorm.length);
     const maxLen = Math.max(expectedNorm.length, spokenNorm.length);
+
+    // الكلمات القصيرة (حرفان أو 3 أحرف) تتطلب تطابقًا تامًا حتى لا يقفز المؤشر بسبب حروف الجر
+    if (maxLen <= 2) return false;
+    if (maxLen === 3) {
+      if (strict) return false;
+      // السماح فقط بفارق الألف أو واو/فاء العطف في بداية الكلمة
+      const stripAlef3 = (s) => s.replace(/ا/g, '');
+      return stripAlef3(expectedNorm) === stripAlef3(spokenNorm) && minLen >= 2;
+    }
+
+    const stripAlef = (s) => s.replace(/ا/g, '');
+    if (minLen >= 3 && stripAlef(expectedNorm) === stripAlef(spokenNorm)) return true;
+
+    // منع المطابقة الجزئية لكلمات قصيرة (مثل «في» أو «من» داخل كلمات أطول)
+    if (!strict && minLen >= 4 && (minLen / maxLen) >= 0.72) {
+      if (expectedNorm.includes(spokenNorm) || spokenNorm.includes(expectedNorm)) return true;
+    }
+
     const dist = editDistance(expectedNorm, spokenNorm);
-    return (1 - dist / maxLen) >= 0.56 || (maxLen <= 4 && dist <= 1);
+    const sim = 1 - dist / maxLen;
+    return strict ? sim >= 0.80 : (sim >= 0.72 || (maxLen >= 4 && dist === 1 && sim >= 0.75));
   }
   function playErrorBeep() {
     const now = Date.now();
@@ -490,38 +509,45 @@
   // إزالة الاستعاذة والبسملة المكررة لتجنب التباس التعرّف بين السور
   function stripIntroPhrases(tokens) {
     let arr = tokens.slice();
-    const normStr = arr.map(normalizeArabic).join(' ');
-    if (normStr.startsWith('اعوذ بالله من الشيطان الرجيم')) {
-      arr = arr.slice(5);
-    }
-    const afterStr = arr.map(normalizeArabic).join(' ');
-    if (afterStr.startsWith('بسم الله الرحمن الرحيم')) {
-      arr = arr.slice(4);
-    }
+    const startsWithPhrase = (list, phrase) => {
+      const p = phrase.split(' ');
+      if (list.length < p.length) return 0;
+      for (let i = 0; i < p.length; i++) {
+        if (normalizeArabic(list[i]) !== p[i]) return 0;
+      }
+      return p.length;
+    };
+    const cut1 = startsWithPhrase(arr, 'اعوذ بالله من الشيطان الرجيم');
+    if (cut1) arr = arr.slice(cut1);
+    const cut2 = startsWithPhrase(arr, 'بسم الله الرحمن الرحيم') || startsWithPhrase(arr, 'بسم الله');
+    if (cut2) arr = arr.slice(cut2);
+    const cut3 = startsWithPhrase(arr, 'قال الله تعالي');
+    if (cut3) arr = arr.slice(cut3);
     return arr;
   }
 
   function scoreAyahMatch(candidateText, spokenNorms) {
     const cNorms = String(candidateText || '').split(/\s+/).map(normalizeArabic).filter(Boolean);
-    if (!cNorms.length || !spokenNorms.length) return 0;
+    if (!cNorms.length || !spokenNorms.length) return { score: 0, run: 0 };
     let bestRun = 0;
     for (let i = 0; i < cNorms.length; i++) {
-      let run = 0;
-      for (let j = 0; j < spokenNorms.length && (i + j) < cNorms.length; j++) {
-        if (isFuzzyMatch(cNorms[i + j], spokenNorms[j])) run += 1;
-        else break;
+      for (let s = 0; s < spokenNorms.length; s++) {
+        let run = 0;
+        for (let j = 0; (i + j) < cNorms.length && (s + j) < spokenNorms.length; j++) {
+          if (isFuzzyMatch(cNorms[i + j], spokenNorms[s + j])) run += 1;
+          else break;
+        }
+        if (run > bestRun) bestRun = run;
       }
-      if (run > bestRun) bestRun = run;
     }
-    // مكافأة إضافية لمطابقة الكلمات المتتالية بنفس الترتيب
     let hitCount = 0;
     spokenNorms.forEach((sn) => {
-      if (cNorms.some((cn) => isFuzzyMatch(cn, sn))) hitCount += 1;
+      if (sn.length >= 3 && cNorms.some((cn) => isFuzzyMatch(cn, sn, true))) hitCount += 1;
     });
-    return bestRun * 10 + hitCount * 2;
+    return { score: bestRun * 18 + hitCount * 4, run: bestRun };
   }
 
-  async function autoDetectSurahAndAyah(spokenText) {
+  async function autoDetectSurahAndAyah(spokenText, isFinal = false) {
     if (isSearchingMatch || isDetected) return;
     const rawTokens = spokenText
       .trim()
@@ -530,26 +556,40 @@
       .filter((w) => w.length >= 2);
 
     const cleaned = stripIntroPhrases(rawTokens);
-    // حفظ آخر 10 كلمات منطوقة لدمج العبارات القصيرة بثقة
-    cleaned.forEach((t) => {
-      if (detectBufferTokens[detectBufferTokens.length - 1] !== t) {
-        detectBufferTokens.push(t);
-      }
-    });
-    if (detectBufferTokens.length > 10) detectBufferTokens = detectBufferTokens.slice(-10);
-
-    // ننتظر 3 كلمات على الأقل بعد البسملة لتفادي الخلط بين السور المتشابهة
-    if (detectBufferTokens.length < 3) {
-      setMemStatus('أستمع إليك… أكمل قراءة الآية لتحديد السورة بدقة', true);
-      return;
+    // حفظ آخر 14 كلمة منطوقة وعدم استبدال الكلمات المميّزة عند التوقف القصير
+    if (isFinal) {
+      cleaned.forEach((t) => {
+        if (detectBufferTokens[detectBufferTokens.length - 1] !== t) {
+          detectBufferTokens.push(t);
+        }
+      });
+      if (detectBufferTokens.length > 14) detectBufferTokens = detectBufferTokens.slice(-14);
     }
 
-    const spokenNorms = detectBufferTokens.map(normalizeArabic).filter(Boolean);
+    const workTokens = isFinal ? detectBufferTokens : (detectBufferTokens.length ? [...detectBufferTokens, ...cleaned] : cleaned);
+    const dedup = [];
+    workTokens.forEach((t) => { if (dedup[dedup.length - 1] !== t) dedup.push(t); });
+    const windowTokens = dedup.slice(-14);
+
+    // ننتظر 3 كلمات على الأقل بعد البسملة لتحديد السورة بثقة
+    if (windowTokens.length < 3) {
+      setMemStatus('أستمع إليك… اقرأ 3–4 كلمات من الآية لتحديد السورة بدقة', true);
+      return;
+    }
+    // ننتظر النتيجة النهائية أو 4 كلمات واضحة حتى لا نبحث بعبارات غير مكتملة
+    if (!isFinal && windowTokens.length < 4) return;
+
+    const spokenNorms = windowTokens.map(normalizeArabic).filter(Boolean);
     const queries = [];
-    if (detectBufferTokens.length >= 5) queries.push(detectBufferTokens.slice(-5).join(' '));
-    if (detectBufferTokens.length >= 4) queries.push(detectBufferTokens.slice(-4).join(' '));
-    queries.push(detectBufferTokens.slice(-3).join(' '));
-    const uniqueQueries = [...new Set(queries)];
+    // أولوية للعبارات الأطول في بداية ونهاية الجملة المنطوقة
+    if (windowTokens.length >= 5) queries.push(windowTokens.slice(0, 5).join(' '));
+    if (windowTokens.length >= 4) queries.push(windowTokens.slice(-4).join(' '));
+    if (windowTokens.length >= 4) queries.push(windowTokens.slice(0, 4).join(' '));
+    queries.push(windowTokens.slice(-3).join(' '));
+    // تجربة نسخة مُطبّعة من الهمزات/الألف لزيادة نسبة النجاح مع صوت المتصفح
+    const normTail = spokenNorms.slice(-3).join(' ');
+    if (normTail && !queries.includes(normTail)) queries.push(normTail);
+    const uniqueQueries = [...new Set(queries.filter((q) => q.trim().split(/\s+/).length >= 3))];
 
     isSearchingMatch = true;
     setMemStatus('جارٍ تحديد السورة والآية بدقة…', true);
@@ -557,6 +597,7 @@
     try {
       let bestMatch = null;
       let bestScore = 0;
+      let bestRun = 0;
       let bestMatchesCount = 999;
 
       for (const q of uniqueQueries) {
@@ -566,23 +607,24 @@
         const matches = (json.data && Array.isArray(json.data.matches)) ? json.data.matches : [];
         if (!matches.length) continue;
 
-        matches.slice(0, 25).forEach((m) => {
-          let sc = scoreAyahMatch(m.text, spokenNorms);
-          if (matches.length === 1) sc += 15; // عبارة فريدة لا توجد إلا في سورة واحدة
-          else if (matches.length <= 3) sc += 6;
+        matches.slice(0, 30).forEach((m) => {
+          const { score, run } = scoreAyahMatch(m.text, spokenNorms);
+          let sc = score;
+          if (matches.length === 1 && run >= 2) sc += 25;
+          else if (matches.length <= 3 && run >= 2) sc += 10;
           if (sc > bestScore) {
             bestScore = sc;
+            bestRun = run;
             bestMatch = m;
             bestMatchesCount = matches.length;
           }
         });
 
-        // إذا كانت المطابقة واضحة وفريدة نتوقف فورًا لسرعة الاستجابة
-        if (bestMatch && (bestMatchesCount === 1 || bestScore >= 36)) break;
+        if (bestMatch && ((bestMatchesCount === 1 && bestRun >= 2) || bestRun >= 4 || bestScore >= 72)) break;
       }
 
-      // شرط الثقة: لا نفتح سورة عشوائية أبدًا عند التشابه الشديد
-      if (bestMatch && (bestMatchesCount <= 5 || bestScore >= 32)) {
+      // شرط ثقة صارم: يمنع فتح سورة خاطئة أبدًا
+      if (bestMatch && (bestRun >= 3 || (bestMatchesCount === 1 && bestRun >= 2) || bestScore >= 54)) {
         const ayahRes = await fetch(`https://api.alquran.cloud/v1/ayah/${bestMatch.surah.number}:${bestMatch.numberInSurah}`);
         const ayahJson = await ayahRes.json();
         const pageNum = (ayahJson.data && ayahJson.data.page) || 1;
@@ -865,8 +907,17 @@
             const tr = detectTajweedRule(w.raw);
             if (tr) toast(tr.label);
           }
+          if (w.mistakeNow && w.mistakeReason) {
+            toast(`سبب العلامة الحمراء: ${w.mistakeReason} — اضغط مجددًا لإزالتها`);
+            w.mistakeReason = '';
+            return;
+          }
           w.mistakeNow = !w.mistakeNow;
-          if (w.mistakeNow) { playErrorBeep(); recordMistake(w); }
+          if (w.mistakeNow) {
+            w.mistakeReason = 'محدّدة يدويًا للمراجعة';
+            playErrorBeep();
+            recordMistake(w);
+          }
           renderPageAyahs();
         }
       };
@@ -951,52 +1002,79 @@
     }
   }
 
-  function processSpoken(text, resultIdx) {
-    if (!isDetected || !pageLoaded) { autoDetectSurahAndAyah(text); return; }
+  function processSpoken(text, resultIdx, isFinal = false) {
+    if (!isDetected || !pageLoaded) { autoDetectSurahAndAyah(text, isFinal); return; }
     setMemStatus(`سمعتُ: «${text}»`, true);
     const toks = text.split(/\s+/).map(normalizeArabic).filter(Boolean);
     if (resultIdx !== lastResultIdx) { lastResultIdx = resultIdx; consumedInResult = 0; }
     const fresh = toks.slice(consumedInResult);
     if (!fresh.length) return;
 
-    fresh.forEach((tok) => {
-      if (cursorIndex >= flatWords.length) return;
+    let advanced = 0;
+    for (let ti = 0; ti < fresh.length; ti++) {
+      if (cursorIndex >= flatWords.length) break;
+      const tok = fresh[ti];
       const exp = flatWords[cursorIndex];
 
-      // مطابقة مباشرة للكلمة الحالية
-      if (isFuzzyMatch(exp.norm, tok)) {
-        exp.revealed = true; exp.checkedOk = true; exp.mistakeNow = false;
+      // 1) مطابقة مباشرة مع الكلمة الحالية فقط
+      if (isFuzzyMatch(exp.norm, tok, !isFinal)) {
+        exp.revealed = true; exp.checkedOk = true; exp.mistakeNow = false; exp.mistakeReason = '';
         sessionCorrect += 1; fadeMistake(exp);
         cursorIndex += 1;
+        advanced += 1;
         while (cursorIndex < flatWords.length && flatWords[cursorIndex].checkedOk) cursorIndex += 1;
-        return;
+        continue;
       }
 
-      // بحث مرن للأمام (حتى 4 كلمات) بحيث يقفز مباشرة للكلمة الصحيحة ولا يتعثر أبدًا
-      for (let skip = 1; skip <= 4; skip++) {
-        if (cursorIndex + skip < flatWords.length && isFuzzyMatch(flatWords[cursorIndex + skip].norm, tok)) {
+      // 2) أثناء التعرّف المؤقت (interim) لا نقفز للأمام أبدًا ولا نضع أي علامة حمراء
+      if (!isFinal) break;
+
+      // 3) بعد انتهاء الجملة فقط (isFinal): تحقق من تخطّي كلمة أو كلمتين كحد أقصى بثقة عالية
+      let jumped = false;
+      for (let skip = 1; skip <= 2; skip++) {
+        const targetIdx = cursorIndex + skip;
+        if (targetIdx >= flatWords.length) break;
+        const targetWord = flatWords[targetIdx];
+        const nextTok = fresh[ti + 1] || '';
+        const pairMatch = nextTok && (targetIdx + 1 < flatWords.length) &&
+          isFuzzyMatch(targetWord.norm, tok) &&
+          isFuzzyMatch(flatWords[targetIdx + 1].norm, nextTok);
+        const exactSingleSkip = (skip === 1) && targetWord.norm.length >= 3 && (targetWord.norm === tok);
+
+        if (pairMatch || exactSingleSkip) {
           for (let k = 0; k < skip; k++) {
             const missed = flatWords[cursorIndex + k];
             if (!missed.checkedOk) {
               missed.revealed = true;
               missed.mistakeNow = true;
+              missed.mistakeReason = `تخطّيت «${missed.raw}» أو لم تُلتقط بوضوح (سُمعت: «${tok}»)`;
               recordMistake(missed);
             }
           }
           playErrorBeep();
-          const hit = flatWords[cursorIndex + skip];
-          hit.revealed = true;
-          hit.checkedOk = true;
-          hit.mistakeNow = false;
+          targetWord.revealed = true;
+          targetWord.checkedOk = true;
+          targetWord.mistakeNow = false;
+          targetWord.mistakeReason = '';
           sessionCorrect += 1;
-          cursorIndex = cursorIndex + skip + 1;
+          cursorIndex = targetIdx + 1;
+          advanced += 1;
           while (cursorIndex < flatWords.length && flatWords[cursorIndex].checkedOk) cursorIndex += 1;
-          return;
+          jumped = true;
+          break;
         }
       }
-    });
+      if (!jumped) {
+        // إذا لم نجد تطابقًا مؤكدًا، نبقى في مكاننا ولا نسبق المستخدم
+        break;
+      }
+    }
 
-    consumedInResult = toks.length;
+    if (isFinal) {
+      consumedInResult = toks.length;
+    } else if (advanced > 0) {
+      consumedInResult += advanced;
+    }
 
     // تحميل مسبق للصفحة التالية عند تجاوز 55% من آخر صفحة محمّلة
     const loadedRatio = flatWords.length ? (cursorIndex / flatWords.length) : 0;
@@ -1044,8 +1122,10 @@
     recognition.interimResults = true;
     recognition.onresult = (ev) => {
       const idx = ev.results.length - 1;
-      const t = ev.results[idx] && ev.results[idx][0] ? ev.results[idx][0].transcript.trim() : '';
-      if (t) processSpoken(t, idx);
+      const resItem = ev.results[idx];
+      const t = resItem && resItem[0] ? resItem[0].transcript.trim() : '';
+      const isFinal = !!(resItem && resItem.isFinal);
+      if (t) processSpoken(t, idx, isFinal);
     };
     recognition.onerror = () => { stopListening(); toast('تأكد من السماح للميكروفون بالعمل'); };
     recognition.onend = () => { if (isListening) { lastResultIdx = -1; consumedInResult = 0; try { recognition.start(); } catch { stopListening(); } } };
