@@ -1252,7 +1252,11 @@
     sparkles: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path class="duotone-primary" d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
     radio: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="8" width="18" height="12" rx="3"/><rect class="duotone-primary" x="3" y="8" width="18" height="12" rx="3"/><path class="duotone-primary" d="M6 8l10-4M14 14h3M14 17h3"/><circle class="duotone-primary" cx="8.5" cy="14" r="2.2"/></svg>',
     listMusic: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect class="duotone-secondary" x="3" y="5" width="12" height="14" rx="2"/><path class="duotone-primary" d="M4 7h10M4 12h7M4 17h7M17 16V7l4-1.5V14"/><circle class="duotone-primary" cx="15.5" cy="16.5" r="2"/></svg>',
-    heart: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.8 0 5.9 3.5 4.6 7-1.7 4.3-9.2 9-9.2 9z"/><path class="duotone-primary" d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.8 0 5.9 3.5 4.6 7-1.7 4.3-9.2 9-9.2 9z"/></svg>'
+    heart: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.8 0 5.9 3.5 4.6 7-1.7 4.3-9.2 9-9.2 9z"/><path class="duotone-primary" d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.8 0 5.9 3.5 4.6 7-1.7 4.3-9.2 9-9.2 9z"/></svg>',
+    clock: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle class="duotone-secondary" cx="12" cy="12" r="9"/><circle class="duotone-primary" cx="12" cy="12" r="9"/><path class="duotone-primary" d="M12 7v5l3.5 2"/></svg>',
+    compass: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle class="duotone-secondary" cx="12" cy="12" r="9"/><circle class="duotone-primary" cx="12" cy="12" r="9"/><polygon class="duotone-primary" points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    volume: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><polygon class="duotone-secondary" points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><polygon class="duotone-primary" points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path class="duotone-primary" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    moon: '<svg class="duotone-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="duotone-secondary" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/><path class="duotone-primary" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
   };
 
   // شريط تنقل سفلي يتكيف مع القسم الحالي
@@ -1298,6 +1302,32 @@
           } else if (window.KonListen && typeof window.KonListen.setPanel === 'function') {
             window.KonListen.setPanel(act === 'favorites' ? 'library' : act);
           }
+        });
+      });
+    } else if (sectionKey === 'prayer') {
+      const curTab = (window.KonPrayerModule && typeof window.KonPrayerModule.getTab === 'function')
+        ? window.KonPrayerModule.getTab()
+        : 'timings';
+      bottomNav.innerHTML = `
+        <button type="button" class="bottom-item" data-pbar="home">${DUOTONE_SVGS.home}<span class="bottom-label">الرئيسية</span></button>
+        <button type="button" class="bottom-item ${curTab === 'timings' ? 'active' : ''}" data-pbar="timings">${DUOTONE_SVGS.clock}<span class="bottom-label">المواقيت</span></button>
+        <button type="button" class="bottom-item ${curTab === 'qibla' ? 'active' : ''}" data-pbar="qibla">${DUOTONE_SVGS.compass}<span class="bottom-label">القبلة</span></button>
+        <button type="button" class="bottom-item ${curTab === 'adhan' ? 'active' : ''}" data-pbar="adhan">${DUOTONE_SVGS.volume}<span class="bottom-label">الأذان</span></button>
+        <button type="button" class="bottom-item ${curTab === 'qiyam' ? 'active' : ''}" data-pbar="qiyam">${DUOTONE_SVGS.moon}<span class="bottom-label">قيام الليل</span></button>
+      `;
+      bottomNav.querySelectorAll('[data-pbar]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.pbar;
+          if (act === 'home') {
+            switchView('home');
+            return;
+          }
+          bottomNav.querySelectorAll('[data-pbar]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (window.KonPrayerModule && typeof window.KonPrayerModule.setTab === 'function') {
+            window.KonPrayerModule.setTab(act);
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         });
       });
     } else {

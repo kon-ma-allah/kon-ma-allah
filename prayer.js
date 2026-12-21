@@ -471,73 +471,10 @@
     }
   ];
 
-  let bottomNavEl = null;
-  let originalBottomItems = [];
-  let prayerBottomNodes = [];
-  let isBottomNavSwapped = false;
-
-  function ensureBottomNavRefs() {
-    if (!bottomNavEl) {
-      bottomNavEl = document.querySelector('.bottom-nav');
-      if (bottomNavEl) {
-        originalBottomItems = Array.from(bottomNavEl.children);
-      }
-    }
-    return bottomNavEl;
-  }
-
   function syncPrayerBottomNavActive() {
-    prayerBottomNodes.forEach((btn) => {
-      const id = btn.dataset.slbnav;
-      btn.classList.toggle('active', id === activeTab);
+    document.querySelectorAll('.bottom-nav [data-pbar]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.pbar === activeTab);
     });
-  }
-
-  function mountPrayerBottomNav() {
-    const nav = ensureBottomNavRefs();
-    if (!nav || container.hidden) return;
-    if (!isBottomNavSwapped) {
-      originalBottomItems.forEach((el) => {
-        el.dataset.slPrevHidden = el.hidden ? '1' : '0';
-        el.hidden = true;
-        el.style.display = 'none';
-      });
-      prayerBottomNodes = PRAYER_NAV_ITEMS.map((it) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'bottom-item sl-bnav-item';
-        btn.dataset.slbnav = it.id;
-        btn.innerHTML = `<span class="bottom-icon" aria-hidden="true">${it.svg}</span><span class="bottom-label">${it.lbl}</span>`;
-        btn.addEventListener('click', () => {
-          if (it.id === 'home') {
-            unmountPrayerBottomNav();
-            const homeLink = document.querySelector('.sidebar [data-nav="home"], .bottom-nav [data-nav="home"]');
-            if (homeLink) homeLink.click();
-            else window.location.hash = '#home';
-            return;
-          }
-          activeTab = it.id;
-          render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-        nav.appendChild(btn);
-        return btn;
-      });
-      isBottomNavSwapped = true;
-    }
-    syncPrayerBottomNavActive();
-  }
-
-  function unmountPrayerBottomNav() {
-    if (!isBottomNavSwapped) return;
-    prayerBottomNodes.forEach((node) => node.remove());
-    prayerBottomNodes = [];
-    originalBottomItems.forEach((el) => {
-      if (el.dataset.slPrevHidden !== '1') el.hidden = false;
-      el.style.display = '';
-      delete el.dataset.slPrevHidden;
-    });
-    isBottomNavSwapped = false;
   }
 
   function renderDesktopTabs() {
@@ -909,9 +846,7 @@
     else body = renderSettingsPage();
 
     container.innerHTML = `<div class="sl-wrap">${body}</div>`;
-    if (!container.hidden) {
-      mountPrayerBottomNav();
-    }
+    syncPrayerBottomNavActive();
     bindEvents();
   }
 
@@ -1058,12 +993,15 @@
   loadAdhanLibrary();
 
   window.KonPrayerModule = {
+    getTab: () => activeTab,
+    setTab: (tab) => {
+      activeTab = tab;
+      render();
+    },
     onShow: () => {
       render();
-      mountPrayerBottomNav();
     },
     onHide: () => {
-      unmountPrayerBottomNav();
       if (adhanAudio) { adhanAudio.pause(); playingUrl = ''; }
     }
   };
