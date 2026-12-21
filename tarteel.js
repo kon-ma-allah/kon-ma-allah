@@ -1391,6 +1391,77 @@
     if (!isListening) setMemStatus('', false);
   }
 
+  let apiChunkTimer = null;
+
+  function pickAudioMime() {
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (const m of candidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+    }
+    return '';
+  }
+
+  function sendApiAudioBlob(blob, mime) {
+    if (!blob || blob.size < 1000 || !isListening || apiSending) return;
+    apiSending = true;
+    const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+    const fd = new FormData();
+    fd.append('audio', blob, `chunk.${ext}`);
+    fetch(whisperApiUrl, { method: 'POST', body: fd })
+      .then(async (res) => {
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          console.warn('Groq Worker error:', res.status, errTxt.slice(0, 220));
+          return;
+        }
+        const data = await res.json();
+        const txt = (data && (data.text || data.transcript) || '').trim();
+        if (txt) processSpoken(txt, Date.now(), true);
+      })
+      .catch((err) => {
+        console.warn('Groq Worker network error:', err);
+        stopApiListening();
+        toast('تعذّر الاتصال بخادم Whisper — تم التحويل تلقائيًا للوضع الفوري');
+        startBrowserListening();
+      })
+      .finally(() => {
+        apiSending = false;
+      });
+  }
+
+  function recordNextApiChunk() {
+    if (!isListening || !apiStream) return;
+    const mime = pickAudioMime();
+    const opts = mime ? { mimeType: mime } : undefined;
+    const parts = [];
+    let rec;
+    try {
+      rec = new MediaRecorder(apiStream, opts);
+    } catch {
+      rec = new MediaRecorder(apiStream);
+    }
+    apiRec = rec;
+    rec.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) parts.push(ev.data);
+    };
+    rec.onstop = () => {
+      if (parts.length && isListening) {
+        const type = rec.mimeType || mime || 'audio/webm';
+        const fullBlob = new Blob(parts, { type });
+        sendApiAudioBlob(fullBlob, type);
+      }
+      if (isListening && apiStream) {
+        recordNextApiChunk();
+      }
+    };
+    rec.start();
+    apiChunkTimer = setTimeout(() => {
+      if (rec && rec.state === 'recording') {
+        try { rec.stop(); } catch {}
+      }
+    }, 2800);
+  }
+
   async function startApiListening() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast('المتصفح لا يدعم تسجيل الميكروفون — سيتم استخدام الوضع الفوري');
@@ -1398,42 +1469,23 @@
     }
     try {
       apiStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      apiRec = new MediaRecorder(apiStream);
-      apiRec.ondataavailable = async (ev) => {
-        if (!ev.data || ev.data.size < 600 || !isListening || apiSending) return;
-        apiSending = true;
-        try {
-          const fd = new FormData();
-          fd.append('audio', ev.data, 'chunk.webm');
-          const res = await fetch(whisperApiUrl, { method: 'POST', body: fd });
-          if (res.ok) {
-            const data = await res.json();
-            const txt = (data && (data.text || data.transcript) || '').trim();
-            if (txt) processSpoken(txt, Date.now(), true);
-          }
-        } catch {
-          // في حال تعذّر الاتصال بالخادم، نعود للوضع الفوري دون توقف
-          stopLocalWhisperListening();
-    stopApiListening();
-          toast('تعذّر الاتصال بخادم Whisper — تم التحويل تلقائيًا للوضع الفوري');
-          startBrowserListening();
-        } finally {
-          apiSending = false;
-        }
-      };
-      apiRec.start(2800);
       isListening = true;
-      activeEngineLabel = 'خادم Whisper';
+      activeEngineLabel = 'Groq Whisper';
       syncMicUI();
-      setMemStatus('متصل بخادم Whisper Quran — ابدأ التلاوة…', true);
+      setMemStatus('متصل بـ Groq Whisper — ابدأ التلاوة الآن…', true);
+      recordNextApiChunk();
       return true;
     } catch {
-      toast('تعذّر تشغيل خادم Whisper — سيتم استخدام الوضع الفوري');
+      toast('تعذّر تشغيل الميكروفون — تأكد من منح الإذن');
       return false;
     }
   }
 
   function stopApiListening() {
+    if (apiChunkTimer) {
+      clearTimeout(apiChunkTimer);
+      apiChunkTimer = null;
+    }
     if (apiRec && apiRec.state !== 'inactive') {
       try { apiRec.stop(); } catch {}
     }
