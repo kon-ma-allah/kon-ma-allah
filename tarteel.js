@@ -13,6 +13,15 @@
   const TOTAL_PAGES = 604;
   const MISTAKES_KEY = 'kon_tarteel_mistakes_v1';
   const LAST_PAGE_KEY = 'kon_tarteel_last_page_v1';
+  const ENGINE_MODE_KEY = 'kon_tarteel_engine_mode_v1';
+  const API_URL_KEY = 'kon_tarteel_api_url_v1';
+  let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'auto'; // 'auto' | 'api' | 'browser'
+  let whisperApiUrl = (localStorage.getItem(API_URL_KEY) || '').trim();
+  let apiRec = null;
+  let apiStream = null;
+  let apiSending = false;
+  let activeEngineLabel = 'فوري محلي';
+  let candidateChoices = [];
 
   const SURAHS_META = [
     [1,'الفاتحة',1],[2,'البقرة',2],[3,'آل عمران',50],[4,'النساء',77],[5,'المائدة',106],
@@ -379,6 +388,7 @@
             <span id="trFsSurahLbl">${pageLoaded ? surahTitle : (fsMode === 'tajweed' ? 'اختبار التجويد' : 'اختبار الحفظ')}</span>
             <span id="trFsJuzLbl" style="font-size:0.84rem;opacity:0.85;">${juzTitle}</span>
             <div class="tr-fs-head-actions">
+              <button type="button" class="tr-fs-mini-btn" id="trFsEngineBtn" title="اختيار السورة ومحرك التعرّف">⚙️</button>
               <button type="button" class="tr-fs-mini-btn" id="trFsResetBtn" title="بدء سورة أخرى">↺</button>
               <button type="button" class="tr-fs-mini-btn" id="trFsNightBtn" title="تبديل وضع القراءة">${isNightMushaf ? '☀️' : '🌙'}</button>
               <button type="button" class="tr-fs-mini-btn" id="trFsCloseBtn" title="إغلاق">✕</button>
@@ -406,7 +416,44 @@
           <div class="tr-fs-footer" id="trFsFooter">${pageTitle}</div>
         </div>
 
+        <div id="trCandStrip" class="tr-cand-strip" ${candidateChoices.length ? '' : 'hidden'}></div>
         <div class="tr-fs-status" id="trStatusBox">${isListening ? 'أستمع إليك الآن…' : ''}</div>
+        <div class="tr-engine-panel" id="trEnginePanel" hidden>
+          <div class="tr-engine-card">
+            <div class="tr-engine-head">
+              <h3>إعدادات التلاوة واختيار السورة</h3>
+              <button type="button" class="tr-fs-mini-btn" id="trEngineCloseBtn">✕</button>
+            </div>
+            <div class="tr-engine-field">
+              <label for="trQuickSurahSel">الانتقال السريع إلى سورة</label>
+              <select id="trQuickSurahSel">
+                <option value="">— اختر سورة للبدء مباشرة —</option>
+                ${SURAHS_META.map((s) => `<option value="${s[0]}:${s[2]}">${toArabicDigits(s[0])}. سورة ${s[1]} (ص ${toArabicDigits(s[2])})</option>`).join('')}
+              </select>
+            </div>
+            <div class="tr-engine-actions" style="margin-bottom:0.85rem;">
+              <button type="button" class="tr-engine-btn" id="trGoQuickSurahBtn">فتح السورة الآن</button>
+            </div>
+            <hr style="border:0;border-top:1px solid var(--border-color);margin:0.75rem 0;" />
+            <div class="tr-engine-field">
+              <label for="trEngineModeSel">محرك التعرّف الصوتي (بنية هجينة)</label>
+              <select id="trEngineModeSel">
+                <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>تلقائي (خادم Whisper إن وُجد ← خفيف فوري)</option>
+                <option value="api" ${engineMode === 'api' ? 'selected' : ''}>خادم احترافي (Whisper Quran API)</option>
+                <option value="browser" ${engineMode === 'browser' ? 'selected' : ''}>خفيف فوري (المتصفح + الفهرس المحلي)</option>
+              </select>
+            </div>
+            <div class="tr-engine-field">
+              <label for="trApiUrlInput">رابط خادم Whisper Quran (اختياري)</label>
+              <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://your-space.hf.space/transcribe" />
+              <p class="tr-engine-note">عند ربط خادم Whisper، تتحوّل القراءة تلقائيًا لنموذج قرآني حقيقي يرفع الدقة جذريًا ويقلّل الأخطاء الوهمية. وفي حال عدم توفره يعمل التطبيق محليًا فورًا.</p>
+            </div>
+            <div class="tr-engine-actions">
+              <button type="button" class="tr-engine-btn" id="trSaveEngineBtn">حفظ الإعدادات</button>
+              <button type="button" class="tr-engine-btn is-ghost" id="trEngineCancelBtn">إغلاق</button>
+            </div>
+          </div>
+        </div>
         <button type="button" class="tr-fs-mic-fab ${isListening ? 'is-listening' : ''}" id="trMicBtn" aria-label="الميكروفون" title="ابدأ / إيقاف التلاوة">
           ${isListening ? '⏹' : '🎙️'}
         </button>
@@ -445,6 +492,47 @@
         if (isListening) setMemStatus('أستمع إليك… اقرأ أي آية للانتقال للسورة الجديدة', true);
       };
     }
+    const engBtn = document.getElementById('trFsEngineBtn');
+    const engPanel = document.getElementById('trEnginePanel');
+    const engClose = document.getElementById('trEngineCloseBtn');
+    const engCancel = document.getElementById('trEngineCancelBtn');
+    if (engBtn && engPanel) engBtn.onclick = () => { engPanel.hidden = false; };
+    if (engClose && engPanel) engClose.onclick = () => { engPanel.hidden = true; };
+    if (engCancel && engPanel) engCancel.onclick = () => { engPanel.hidden = true; };
+    if (engPanel) engPanel.onclick = (e) => { if (e.target === engPanel) engPanel.hidden = true; };
+
+    const goQuickBtn = document.getElementById('trGoQuickSurahBtn');
+    if (goQuickBtn) {
+      goQuickBtn.onclick = async () => {
+        const val = (document.getElementById('trQuickSurahSel') || {}).value || '';
+        if (!val) { toast('اختر سورة من القائمة أولًا'); return; }
+        const [sNum, pgNum] = val.split(':').map(Number);
+        if (engPanel) engPanel.hidden = true;
+        candidateChoices = [];
+        renderCandidateStrip();
+        lockedSurahNum = sNum;
+        isDetected = true;
+        detectBufferTokens = [];
+        await loadPage(pgNum, sNum, 1, []);
+        toast('تم فتح السورة — اضغط الميكروفون وابدأ التسميع');
+      };
+    }
+
+    const saveEngBtn = document.getElementById('trSaveEngineBtn');
+    if (saveEngBtn) {
+      saveEngBtn.onclick = () => {
+        engineMode = (document.getElementById('trEngineModeSel') || {}).value || 'auto';
+        whisperApiUrl = ((document.getElementById('trApiUrlInput') || {}).value || '').trim();
+        try {
+          localStorage.setItem(ENGINE_MODE_KEY, engineMode);
+          localStorage.setItem(API_URL_KEY, whisperApiUrl);
+        } catch {}
+        if (engPanel) engPanel.hidden = true;
+        toast('تم حفظ إعدادات محرك التلاوة');
+      };
+    }
+
+    renderCandidateStrip();
     document.getElementById('trFsNightBtn').onclick = () => {
       isNightMushaf = !isNightMushaf;
       try { localStorage.setItem('kon_tarteel_night', isNightMushaf ? '1' : '0'); } catch {}
@@ -633,7 +721,35 @@
       }
     });
 
-    if (bestItem && (bestRun >= 3 || (closeCount === 1 && bestRun >= 2) || bestScore >= 46)) {
+    // جمع أفضل المرشحين المتقاربين لعرض المتشابهات بدل التخمين الخاطئ
+    const scoredList = topIds.map((id) => {
+      const item = quranIndex[id];
+      const { score, run } = scoreAyahNorms(item.norms, spokenNorms);
+      return { item, score, run };
+    }).sort((a, b) => b.score - a.score);
+
+    const uniqueCands = [];
+    const seenSurahs = new Set();
+    for (const sc of scoredList) {
+      if (sc.run >= 2 && !seenSurahs.has(`${sc.item.s}:${sc.item.a}`)) {
+        seenSurahs.add(`${sc.item.s}:${sc.item.a}`);
+        uniqueCands.push({
+          surahNum: sc.item.s,
+          surahName: sc.item.sn,
+          ayahNum: sc.item.a,
+          pageNum: sc.item.p,
+          score: sc.score,
+          run: sc.run
+        });
+      }
+      if (uniqueCands.length >= 3) break;
+    }
+
+    if (bestItem && (bestRun >= 3 || (closeCount === 1 && bestRun >= 2) || bestScore >= 48)) {
+      // إذا كان هناك مرشح ثانٍ قريب جدًا، نعرض المتشابهات للاختيار بلمسة بدل التخمين
+      if (uniqueCands.length >= 2 && (uniqueCands[0].score - uniqueCands[1].score) <= 12) {
+        return { ambiguous: true, candidates: uniqueCands };
+      }
       return {
         surahNum: bestItem.s,
         surahName: bestItem.sn,
@@ -641,7 +757,36 @@
         pageNum: bestItem.p
       };
     }
+    if (uniqueCands.length >= 2) {
+      return { ambiguous: true, candidates: uniqueCands };
+    }
     return null;
+  }
+
+  function renderCandidateStrip() {
+    const strip = document.getElementById('trCandStrip');
+    if (!strip) return;
+    if (!candidateChoices.length) { strip.hidden = true; strip.innerHTML = ''; return; }
+    strip.hidden = false;
+    strip.innerHTML = `
+      <div class="tr-cand-title">آيات متشابهة — اختر السورة الصحيحة بلمسة:</div>
+      ${candidateChoices.map((c, i) => `
+        <button type="button" class="tr-cand-btn" data-candidx="${i}">${c.surahName} • آية ${toArabicDigits(c.ayahNum)}</button>
+      `).join('')}
+    `;
+    strip.querySelectorAll('[data-candidx]').forEach((btn) => {
+      btn.onclick = async () => {
+        const c = candidateChoices[Number(btn.dataset.candidx)];
+        if (!c) return;
+        candidateChoices = [];
+        renderCandidateStrip();
+        lockedSurahNum = c.surahNum;
+        isDetected = true;
+        detectBufferTokens = [];
+        setMemStatus(`${c.surahName} • آية ${toArabicDigits(c.ayahNum)}`, true);
+        await loadPage(c.pageNum, c.surahNum, c.ayahNum, []);
+      };
+    });
   }
 
   async function autoDetectSurahAndAyah(spokenText, isFinal = false) {
@@ -677,7 +822,13 @@
     // 1) بحث فوري محلي (< 1ms) إن كان الفهرس جاهزًا
     if (quranIndex && quranBigramMap) {
       const hit = detectFromLocalIndex(spokenNorms);
-      if (hit) {
+      if (hit && hit.ambiguous) {
+        candidateChoices = hit.candidates;
+        renderCandidateStrip();
+        setMemStatus('وُجدت آيات متشابهة — اختر السورة أو واصل القراءة', true);
+      } else if (hit) {
+        candidateChoices = [];
+        renderCandidateStrip();
         lockedSurahNum = hit.surahNum;
         isDetected = true;
         detectBufferTokens = [];
@@ -973,7 +1124,7 @@
       }
 
       const sp = document.createElement('span');
-      const stateCls = w.mistakeNow ? 'is-mistake' : (w.revealed || w.checkedOk) ? 'is-revealed' : 'is-hidden';
+      const stateCls = w.mistakeNow ? 'is-mistake' : w.uncertain ? 'is-uncertain' : (w.revealed || w.checkedOk) ? 'is-revealed' : 'is-hidden';
       const tjRule = (fsMode === 'tajweed' && (w.revealed || w.checkedOk)) ? detectTajweedRule(w.raw) : null;
       sp.className = `tr-fs-word ${stateCls} ${tjRule ? tjRule.cls : ''}`;
       if (tjRule) sp.title = tjRule.label;
@@ -992,6 +1143,15 @@
           if (fsMode === 'tajweed') {
             const tr = detectTajweedRule(w.raw);
             if (tr) toast(tr.label);
+          }
+          if (w.uncertain) {
+            toast(w.mistakeReason || 'كلمة غير مؤكدة — تم اعتبارها صحيحة');
+            w.uncertain = false;
+            w.checkedOk = true;
+            w.mistakeNow = false;
+            w.mistakeReason = '';
+            renderPageAyahs();
+            return;
           }
           if (w.mistakeNow && w.mistakeReason) {
             toast(`سبب العلامة الحمراء: ${w.mistakeReason} — اضغط مجددًا لإزالتها`);
@@ -1132,9 +1292,9 @@
             const missed = flatWords[cursorIndex + k];
             if (!missed.checkedOk) {
               missed.revealed = true;
-              missed.mistakeNow = true;
-              missed.mistakeReason = `تخطّيت «${missed.raw}» أو لم تُلتقط بوضوح (سُمعت: «${tok}»)`;
-              recordMistake(missed);
+              missed.uncertain = true;
+              missed.mistakeNow = false;
+              missed.mistakeReason = `لم تُلتقط «${missed.raw}» بوضوح (سُمعت: «${tok}») — اضغط لتأكيد قراءتك أو تحديدها كخطأ`;
             }
           }
           playErrorBeep();
@@ -1197,7 +1357,72 @@
     if (!isListening) setMemStatus('', false);
   }
 
-  function startListening() {
+  async function startApiListening() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('المتصفح لا يدعم تسجيل الميكروفون — سيتم استخدام الوضع الفوري');
+      return false;
+    }
+    try {
+      apiStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      apiRec = new MediaRecorder(apiStream);
+      apiRec.ondataavailable = async (ev) => {
+        if (!ev.data || ev.data.size < 600 || !isListening || apiSending) return;
+        apiSending = true;
+        try {
+          const fd = new FormData();
+          fd.append('audio', ev.data, 'chunk.webm');
+          const res = await fetch(whisperApiUrl, { method: 'POST', body: fd });
+          if (res.ok) {
+            const data = await res.json();
+            const txt = (data && (data.text || data.transcript) || '').trim();
+            if (txt) processSpoken(txt, Date.now(), true);
+          }
+        } catch {
+          // في حال تعذّر الاتصال بالخادم، نعود للوضع الفوري دون توقف
+          stopApiListening();
+          toast('تعذّر الاتصال بخادم Whisper — تم التحويل تلقائيًا للوضع الفوري');
+          startBrowserListening();
+        } finally {
+          apiSending = false;
+        }
+      };
+      apiRec.start(2800);
+      isListening = true;
+      activeEngineLabel = 'خادم Whisper';
+      syncMicUI();
+      setMemStatus('متصل بخادم Whisper Quran — ابدأ التلاوة…', true);
+      return true;
+    } catch {
+      toast('تعذّر تشغيل خادم Whisper — سيتم استخدام الوضع الفوري');
+      return false;
+    }
+  }
+
+  function stopApiListening() {
+    if (apiRec && apiRec.state !== 'inactive') {
+      try { apiRec.stop(); } catch {}
+    }
+    apiRec = null;
+    if (apiStream) {
+      try { apiStream.getTracks().forEach((t) => t.stop()); } catch {}
+      apiStream = null;
+    }
+    apiSending = false;
+  }
+
+  async function startListening() {
+    const useApi = (engineMode === 'api' && whisperApiUrl) || (engineMode === 'auto' && whisperApiUrl);
+    if (useApi) {
+      ensureQuranIndex();
+      if (!pageLoaded) isDetected = false;
+      const ok = await startApiListening();
+      if (ok) return;
+    }
+    activeEngineLabel = 'فوري محلي';
+    startBrowserListening();
+  }
+
+  function startBrowserListening() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { toast('متصفحك لا يدعم التعرّف الصوتي — استخدم Chrome أو اختر السورة يدويًا'); return; }
     ensureQuranIndex();
@@ -1226,6 +1451,7 @@
 
   function stopListening() {
     isListening = false;
+    stopApiListening();
     if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
     syncMicUI();
   }
