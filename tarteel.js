@@ -367,6 +367,7 @@
   }
 
   function renderMemorize() {
+    ensureQuranIndex();
     const surahTitle = (ayahsData[0] && ayahsData[0].surah) ? ayahsData[0].surah.name : 'المصحف الشريف';
     const juzTitle = (ayahsData[0] && ayahsData[0].juz) ? `الجزء ${toArabicDigits(ayahsData[0].juz)}` : '';
     const pageTitle = pageLoaded ? `صفحة ${toArabicDigits(currentPage)}` : '';
@@ -507,6 +508,55 @@
   }
 
   // إزالة الاستعاذة والبسملة المكررة لتجنب التباس التعرّف بين السور
+  // ==================== فهرس قرآني محلي فائق السرعة (< 1ms لكل بحث) ====================
+  let quranIndex = null;
+  let quranBigramMap = null;
+  let quranIndexPromise = null;
+
+  function ensureQuranIndex() {
+    if (quranIndex && quranBigramMap) return Promise.resolve(true);
+    if (quranIndexPromise) return quranIndexPromise;
+    quranIndexPromise = (async () => {
+      try {
+        const res = await fetch('https://api.alquran.cloud/v1/quran/quran-simple-clean');
+        if (!res.ok) return false;
+        const json = await res.json();
+        const surahs = json && json.data && Array.isArray(json.data.surahs) ? json.data.surahs : [];
+        if (!surahs.length) return false;
+
+        const idx = [];
+        const bgMap = new Map();
+        surahs.forEach((s) => {
+          (s.ayahs || []).forEach((ay) => {
+            const norms = String(ay.text || '').split(/\s+/).map(normalizeArabic).filter(Boolean);
+            const id = idx.length;
+            idx.push({
+              s: s.number,
+              sn: s.name,
+              a: ay.numberInSurah,
+              p: ay.page || 1,
+              norms
+            });
+            for (let i = 0; i < norms.length - 1; i++) {
+              const key = norms[i] + ' ' + norms[i + 1];
+              let list = bgMap.get(key);
+              if (!list) { list = []; bgMap.set(key, list); }
+              if (list[list.length - 1] !== id) list.push(id);
+            }
+          });
+        });
+
+        quranIndex = idx;
+        quranBigramMap = bgMap;
+        return true;
+      } catch {
+        quranIndexPromise = null;
+        return false;
+      }
+    })();
+    return quranIndexPromise;
+  }
+
   function stripIntroPhrases(tokens) {
     let arr = tokens.slice();
     const startsWithPhrase = (list, phrase) => {
@@ -526,8 +576,7 @@
     return arr;
   }
 
-  function scoreAyahMatch(candidateText, spokenNorms) {
-    const cNorms = String(candidateText || '').split(/\s+/).map(normalizeArabic).filter(Boolean);
+  function scoreAyahNorms(cNorms, spokenNorms) {
     if (!cNorms.length || !spokenNorms.length) return { score: 0, run: 0 };
     let bestRun = 0;
     for (let i = 0; i < cNorms.length; i++) {
@@ -542,9 +591,57 @@
     }
     let hitCount = 0;
     spokenNorms.forEach((sn) => {
-      if (sn.length >= 3 && cNorms.some((cn) => isFuzzyMatch(cn, sn, true))) hitCount += 1;
+      if (sn.length >= 2 && cNorms.some((cn) => isFuzzyMatch(cn, sn))) hitCount += 1;
     });
     return { score: bestRun * 18 + hitCount * 4, run: bestRun };
+  }
+
+  function detectFromLocalIndex(spokenNorms) {
+    if (!quranIndex || !quranBigramMap || spokenNorms.length < 2) return null;
+    const hitCounts = new Map();
+    for (let i = 0; i < spokenNorms.length - 1; i++) {
+      const key = spokenNorms[i] + ' ' + spokenNorms[i + 1];
+      const ids = quranBigramMap.get(key);
+      if (ids) {
+        for (let k = 0; k < ids.length; k++) {
+          const id = ids[k];
+          hitCounts.set(id, (hitCounts.get(id) || 0) + 1);
+        }
+      }
+    }
+    if (!hitCounts.size) return null;
+
+    // أخذ أفضل 40 مرشحًا فقط لتسريع الحساب إلى أقل من 1 ملي ثانية
+    const topIds = Array.from(hitCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 40)
+      .map((e) => e[0]);
+
+    let bestItem = null;
+    let bestScore = 0;
+    let bestRun = 0;
+    let closeCount = 0;
+
+    topIds.forEach((id) => {
+      const item = quranIndex[id];
+      const { score, run } = scoreAyahNorms(item.norms, spokenNorms);
+      if (run >= 2) closeCount += 1;
+      if (score > bestScore) {
+        bestScore = score;
+        bestRun = run;
+        bestItem = item;
+      }
+    });
+
+    if (bestItem && (bestRun >= 3 || (closeCount === 1 && bestRun >= 2) || bestScore >= 46)) {
+      return {
+        surahNum: bestItem.s,
+        surahName: bestItem.sn,
+        ayahNum: bestItem.a,
+        pageNum: bestItem.p
+      };
+    }
+    return null;
   }
 
   async function autoDetectSurahAndAyah(spokenText, isFinal = false) {
@@ -556,7 +653,6 @@
       .filter((w) => w.length >= 2);
 
     const cleaned = stripIntroPhrases(rawTokens);
-    // حفظ آخر 14 كلمة منطوقة وعدم استبدال الكلمات المميّزة عند التوقف القصير
     if (isFinal) {
       cleaned.forEach((t) => {
         if (detectBufferTokens[detectBufferTokens.length - 1] !== t) {
@@ -566,77 +662,67 @@
       if (detectBufferTokens.length > 14) detectBufferTokens = detectBufferTokens.slice(-14);
     }
 
-    const workTokens = isFinal ? detectBufferTokens : (detectBufferTokens.length ? [...detectBufferTokens, ...cleaned] : cleaned);
-    const dedup = [];
-    workTokens.forEach((t) => { if (dedup[dedup.length - 1] !== t) dedup.push(t); });
-    const windowTokens = dedup.slice(-14);
+    const combined = isFinal ? detectBufferTokens : [...detectBufferTokens, ...cleaned];
+    const windowTokens = [];
+    combined.forEach((t) => { if (windowTokens[windowTokens.length - 1] !== t) windowTokens.push(t); });
+    const activeTokens = windowTokens.slice(-14);
 
-    // ننتظر 3 كلمات على الأقل بعد البسملة لتحديد السورة بثقة
-    if (windowTokens.length < 3) {
-      setMemStatus('أستمع إليك… اقرأ 3–4 كلمات من الآية لتحديد السورة بدقة', true);
+    if (activeTokens.length < 3) {
+      setMemStatus('أستمع إليك… اقرأ 3 كلمات من الآية لتحديد السورة فورًا', true);
       return;
     }
-    // ننتظر النتيجة النهائية أو 4 كلمات واضحة حتى لا نبحث بعبارات غير مكتملة
-    if (!isFinal && windowTokens.length < 4) return;
 
-    const spokenNorms = windowTokens.map(normalizeArabic).filter(Boolean);
-    const queries = [];
-    // أولوية للعبارات الأطول في بداية ونهاية الجملة المنطوقة
-    if (windowTokens.length >= 5) queries.push(windowTokens.slice(0, 5).join(' '));
-    if (windowTokens.length >= 4) queries.push(windowTokens.slice(-4).join(' '));
-    if (windowTokens.length >= 4) queries.push(windowTokens.slice(0, 4).join(' '));
-    queries.push(windowTokens.slice(-3).join(' '));
-    // تجربة نسخة مُطبّعة من الهمزات/الألف لزيادة نسبة النجاح مع صوت المتصفح
-    const normTail = spokenNorms.slice(-3).join(' ');
-    if (normTail && !queries.includes(normTail)) queries.push(normTail);
-    const uniqueQueries = [...new Set(queries.filter((q) => q.trim().split(/\s+/).length >= 3))];
+    const spokenNorms = activeTokens.map(normalizeArabic).filter(Boolean);
 
-    isSearchingMatch = true;
-    setMemStatus('جارٍ تحديد السورة والآية بدقة…', true);
-
-    try {
-      let bestMatch = null;
-      let bestScore = 0;
-      let bestRun = 0;
-      let bestMatchesCount = 999;
-
-      for (const q of uniqueQueries) {
-        const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/quran-simple-clean`);
-        if (!res.ok) continue;
-        const json = await res.json();
-        const matches = (json.data && Array.isArray(json.data.matches)) ? json.data.matches : [];
-        if (!matches.length) continue;
-
-        matches.slice(0, 30).forEach((m) => {
-          const { score, run } = scoreAyahMatch(m.text, spokenNorms);
-          let sc = score;
-          if (matches.length === 1 && run >= 2) sc += 25;
-          else if (matches.length <= 3 && run >= 2) sc += 10;
-          if (sc > bestScore) {
-            bestScore = sc;
-            bestRun = run;
-            bestMatch = m;
-            bestMatchesCount = matches.length;
-          }
-        });
-
-        if (bestMatch && ((bestMatchesCount === 1 && bestRun >= 2) || bestRun >= 4 || bestScore >= 72)) break;
-      }
-
-      // شرط ثقة صارم: يمنع فتح سورة خاطئة أبدًا
-      if (bestMatch && (bestRun >= 3 || (bestMatchesCount === 1 && bestRun >= 2) || bestScore >= 54)) {
-        const ayahRes = await fetch(`https://api.alquran.cloud/v1/ayah/${bestMatch.surah.number}:${bestMatch.numberInSurah}`);
-        const ayahJson = await ayahRes.json();
-        const pageNum = (ayahJson.data && ayahJson.data.page) || 1;
-
-        lockedSurahNum = bestMatch.surah.number;
+    // 1) بحث فوري محلي (< 1ms) إن كان الفهرس جاهزًا
+    if (quranIndex && quranBigramMap) {
+      const hit = detectFromLocalIndex(spokenNorms);
+      if (hit) {
+        lockedSurahNum = hit.surahNum;
         isDetected = true;
         detectBufferTokens = [];
-        setMemStatus(`${bestMatch.surah.name} • آية ${toArabicDigits(bestMatch.numberInSurah)}`, true);
-        await loadPage(pageNum, bestMatch.surah.number, bestMatch.numberInSurah, cleaned);
+        setMemStatus(`${hit.surahName} • آية ${toArabicDigits(hit.ayahNum)}`, true);
+        await loadPage(hit.pageNum, hit.surahNum, hit.ayahNum, activeTokens);
       } else {
-        setMemStatus('واصل القراءة كلمة أو كلمتين لتثبيت السورة الصحيحة…', true);
+        setMemStatus('واصل القراءة كلمة إضافية لتثبيت السورة بدقة…', true);
       }
+      return;
+    }
+
+    // 2) بدء تحميل الفهرس المحلي في الخلفية فورًا، والبحث السريع المؤقت عبر API
+    ensureQuranIndex();
+    if (!isFinal && activeTokens.length < 4) return;
+
+    isSearchingMatch = true;
+    setMemStatus('جارٍ تحديد السورة والآية…', true);
+    try {
+      const q = activeTokens.slice(-4).join(' ');
+      const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/quran-simple-clean`);
+      if (res.ok) {
+        const json = await res.json();
+        const matches = (json.data && Array.isArray(json.data.matches)) ? json.data.matches : [];
+        let bestMatch = null;
+        let bestScore = 0;
+        let bestRun = 0;
+        matches.slice(0, 20).forEach((m) => {
+          const cNorms = String(m.text || '').split(/\s+/).map(normalizeArabic).filter(Boolean);
+          const { score, run } = scoreAyahNorms(cNorms, spokenNorms);
+          let sc = score + (matches.length === 1 && run >= 2 ? 25 : 0);
+          if (sc > bestScore) { bestScore = sc; bestRun = run; bestMatch = m; }
+        });
+        if (bestMatch && (bestRun >= 3 || (matches.length === 1 && bestRun >= 2))) {
+          const ayahRes = await fetch(`https://api.alquran.cloud/v1/ayah/${bestMatch.surah.number}:${bestMatch.numberInSurah}`);
+          const ayahJson = await ayahRes.json();
+          const pageNum = (ayahJson.data && ayahJson.data.page) || 1;
+          lockedSurahNum = bestMatch.surah.number;
+          isDetected = true;
+          detectBufferTokens = [];
+          setMemStatus(`${bestMatch.surah.name} • آية ${toArabicDigits(bestMatch.numberInSurah)}`, true);
+          await loadPage(pageNum, bestMatch.surah.number, bestMatch.numberInSurah, activeTokens);
+          return;
+        }
+      }
+      setMemStatus('واصل القراءة لتثبيت السورة الصحيحة…', true);
     } catch {
       setMemStatus('تحقق من الاتصال بالإنترنت للتعرّف التلقائي على الآيات');
     } finally {
@@ -1017,7 +1103,7 @@
       const exp = flatWords[cursorIndex];
 
       // 1) مطابقة مباشرة مع الكلمة الحالية فقط
-      if (isFuzzyMatch(exp.norm, tok, !isFinal)) {
+      if (isFuzzyMatch(exp.norm, tok, false)) {
         exp.revealed = true; exp.checkedOk = true; exp.mistakeNow = false; exp.mistakeReason = '';
         sessionCorrect += 1; fadeMistake(exp);
         cursorIndex += 1;
@@ -1114,6 +1200,7 @@
   function startListening() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { toast('متصفحك لا يدعم التعرّف الصوتي — استخدم Chrome أو اختر السورة يدويًا'); return; }
+    ensureQuranIndex();
     if (!pageLoaded) isDetected = false;
     lastResultIdx = -1; consumedInResult = 0;
     recognition = new SpeechRec();
