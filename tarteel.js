@@ -15,8 +15,17 @@
   const LAST_PAGE_KEY = 'kon_tarteel_last_page_v1';
   const ENGINE_MODE_KEY = 'kon_tarteel_engine_mode_v1';
   const API_URL_KEY = 'kon_tarteel_api_url_v1';
-  let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'auto'; // 'auto' | 'api' | 'browser'
-  let whisperApiUrl = (localStorage.getItem(API_URL_KEY) || '').trim();
+  const LOCAL_WHISPER_MODEL = 'Mustanad/whisper-base-ar-quran-onnx';
+  let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'auto'; // 'auto' | 'local_whisper' | 'browser'
+  const DEFAULT_WHISPER_API_URL = 'https://kon-quran.yousef123450503.workers.dev/transcribe';
+  let whisperApiUrl = (localStorage.getItem(API_URL_KEY) || DEFAULT_WHISPER_API_URL).trim();
+  let localWhisperPipe = null;
+  let localWhisperLoading = false;
+  let localWhisperPromise = null;
+  let lwRec = null;
+  let lwStream = null;
+  let lwBusy = false;
+  let lwAudioCtx = null;
   let apiRec = null;
   let apiStream = null;
   let apiSending = false;
@@ -438,15 +447,19 @@
             <div class="tr-engine-field">
               <label for="trEngineModeSel">محرك التعرّف الصوتي (بنية هجينة)</label>
               <select id="trEngineModeSel">
-                <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>تلقائي (خادم Whisper إن وُجد ← خفيف فوري)</option>
-                <option value="api" ${engineMode === 'api' ? 'selected' : ''}>خادم احترافي (Whisper Quran API)</option>
-                <option value="browser" ${engineMode === 'browser' ? 'selected' : ''}>خفيف فوري (المتصفح + الفهرس المحلي)</option>
+                <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>تلقائي (Groq إن أضفت الرابط ← Whisper محلي ← فوري خفيف)</option>
+                <option value="api" ${engineMode === 'api' ? 'selected' : ''}>Groq Whisper-large-v3 (سريع ودقيق بدون تحميل عند المستخدم)</option>
+                <option value="local_whisper" ${engineMode === 'local_whisper' ? 'selected' : ''}>Whisper Quran داخل المتصفح (مجاني بدون حسابات — ~102MB أول مرة)</option>
+                <option value="browser" ${engineMode === 'browser' ? 'selected' : ''}>فوري خفيف (المتصفح + الفهرس المحلي)</option>
               </select>
             </div>
             <div class="tr-engine-field">
-              <label for="trApiUrlInput">رابط خادم Whisper Quran (اختياري)</label>
-              <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://your-space.hf.space/transcribe" />
-              <p class="tr-engine-note">عند ربط خادم Whisper، تتحوّل القراءة تلقائيًا لنموذج قرآني حقيقي يرفع الدقة جذريًا ويقلّل الأخطاء الوهمية. وفي حال عدم توفره يعمل التطبيق محليًا فورًا.</p>
+              <label for="trApiUrlInput">رابط الوسيط المجاني (Cloudflare Worker + Groq)</label>
+              <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://اسمك.workers.dev/transcribe" />
+              <p class="tr-engine-note">الصق الرابط الذي يعطيه لك موقع Cloudflare بعد وضع كود <code>worker.js</code>، وسيشتغل فورًا لجميع المستخدمين بدون أي تحميل.</p>
+            </div>
+            <div class="tr-engine-actions" style="margin-bottom:0.5rem;">
+              <button type="button" class="tr-engine-btn is-ghost" id="trPreloadWhisperBtn">${localWhisperPipe ? '✓ نموذج Whisper جاهز محليًا' : '⬇️ خيار بديل: تحميل Whisper Quran (~102MB)'}</button>
             </div>
             <div class="tr-engine-actions">
               <button type="button" class="tr-engine-btn" id="trSaveEngineBtn">حفظ الإعدادات</button>
@@ -509,7 +522,28 @@
         const [sNum, pgNum] = val.split(':').map(Number);
         if (engPanel) engPanel.hidden = true;
         candidateChoices = [];
-        renderCandidateStrip();
+        const preBtn = document.getElementById('trPreloadWhisperBtn');
+    if (preBtn) {
+      preBtn.onclick = async () => {
+        if (localWhisperPipe) { toast('نموذج Whisper Quran جاهز بالفعل ✅'); return; }
+        preBtn.disabled = true;
+        preBtn.textContent = 'جارٍ تحميل النموذج…';
+        const ok = await ensureLocalWhisper((pct, label) => {
+          preBtn.textContent = pct !== null ? `جارٍ التحميل ${pct}%…` : label;
+        });
+        preBtn.disabled = false;
+        if (ok) {
+          preBtn.textContent = '✓ نموذج Whisper جاهز محليًا';
+          engineMode = 'local_whisper';
+          try { localStorage.setItem(ENGINE_MODE_KEY, 'local_whisper'); } catch {}
+          toast('تم تحميل Whisper Quran بنجاح — يمكنك البدء الآن!');
+        } else {
+          preBtn.textContent = '⬇️ إعادة محاولة تحميل Whisper';
+        }
+      };
+    }
+
+    renderCandidateStrip();
         lockedSurahNum = sNum;
         isDetected = true;
         detectBufferTokens = [];
@@ -1379,7 +1413,8 @@
           }
         } catch {
           // في حال تعذّر الاتصال بالخادم، نعود للوضع الفوري دون توقف
-          stopApiListening();
+          stopLocalWhisperListening();
+    stopApiListening();
           toast('تعذّر الاتصال بخادم Whisper — تم التحويل تلقائيًا للوضع الفوري');
           startBrowserListening();
         } finally {
@@ -1410,12 +1445,124 @@
     apiSending = false;
   }
 
+  // ==================== Whisper Quran داخل المتصفح (Transformers.js + WASM، بدون سيرفر) ====================
+  function ensureLocalWhisper(onProgress) {
+    if (localWhisperPipe) return Promise.resolve(localWhisperPipe);
+    if (localWhisperPromise) return localWhisperPromise;
+    localWhisperLoading = true;
+    localWhisperPromise = (async () => {
+      try {
+        if (onProgress) onProgress(null, 'جارٍ تهيئة محرك Whisper Quran…');
+        setMemStatus('جارٍ تحميل محرك Whisper Quran داخل المتصفح…', true);
+        const mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js');
+        const pipe = await mod.pipeline(
+          'automatic-speech-recognition',
+          LOCAL_WHISPER_MODEL,
+          {
+            device: 'wasm',
+            dtype: 'q8',
+            progress_callback: (info) => {
+              if (!info) return;
+              if (info.status === 'progress' && typeof info.progress === 'number') {
+                const pct = Math.round(info.progress);
+                if (onProgress) onProgress(pct, `تحميل النموذج ${pct}%`);
+                setMemStatus(`تحميل Whisper Quran (أول مرة فقط): ${pct}%`, true);
+              }
+            }
+          }
+        );
+        localWhisperPipe = pipe;
+        localWhisperLoading = false;
+        setMemStatus('نموذج Whisper Quran جاهز — ابدأ التلاوة!', true);
+        return pipe;
+      } catch (err) {
+        localWhisperLoading = false;
+        localWhisperPromise = null;
+        console.warn('Local Whisper load failed:', err);
+        toast('تعذّر تحميل Whisper محليًا — سيتم استخدام الوضع الفوري');
+        return null;
+      }
+    })();
+    return localWhisperPromise;
+  }
+
+  async function decodeBlobTo16kFloat32(blob) {
+    if (!lwAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      lwAudioCtx = new AC();
+    }
+    const ab = await blob.arrayBuffer();
+    const audioBuf = await lwAudioCtx.decodeAudioData(ab);
+    const targetRate = 16000;
+    const ch0 = audioBuf.getChannelData(0);
+    if (audioBuf.sampleRate === targetRate) return ch0;
+    const ratio = audioBuf.sampleRate / targetRate;
+    const newLen = Math.round(ch0.length / ratio);
+    const out = new Float32Array(newLen);
+    for (let i = 0; i < newLen; i++) {
+      out[i] = ch0[Math.min(Math.floor(i * ratio), ch0.length - 1)];
+    }
+    return out;
+  }
+
+  async function startLocalWhisperListening() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('المتصفح لا يدعم الميكروفون — سيتم استخدام الوضع الفوري');
+      return false;
+    }
+    const pipe = await ensureLocalWhisper();
+    if (!pipe) return false;
+    try {
+      lwStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      lwRec = new MediaRecorder(lwStream);
+      lwRec.ondataavailable = async (ev) => {
+        if (!ev.data || ev.data.size < 800 || !isListening || lwBusy) return;
+        lwBusy = true;
+        try {
+          const samples = await decodeBlobTo16kFloat32(ev.data);
+          const out = await pipe(samples, { language: 'arabic', task: 'transcribe' });
+          const txt = (out && out.text ? out.text : '').trim();
+          if (txt) processSpoken(txt, Date.now(), true);
+        } catch (err) {
+          console.warn('Local Whisper chunk error:', err);
+        } finally {
+          lwBusy = false;
+        }
+      };
+      lwRec.start(3000);
+      isListening = true;
+      activeEngineLabel = 'Whisper Quran محلي';
+      syncMicUI();
+      setMemStatus('Whisper Quran يستمع إليك محليًا… ابدأ التلاوة', true);
+      return true;
+    } catch {
+      toast('تعذّر تشغيل الميكروفون — تأكد من منح الإذن');
+      return false;
+    }
+  }
+
+  function stopLocalWhisperListening() {
+    if (lwRec && lwRec.state !== 'inactive') {
+      try { lwRec.stop(); } catch {}
+    }
+    lwRec = null;
+    if (lwStream) {
+      try { lwStream.getTracks().forEach((t) => t.stop()); } catch {}
+      lwStream = null;
+    }
+    lwBusy = false;
+  }
+
   async function startListening() {
+    ensureQuranIndex();
+    if (!pageLoaded) isDetected = false;
     const useApi = (engineMode === 'api' && whisperApiUrl) || (engineMode === 'auto' && whisperApiUrl);
     if (useApi) {
-      ensureQuranIndex();
-      if (!pageLoaded) isDetected = false;
       const ok = await startApiListening();
+      if (ok) return;
+    }
+    if (engineMode === 'local_whisper' || (engineMode === 'auto' && localWhisperPipe)) {
+      const ok = await startLocalWhisperListening();
       if (ok) return;
     }
     activeEngineLabel = 'فوري محلي';
