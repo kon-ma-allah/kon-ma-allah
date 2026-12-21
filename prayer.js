@@ -434,6 +434,7 @@
           <h2>${title}</h2>
           <span>${subtitle}</span>
         </div>
+        ${renderDesktopTabs()}
         <div class="sl-topbar-actions">
           <button type="button" class="sl-icon-pill" id="slQuickLocBtn" title="تحديث الموقع (GPS)">📍</button>
           <button type="button" class="sl-icon-pill ${activeTab === 'settings' ? 'is-active' : ''}" id="slOpenSettingsBtn" title="إعدادات الصلاة">⚙️</button>
@@ -907,7 +908,7 @@
     else if (activeTab === 'qiyam') body = renderQiyamPage();
     else body = renderSettingsPage();
 
-    container.innerHTML = `<div class="sl-wrap">${renderDesktopTabs()}${body}</div>`;
+    container.innerHTML = `<div class="sl-wrap">${body}</div>`;
     if (!container.hidden) {
       mountPrayerBottomNav();
     }
