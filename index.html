@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="quran.css?v=92" />
   <link rel="stylesheet" href="listen.css?v=92" />
   <link rel="stylesheet" href="reels.css?v=92" />
+  <link rel="stylesheet" href="tarteel.css?v=102" />
 </head>
 <body>
   <!-- شاشة ترحيبية كاملة قبل ظهور التطبيق -->
@@ -97,6 +98,7 @@
           <span class="nav-label">المكتبة والمساعد</span>
           <span class="nav-soon-tag">قريباً</span>
         </a>
+        <a href="#tarteel" class="nav-item" data-nav="tarteel">التسميع الذكي</a>
       </nav>
 
       <div class="sidebar-footer">
@@ -223,6 +225,8 @@
             </article>
           </div>
         </section>
+    
+      <section id="view-tarteel" class="main-content app-view" data-view="tarteel" hidden><div id="trRoot"></div></section>
     </main>
 
       <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
@@ -241,6 +245,7 @@
 
   <!-- شريط الاختصارات السفلي (للموبايل والآيباد فقط) -->
   <nav class="bottom-nav" aria-label="اختصارات الموبايل">
+      <a href="#tarteel" class="bottom-item" data-nav="tarteel">التسميع</a>
     <a href="#home" class="bottom-item active" data-nav="home">
       <span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg></span>
       <span class="bottom-label">الرئيسية</span>
@@ -373,5 +378,6 @@
   <script src="quran.js?v=92"></script>
   <script src="listen.js?v=92"></script>
   <script src="reels.js?v=92"></script>
+  <script src="tarteel.js?v=102"></script>
 </body>
 </html>
