@@ -1466,7 +1466,7 @@
       if (rec && rec.state === 'recording') {
         try { rec.stop(); } catch {}
       }
-    }, 4500);
+    }, 2600);
   }
 
   async function startApiListening() {

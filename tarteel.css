@@ -1455,3 +1455,15 @@
   color: var(--text-main, #f8fafc);
   border-color: var(--border-color, rgba(224, 176, 75, 0.35));
 }
+
+.tr-live-heard {
+  margin: 0.35rem auto 0.25rem;
+  max-width: 680px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  color: var(--text-main, #1f2937);
+  background: color-mix(in srgb, var(--accent, #0f766e) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #0f766e) 28%, transparent);
+  text-align: center;
+}
