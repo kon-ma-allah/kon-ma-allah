@@ -18,7 +18,7 @@
   const HIZF_MASK_KEY = 'kon_tarteel_hifz_mask_v1';
   let hifzMaskEnabled = localStorage.getItem(HIZF_MASK_KEY) !== '0';
   const LOCAL_WHISPER_MODEL = 'Mustanad/whisper-base-ar-quran-onnx';
-  let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'auto'; // 'auto' | 'local_whisper' | 'browser'
+  let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'browser'; // 'auto' | 'local_whisper' | 'browser'
   const DEFAULT_WHISPER_API_URL = 'https://kon-quran-api.onrender.com/transcribe';
   const savedApiUrl = (localStorage.getItem(API_URL_KEY) || '').trim();
   let whisperApiUrl = (!savedApiUrl || savedApiUrl.includes('workers.dev')) ? DEFAULT_WHISPER_API_URL : savedApiUrl;
@@ -329,7 +329,7 @@
           </section>
         </div>
       `;
-      document.getElementById('trBigStartBtn').onclick = () => { screen = 'choose'; render(); };
+      document.getElementById('trBigStartBtn').onclick = () => { screen = 'memorize'; fsMode = 'memorize'; render(); };
       return;
     }
 
@@ -353,28 +353,22 @@
               <p>اقرأ جزءًا من أي آية ليحدد التطبيق السورة والآية تلقائيًا، مع إخفاء الآيات ومتابعتك كلمة بكلمة واكتشاف النسيان والأخطاء.</p>
               <span class="tr-choice-cta">ابدأ اختبار الحفظ ←</span>
             </button>
-
-            <button type="button" class="tr-choice-card" id="trPickTajweed">
-              <span class="tr-choice-icon">🎵</span>
-              <strong>اختبار التجويد</strong>
-              <p>اختر اختبارًا شاملًا أو حكمًا معينًا (المدود، الغنة، النون الساكنة، الميم، القلقلة، مخارج الحروف) وسجّل تلاوتك.</p>
-              <span class="tr-choice-cta">ابدأ اختبار التجويد ←</span>
-            </button>
           </div>
         </div>
       `;
       document.getElementById('trBackToStart').onclick = () => { screen = 'start'; render(); };
       document.getElementById('trPickMemorize').onclick = () => { fsMode = 'memorize'; screen = 'memorize'; renderMemorize(); };
-      document.getElementById('trPickTajweed').onclick = () => { fsMode = 'tajweed'; screen = 'memorize'; renderMemorize(); };
+      
       return;
     }
 
     if (screen === 'memorize') renderMemorize();
-    else renderTajweed();
+    else renderMemorize();
   }
 
   // ==================== شاشة اختبار الحفظ (مصحف بالشاشة الكاملة) ====================
-  let fsMode = 'memorize'; // 'memorize' | 'tajweed'
+  let fsMode = 'memorize';
+  let autoLoadedInitial = false;
   let isNightMushaf = document.body.classList.contains('dark-mode') || localStorage.getItem('kon_tarteel_night') === '1';
 
   // كشف مواضع أحكام التجويد في نص الكلمة لإبرازها بلطف أثناء القراءة
@@ -389,6 +383,12 @@
   }
 
   function renderMemorize() {
+    if (!autoLoadedInitial && typeof loadPage === 'function') {
+      autoLoadedInitial = true;
+      const savedPage = Math.min(TOTAL_PAGES, Math.max(1, parseInt(localStorage.getItem(LAST_PAGE_KEY) || '1', 10) || 1));
+      setTimeout(() => { try { loadPage(savedPage); } catch (_) {} }, 0);
+    }
+
     ensureQuranIndex();
     const surahTitle = (ayahsData[0] && ayahsData[0].surah) ? ayahsData[0].surah.name : 'المصحف الشريف';
     const juzTitle = (ayahsData[0] && ayahsData[0].juz) ? `الجزء ${toArabicDigits(ayahsData[0].juz)}` : '';
@@ -398,7 +398,7 @@
       <div class="tr-fs-mushaf ${isNightMushaf ? 'is-night' : ''}" id="trFsMushaf">
         <div class="tr-fs-frame">
           <div class="tr-fs-head">
-            <span id="trFsSurahLbl">${pageLoaded ? surahTitle : (fsMode === 'tajweed' ? 'اختبار التجويد' : 'اختبار الحفظ')}</span>
+            <span id="trFsSurahLbl">${pageLoaded ? surahTitle : ('التلاوة')}</span>
             <span id="trFsJuzLbl" style="font-size:0.84rem;opacity:0.85;">${juzTitle}</span>
             <div class="tr-fs-head-actions">
               <button type="button" class="tr-fs-mini-btn" id="trFsEngineBtn" title="اختيار السورة ومحرك التعرّف">⚙️</button>
@@ -417,15 +417,6 @@
                  </div>`
             }
           </div>
-
-          ${fsMode === 'tajweed' ? `
-            <div class="tr-fs-tj-legend" title="إبراز نصي استرشادي لمواضع الأحكام — التقييم الصوتي الدقيق لمخارج الحروف يحتاج نموذج ذكاء اصطناعي متخصص">
-              <span><i class="tr-fs-tj-dot" style="background:#3b82f6"></i>مد</span>
-              <span><i class="tr-fs-tj-dot" style="background:#10b981"></i>غنة</span>
-              <span><i class="tr-fs-tj-dot" style="background:#f59e0b"></i>قلقلة</span>
-              <span><i class="tr-fs-tj-dot" style="background:#8b5cf6"></i>نون/تنوين</span>
-              <span><i class="tr-fs-tj-dot" style="background:#0d9488"></i>ميم</span>
-            </div>` : ''}
           <div class="tr-fs-footer" id="trFsFooter">${pageTitle}</div>
         </div>
 
@@ -490,7 +481,7 @@
       isAppendingPage = false;
       ayahsData = [];
       flatWords = [];
-      screen = 'choose';
+      screen = 'memorize'; fsMode = 'memorize';
       render();
     };
     const rstBtn = document.getElementById('trFsResetBtn');
@@ -1317,6 +1308,26 @@
     toast(reasonText || 'لم تُطابق الكلمة — أعد التلاوة أو اضغط لإظهارها');
   }
 
+  
+  function revealBrowserWordMatch(normToken) {
+    if (!normToken) return false;
+    const words = Array.from(document.querySelectorAll('#trMushafBody .tr-word'));
+    if (!words.length) return false;
+    const nextIdx = words.findIndex((el) => !el.classList.contains('is-revealed') && !el.classList.contains('is-matched'));
+    if (nextIdx === -1) return false;
+    const target = words[nextIdx];
+    const targetNorm = (target.dataset.norm || target.textContent || '').replace(/[\u064B-\u065F\u0670]/g, '').trim();
+    if (targetNorm && (targetNorm.includes(normToken) || normToken.includes(targetNorm) || targetNorm.slice(0, 3) === normToken.slice(0, 3))) {
+      revealMatchedWordsUpTo(nextIdx);
+      target.classList.add('is-matched');
+      return true;
+    }
+    if (hifzMaskEnabled) {
+      triggerMissAlert(target, 'لم تُطابق الكلمة — أعد القراءة أو اضغط لإظهارها');
+    }
+    return false;
+  }
+
   function processSpoken(text, resultIdx, isFinal = false) {
     if (!isDetected || !pageLoaded) { autoDetectSurahAndAyah(text, isFinal); return; }
     setMemStatus(`سمعتُ: «${text}»`, true);
@@ -1715,191 +1726,7 @@
     tjMediaRecorder = null;
   }
 
-  function renderTajweed() {
-    const stepBar = `
-      <div class="tj-steps">
-        ${['اختيار الاختبار', 'تسجيل التلاوة', 'تحليل الأحكام', 'عرض النتيجة'].map((label, i) => {
-          const n = i + 1;
-          const cls = tjStep === n ? 'is-active' : tjStep > n ? 'is-done' : '';
-          return `<div class="tj-step ${cls}"><span class="tj-step-num">${toArabicDigits(n)}</span><span>${label}</span></div>`;
-        }).join('')}
-      </div>
-    `;
-
-    let body = '';
-
-    if (tjStep === 1) {
-      body = `
-        <section class="tr-card">
-          <h3 class="tr-card-title">١. اختر نوع اختبار التجويد</h3>
-          <div class="tj-tests-grid">
-            ${TAJWEED_TESTS.map((t) => `
-              <button type="button" class="tj-test-card ${t.featured ? 'is-featured' : ''}" data-tjpick="${t.id}">
-                <strong>${t.featured ? '🌟 ' : ''}${t.title}</strong>
-                <span>${t.desc}</span>
-              </button>
-            `).join('')}
-          </div>
-        </section>
-      `;
-    } else if (tjStep === 2) {
-      body = `
-        <section class="tr-card">
-          <h3 class="tr-card-title">
-            <span>٢. تسجيل التلاوة — ${selectedTjTest.title}</span>
-            <button type="button" class="tr-btn" id="tjChangeTest">تغيير الحكم</button>
-          </h3>
-          <p style="margin:0;font-size:0.85rem;color:var(--text-muted);">${selectedTjTest.desc}</p>
-
-          <div class="tj-verse-box">
-            <div class="tj-verse-ref">${selectedTjTest.ref}</div>
-            <div class="tj-verse-text">${selectedTjTest.text}</div>
-          </div>
-
-          <div class="tj-rec-controls">
-            <button type="button" class="tr-btn" id="tjListenModel">🔊 استمع للنموذج الصحيح (العفاسي)</button>
-            <div class="tj-timer" id="tjTimer">${formatTime(tjSeconds)}</div>
-            <button type="button" class="tr-mic-btn ${isTjRecording ? 'is-listening' : ''}" id="tjRecBtn">
-              <span class="tr-mic-dot"></span>
-              <span>${isTjRecording ? 'إيقاف وتحليل التلاوة' : 'ابدأ تسجيل التلاوة'}</span>
-            </button>
-            <button type="button" class="tr-btn" id="tjDemoResultBtn">👁️ عرض مثال تجريبي للنتيجة</button>
-          </div>
-        </section>
-      `;
-    } else if (tjStep === 3) {
-      body = `
-        <section class="tr-card tj-analyzing">
-          <div class="tj-spinner"></div>
-          <h3 style="margin:0;color:var(--accent);">جارٍ تحليل مواضع أحكام التجويد...</h3>
-          <p style="margin:0;font-size:0.86rem;color:var(--text-muted);">
-            فحص مواضع المدود، والغنة، والإخفاء، والإدغام، والإظهار، والقلقلة
-          </p>
-        </section>
-      `;
-    } else if (tjStep === 4) {
-      body = `
-        <section class="tr-card">
-          <div class="tj-result-hero">
-            <div style="font-size:0.9rem;font-weight:800;color:var(--text-main);">نتيجة اختبار التجويد — ${selectedTjTest.title}</div>
-            <div class="tj-score-num">${selectedTjTest.score}%</div>
-            <span class="tj-demo-badge">نتيجة تجريبية</span>
-            <p class="tj-demo-note">
-              مثال توضيحي لشكل النتيجة وليس تقييمًا صوتيًا حقيقيًا. التقييم الدقيق لمخارج الحروف ومقادير المدود والغنة يحتاج محرك ذكاء اصطناعي صوتي متخصص على خادم خلفي.
-            </p>
-          </div>
-
-          <div class="tj-rules-result-grid">
-            ${selectedTjTest.rules.map((r) => `
-              <div class="tj-rule-res-card">
-                <div>
-                  <strong>${r.name}</strong>
-                  <small>${r.hint}</small>
-                </div>
-                <span class="tj-rating-pill ${r.cls}">${r.rating}</span>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="tj-audio-compare">
-            ${tjRecordedUrl ? `<audio controls src="${tjRecordedUrl}" style="height:36px;max-width:100%;"></audio>` : ''}
-            <button type="button" class="tr-btn" id="tjListenModel">🔊 استمع للنموذج الصحيح</button>
-          </div>
-
-          <div class="tj-actions-row">
-            <button type="button" class="tr-btn tr-btn-accent" id="tjRetryBtn">↺ إعادة الاختبار</button>
-            <button type="button" class="tr-btn" id="tjOtherRuleBtn">اختيار حكم آخر</button>
-            <button type="button" class="tr-btn" id="tjGoMemBtn">🧠 اختبار الحفظ</button>
-          </div>
-        </section>
-      `;
-    }
-
-    container.innerHTML = `
-      <div class="tr-wrap">
-        <header class="tr-header">
-          <div>
-            <h2>🎵 اختبار التجويد</h2>
-            <p>اختر الحكم، سجّل تلاوتك، وشاهد نتيجة التقييم ومواضع التحسين</p>
-          </div>
-          <div class="tr-header-actions">
-            <button type="button" class="tr-btn" id="trBackChoose">← تغيير الاختبار</button>
-          </div>
-        </header>
-        ${stepBar}
-        ${body}
-      </div>
-    `;
-
-    document.getElementById('trBackChoose').onclick = () => { stopTjRecording(true); screen = 'choose'; render(); };
-
-    container.querySelectorAll('[data-tjpick]').forEach((btn) => {
-      btn.onclick = () => {
-        selectedTjTest = TAJWEED_TESTS.find((x) => x.id === btn.dataset.tjpick) || TAJWEED_TESTS[0];
-        tjSeconds = 0;
-        if (tjRecordedUrl) { URL.revokeObjectURL(tjRecordedUrl); tjRecordedUrl = ''; }
-        tjStep = 2;
-        renderTajweed();
-      };
-    });
-
-    const chBtn = document.getElementById('tjChangeTest');
-    if (chBtn) chBtn.onclick = () => { stopTjRecording(true); tjStep = 1; renderTajweed(); };
-
-    const modelBtn = document.getElementById('tjListenModel');
-    if (modelBtn) {
-      modelBtn.onclick = () => {
-        if (previewAudio) previewAudio.pause();
-        previewAudio = new Audio(selectedTjTest.audioUrl);
-        previewAudio.play().catch(() => toast('تعذّر تشغيل النموذج الصوتي'));
-      };
-    }
-
-    const demoBtn = document.getElementById('tjDemoResultBtn');
-    if (demoBtn) demoBtn.onclick = goAnalyze;
-
-    const recBtn = document.getElementById('tjRecBtn');
-    if (recBtn) {
-      recBtn.onclick = async () => {
-        if (isTjRecording) {
-          stopTjRecording(false);
-          goAnalyze();
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          tjAudioChunks = [];
-          tjMediaRecorder = new MediaRecorder(stream);
-          tjMediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) tjAudioChunks.push(e.data); };
-          tjMediaRecorder.onstop = () => {
-            if (tjAudioChunks.length) {
-              const blob = new Blob(tjAudioChunks, { type: 'audio/webm' });
-              if (tjRecordedUrl) URL.revokeObjectURL(tjRecordedUrl);
-              tjRecordedUrl = URL.createObjectURL(blob);
-            }
-          };
-          tjMediaRecorder.start();
-          isTjRecording = true;
-          tjSeconds = 0;
-          tjTimerInterval = setInterval(() => {
-            tjSeconds += 1;
-            const te = document.getElementById('tjTimer');
-            if (te) te.textContent = formatTime(tjSeconds);
-          }, 1000);
-          renderTajweed();
-        } catch {
-          toast('يرجى السماح للميكروفون، أو استخدم زر «عرض مثال تجريبي للنتيجة»');
-        }
-      };
-    }
-
-    const retryBtn = document.getElementById('tjRetryBtn');
-    if (retryBtn) retryBtn.onclick = () => { tjSeconds = 0; tjStep = 2; renderTajweed(); };
-    const otherBtn = document.getElementById('tjOtherRuleBtn');
-    if (otherBtn) otherBtn.onclick = () => { tjStep = 1; renderTajweed(); };
-    const goMem = document.getElementById('tjGoMemBtn');
-    if (goMem) goMem.onclick = () => { screen = 'memorize'; renderMemorize(); };
-  }
+  function renderTajweed() { screen = "start"; render(); }
 
   function goAnalyze() {
     tjStep = 3;
@@ -1915,5 +1742,222 @@
 
   window.KonTarteelModule = {
     onHide: () => stopAllAudioAndRec()
+  };
+})();
+
+// ==================== Hybrid Pause-Triggered Engine (No Tajweed) ====================
+(function () {
+  const SILENCE_PRESETS = [700, 1000, 1300];
+  const MAX_RECORD_MS = 14000;
+
+  const state = {
+    silenceMs: 1000,
+    isRecording: false,
+    audioCtx: null,
+    analyser: null,
+    micStream: null,
+    mediaRecorder: null,
+    chunks: [],
+    lastVoiceAt: 0,
+    recordStartedAt: 0,
+    rafId: null,
+    speechRec: null,
+    groqEndpoint: '',
+    lastSurahContext: null,
+  };
+
+  function normalizeArabic(text) {
+    return (text || '')
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[إأآا]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\u0621-\u064A\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function matchQuranCandidates(spokenText, indexList, preferredSurah) {
+    const normSpoken = normalizeArabic(spokenText);
+    if (!normSpoken || !Array.isArray(indexList) || !indexList.length) {
+      return { confidence: 'low', score: 0, candidates: [] };
+    }
+    const tokens = normSpoken.split(' ').filter(Boolean);
+    const scored = [];
+    for (let i = 0; i < indexList.length; i++) {
+      const ayah = indexList[i];
+      const normAyah = ayah._norm || (ayah._norm = normalizeArabic(ayah.text || ''));
+      if (!normAyah) continue;
+      let hits = 0;
+      for (let t = 0; t < tokens.length; t++) {
+        if (normAyah.includes(tokens[t])) hits++;
+      }
+      let score = tokens.length ? hits / tokens.length : 0;
+      if (preferredSurah && ayah.surah === preferredSurah) score += 0.15;
+      if (score >= 0.35) scored.push({ ayah, score: Math.min(1, score) });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored.slice(0, 3);
+    const best = top[0] ? top[0].score : 0;
+    const confidence = best >= 0.78 ? 'high' : best >= 0.5 ? 'medium' : 'low';
+    return { confidence, score: best, candidates: top };
+  }
+
+  function stopVadLoop() {
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+      try { state.mediaRecorder.stop(); } catch (_) {}
+    }
+    if (state.micStream) {
+      state.micStream.getTracks().forEach((tr) => tr.stop());
+      state.micStream = null;
+    }
+    if (state.audioCtx) {
+      try { state.audioCtx.close(); } catch (_) {}
+      state.audioCtx = null;
+    }
+  }
+
+  function startSpeechRecognition(onResult) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return null;
+    try {
+      const rec = new SR();
+      rec.lang = 'ar-SA';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = (ev) => {
+        const transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if (transcript && typeof onResult === 'function') onResult(transcript, 'web-speech');
+      };
+      rec.onerror = () => {};
+      rec.start();
+      state.speechRec = rec;
+      return rec;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function transcribeFallbackGroq(blob) {
+    if (!state.groqEndpoint || !blob || blob.size < 500) return '';
+    const fd = new FormData();
+    fd.append('audio', blob, 'segment.webm');
+    const res = await fetch(state.groqEndpoint, { method: 'POST', body: fd });
+    if (!res.ok) return '';
+    const data = await res.json().catch(() => ({}));
+    return (data.text || data.transcript || '').trim();
+  }
+
+  async function startPauseTriggeredSession(opts) {
+    const options = opts || {};
+    state.silenceMs = SILENCE_PRESETS.includes(options.silenceMs) ? options.silenceMs : 1000;
+    state.groqEndpoint = options.groqEndpoint || '';
+    state.lastSurahContext = options.surah || null;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (typeof options.onStatus === 'function') options.onStatus('الميكروفون غير متاح — استخدم وضع الحفظ التدريجي');
+      return false;
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    state.micStream = stream;
+    state.isRecording = true;
+    state.recordStartedAt = Date.now();
+    state.lastVoiceAt = Date.now();
+    state.chunks = [];
+
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      state.audioCtx = new AudioContextClass();
+      const srcNode = state.audioCtx.createMediaStreamSource(stream);
+      state.analyser = state.audioCtx.createAnalyser();
+      state.analyser.fftSize = 512;
+      srcNode.connect(state.analyser);
+    }
+
+    const rec = new MediaRecorder(stream);
+    state.mediaRecorder = rec;
+    rec.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) state.chunks.push(ev.data);
+    };
+    rec.onstop = async () => {
+      const blob = new Blob(state.chunks, { type: rec.mimeType || 'audio/webm' });
+      state.chunks = [];
+      let transcript = '';
+      let source = 'none';
+      if (typeof options.onSegmentReady === 'function') {
+        const res = await options.onSegmentReady(blob, async () => {
+          const fallbackTxt = await transcribeFallbackGroq(blob);
+          return fallbackTxt;
+        });
+        if (res && res.text) {
+          transcript = res.text;
+          source = res.source || 'fallback';
+        }
+      }
+      if (!transcript && state.groqEndpoint) {
+        transcript = await transcribeFallbackGroq(blob);
+        source = 'groq-fallback';
+      }
+      if (typeof options.onTranscript === 'function') {
+        options.onTranscript(transcript, source);
+      }
+      if (state.isRecording && state.micStream) {
+        startPauseTriggeredSession(options);
+      }
+    };
+
+    startSpeechRecognition((txt, src) => {
+      if (typeof options.onTranscript === 'function') options.onTranscript(txt, src);
+    });
+
+    rec.start();
+    const buf = new Uint8Array(state.analyser ? state.analyser.frequencyBinCount : 128);
+
+    const monitor = () => {
+      if (!state.isRecording) return;
+      let rms = 0.05;
+      if (state.analyser) {
+        state.analyser.getByteFrequencyData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i];
+        rms = sum / buf.length;
+      }
+      const now = Date.now();
+      if (rms > 14) state.lastVoiceAt = now;
+      const silentFor = now - state.lastVoiceAt;
+      const totalFor = now - state.recordStartedAt;
+      if ((silentFor >= state.silenceMs && totalFor > 1200) || totalFor >= MAX_RECORD_MS) {
+        stopVadLoop();
+        return;
+      }
+      state.rafId = requestAnimationFrame(monitor);
+    };
+    state.rafId = requestAnimationFrame(monitor);
+    return true;
+  }
+
+  function stopPauseTriggeredSession() {
+    state.isRecording = false;
+    if (state.speechRec) {
+      try { state.speechRec.stop(); } catch (_) {}
+      state.speechRec = null;
+    }
+    stopVadLoop();
+  }
+
+  window.KonHybridRecitation = {
+    SILENCE_PRESETS,
+    normalizeArabic,
+    matchQuranCandidates,
+    startPauseTriggeredSession,
+    stopPauseTriggeredSession,
+    setSilenceMs(ms) {
+      if (SILENCE_PRESETS.includes(ms)) state.silenceMs = ms;
+    },
   };
 })();
