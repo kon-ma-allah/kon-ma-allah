@@ -15,6 +15,8 @@
   const LAST_PAGE_KEY = 'kon_tarteel_last_page_v1';
   const ENGINE_MODE_KEY = 'kon_tarteel_engine_mode_v1';
   const API_URL_KEY = 'kon_tarteel_api_url_v1';
+  const HIZF_MASK_KEY = 'kon_tarteel_hifz_mask_v1';
+  let hifzMaskEnabled = localStorage.getItem(HIZF_MASK_KEY) !== '0';
   const LOCAL_WHISPER_MODEL = 'Mustanad/whisper-base-ar-quran-onnx';
   let engineMode = localStorage.getItem(ENGINE_MODE_KEY) || 'auto'; // 'auto' | 'local_whisper' | 'browser'
   const DEFAULT_WHISPER_API_URL = 'https://kon-quran-api.onrender.com/transcribe';
@@ -460,6 +462,7 @@
               <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://kon-quran-api.onrender.com/transcribe" />
               <p class="tr-engine-note">الصق الرابط الذي يعطيه لك موقع Cloudflare بعد وضع كود <code>worker.js</code>، وسيشتغل فورًا لجميع المستخدمين بدون أي تحميل.</p>
             </div>
+            <label class="tr-mask-toggle" style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.65rem;font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="trHifzMaskChk" checked /><span>إخفاء كلمات السورة حتى يُنطق بها (تنبيه عند الخطأ/التعثر)</span></label>
             <div class="tr-engine-actions" style="margin-bottom:0.5rem;">
               <button type="button" class="tr-engine-btn is-ghost" id="trPreloadWhisperBtn">${localWhisperPipe ? '✓ نموذج Whisper جاهز محليًا' : '⬇️ خيار بديل: تحميل Whisper Quran (~102MB)'}</button>
             </div>
@@ -561,7 +564,10 @@
         whisperApiUrl = ((document.getElementById('trApiUrlInput') || {}).value || '').trim();
         try {
           localStorage.setItem(ENGINE_MODE_KEY, engineMode);
+          const maskChk = document.getElementById('trHifzMaskChk');
+          if (maskChk) { hifzMaskEnabled = !!maskChk.checked; localStorage.setItem(HIZF_MASK_KEY, hifzMaskEnabled ? '1' : '0'); }
           localStorage.setItem(API_URL_KEY, whisperApiUrl);
+          applyHifzMaskState();
         } catch {}
         if (engPanel) engPanel.hidden = true;
         toast('تم حفظ إعدادات محرك التلاوة');
@@ -871,7 +877,7 @@
         setMemStatus(`${hit.surahName} • آية ${toArabicDigits(hit.ayahNum)}`, true);
         await loadPage(hit.pageNum, hit.surahNum, hit.ayahNum, activeTokens);
       } else {
-        setMemStatus(`سمعت: «${activeTokens.slice(-4).join(' ')}» — واصل لتثبيت السورة…`, true);
+        applyHifzMaskState(); setMemStatus('اختر السورة يدويًا من الإعدادات ⚙️ — الكلمات تبقى مخفية حتى تُنطق', true);
       }
       return;
     }
@@ -1282,6 +1288,33 @@
       stopListening();
       toast('ما شاء اللَّه! أتممت المصحف كاملًا 🌟');
     }
+  }
+
+  
+  function applyHifzMaskState() {
+    const sheet = document.getElementById('trSheet') || document.getElementById('view-tarteel');
+    if (!sheet) return;
+    sheet.classList.toggle('is-hifz-masked', !!hifzMaskEnabled);
+    const chk = document.getElementById('trHifzMaskChk');
+    if (chk) chk.checked = !!hifzMaskEnabled;
+  }
+
+  function revealMatchedWordsUpTo(idx) {
+    const words = Array.from(document.querySelectorAll('#trMushafBody .tr-word'));
+    words.forEach((el, i) => {
+      if (i <= idx) {
+        el.classList.add('is-revealed');
+        el.classList.remove('is-hidden-word', 'is-miss-alert');
+      }
+    });
+  }
+
+  function triggerMissAlert(targetEl, reasonText) {
+    if (!targetEl) return;
+    targetEl.classList.remove('is-revealed');
+    targetEl.classList.add('is-hidden-word', 'is-miss-alert');
+    setTimeout(() => targetEl.classList.remove('is-miss-alert'), 1400);
+    toast(reasonText || 'لم تُطابق الكلمة — أعد التلاوة أو اضغط لإظهارها');
   }
 
   function processSpoken(text, resultIdx, isFinal = false) {
