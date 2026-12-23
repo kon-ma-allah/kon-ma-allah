@@ -449,14 +449,14 @@
             <div class="tr-engine-field">
               <label for="trEngineModeSel">محرك التعرّف الصوتي (بنية هجينة)</label>
               <select id="trEngineModeSel">
-                <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>تلقائي (Groq إن أضفت الرابط ← Whisper محلي ← فوري خفيف)</option>
-                <option value="api" ${engineMode === 'api' ? 'selected' : ''}>Groq Whisper-large-v3 (سريع ودقيق بدون تحميل عند المستخدم)</option>
+                <option value="auto" ${engineMode === 'auto' ? 'selected' : ''}>تلقائي (سحابة كن مع اللَّه ← Whisper محلي ← فوري خفيف)</option>
+                <option value="api" ${engineMode === 'api' ? 'selected' : ''}>سحابة كن مع اللَّه المجانية (Render + Whisper Quran)</option>
                 <option value="local_whisper" ${engineMode === 'local_whisper' ? 'selected' : ''}>Whisper Quran داخل المتصفح (مجاني بدون حسابات — ~102MB أول مرة)</option>
                 <option value="browser" ${engineMode === 'browser' ? 'selected' : ''}>فوري خفيف (المتصفح + الفهرس المحلي)</option>
               </select>
             </div>
             <div class="tr-engine-field">
-              <label for="trApiUrlInput">رابط الوسيط المجاني (Cloudflare Worker + Groq)</label>
+              <label for="trApiUrlInput">رابط سحابة كن مع اللَّه (Render Whisper API)</label>
               <input type="url" id="trApiUrlInput" value="${whisperApiUrl}" placeholder="https://kon-quran-api.onrender.com/transcribe" />
               <p class="tr-engine-note">الصق الرابط الذي يعطيه لك موقع Cloudflare بعد وضع كود <code>worker.js</code>، وسيشتغل فورًا لجميع المستخدمين بدون أي تحميل.</p>
             </div>
@@ -871,7 +871,7 @@
         setMemStatus(`${hit.surahName} • آية ${toArabicDigits(hit.ayahNum)}`, true);
         await loadPage(hit.pageNum, hit.surahNum, hit.ayahNum, activeTokens);
       } else {
-        setMemStatus('واصل القراءة كلمة إضافية لتثبيت السورة بدقة…', true);
+        setMemStatus(`سمعت: «${activeTokens.slice(-4).join(' ')}» — واصل لتثبيت السورة…`, true);
       }
       return;
     }
@@ -1413,7 +1413,7 @@
       .then(async (res) => {
         if (!res.ok) {
           const errTxt = await res.text().catch(() => '');
-          console.warn('Groq Worker error:', res.status, errTxt.slice(0, 220));
+          console.warn('Whisper Cloud error:', res.status, errTxt.slice(0, 220));
           if (res.status === 429) {
             stopApiListening();
             toast('انتهت حصة Groq اليومية المجانية — تم التحويل تلقائيًا للوضع الفوري');
@@ -1426,7 +1426,7 @@
         if (txt) processSpoken(txt, Date.now(), true);
       })
       .catch((err) => {
-        console.warn('Groq Worker network error:', err);
+        console.warn('Whisper Cloud network error:', err);
         stopApiListening();
         toast('تعذّر الاتصال بخادم Whisper — تم التحويل تلقائيًا للوضع الفوري');
         startBrowserListening();
@@ -1479,7 +1479,7 @@
       isListening = true;
       activeEngineLabel = 'Groq Whisper';
       syncMicUI();
-      setMemStatus('متصل بـ Groq Whisper — ابدأ التلاوة الآن…', true);
+      setMemStatus('متصل بسحابة كن مع اللَّه — ابدأ التلاوة الآن…', true);
       recordNextApiChunk();
       return true;
     } catch {
