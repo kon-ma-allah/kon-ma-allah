@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="listen.css?v=92" />
   <link rel="stylesheet" href="reels.css?v=92" />
   <link rel="stylesheet" href="tarteel.css?v=102" />
+  <link rel="stylesheet" href="styles.css?v=104" />
+  <link rel="stylesheet" href="recitation.css?v=104" />
 </head>
 <body>
   <!-- شاشة ترحيبية كاملة قبل ظهور التطبيق -->
@@ -227,7 +229,10 @@
         </section>
     
       <section id="view-tarteel" class="main-content app-view" data-view="tarteel" hidden><div id="trRoot"></div></section>
-    </main>
+    
+<div class="kon-rec-controls" id="konRecitationControls"><button type="button" class="kon-rec-btn" id="konStartRecitationBtn">بدء التسميع بالصوت</button><button type="button" class="kon-rec-btn" id="konToggleHideWordsBtn" aria-pressed="false">إخفاء/إظهار النص لاختبار الحفظ</button></div>
+<div id="konRecitationContainer" data-ayah-text=""></div>
+</main>
 
       <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
       <section id="view-prayer" class="main-content app-view" data-view="prayer" hidden></section>
@@ -379,5 +384,7 @@
   <script src="listen.js?v=92"></script>
   <script src="reels.js?v=92"></script>
   <script src="tarteel.js?v=102"></script>
+  <script src="app-modules.js?v=104"></script>
+  <script src="recitation.js?v=104"></script>
 </body>
 </html>

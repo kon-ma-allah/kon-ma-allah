@@ -1,0 +1,65 @@
+/* ==================== Smart Recitation & Hifz ==================== */
+.kon-rec-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.kon-rec-btn {
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-weight: 600;
+  cursor: pointer;
+}
+.kon-rec-btn.is-listening {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+.kon-rec-ayah-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  line-height: 2.2;
+  font-size: 1.35rem;
+}
+.kon-rec-word {
+  padding: 0.1rem 0.3rem;
+  border-radius: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.kon-rec-word.is-hidden {
+  color: transparent;
+  background: rgba(100, 116, 139, 0.22);
+  user-select: none;
+}
+.kon-rec-word.is-correct {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.16);
+}
+.kon-rec-word.is-wrong {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.18);
+}
+.kon-rec-word.is-alert {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.75);
+}
+.dark-mode .kon-rec-btn,
+body.dark-mode .kon-rec-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+.dark-mode .kon-rec-word.is-correct,
+body.dark-mode .kon-rec-word.is-correct {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.22);
+}
+.dark-mode .kon-rec-word.is-wrong,
+body.dark-mode .kon-rec-word.is-wrong {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.25);
+}
