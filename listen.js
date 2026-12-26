@@ -38,7 +38,7 @@
     { id: 'fares', name: 'فارس عباد', wiki: 'فارس عباد', server: 'https://server8.mp3quran.net/frs_a/', country: 'اليمن', riwayah: 'حفص عن عاصم', bio: 'قارئ يمني يتميز بتلاوته الخاشعة.' }
   ];
 
-  // ترتيب أولوية القراء (284 اسمًا فريدًا بناءً على قائمة المستخدم)
+  // ترتيب أولوية القراء
   const PRIORITY_RECITERS = [
     'مشاري راشد العفاسي', 'عبد الباسط عبد الصمد', 'ماهر المعيقلي', 'سعد الغامدي', 'ياسر الدوسري',
     'محمد صديق المنشاوي', 'محمود خليل الحصري', 'عبد الرحمن السديس', 'سعود الشريم', 'ناصر القطامي',
@@ -180,7 +180,7 @@
   let radios = [...FALLBACK_RADIOS];
   let surahs = [...FALLBACK_SURAHS];
   let photoCache = readJson(PHOTOS_CACHE_KEY, {});
-  let recitersVisibleCount = 150;
+
   let radiosVisibleCount = 50;
   let radioFilter = 'all'; // 'all' | 'live' | 'stream' | 'special'
 
@@ -768,7 +768,7 @@
         </button>`;
       }).join('')}</div></div>` : '';
 
-      const recBlock = mRec.length ? `<div><div class="kl-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="kl-shelf-row">${mRec.slice(0, 36).map((r) => `
+      const recBlock = mRec.length ? `<div><div class="kl-shelf-head"><h3>القراء</h3></div><div class="kl-shelf-row">${mRec.slice(0, 36).map((r) => `
         <button type="button" class="kl-card" data-klrec="${r.id}">
           <div class="kl-card-art-wrap">${avatarHtml(r, 'round')}<div class="kl-play-dot">▶</div></div>
           <strong>${r.name}</strong><span>${r.country || r.riwayah || 'قارئ قرآن'}</span>
@@ -1094,7 +1094,7 @@
     main.innerHTML = `
       <div class="kl-chips">
         <button type="button" class="kl-chip ${homeChip === 'all' ? 'active' : ''}" data-klhchip="all">الكل</button>
-        <button type="button" class="kl-chip ${homeChip === 'reciters' ? 'active' : ''}" data-klhchip="reciters">القراء (${reciters.length})</button>
+        <button type="button" class="kl-chip ${homeChip === 'reciters' ? 'active' : ''}" data-klhchip="reciters">القراء</button>
 
       </div>
       <h2 class="kl-greeting">${greet}</h2>
@@ -1142,7 +1142,7 @@
                 <strong>${r.name}</strong><span>${r.country || r.riwayah || 'قارئ قرآن'}</span>
               </button>`).join('')}
           </div>
-          ${recitersVisibleCount < reciters.length ? `<div class="kl-load-more-wrap"><button type="button" class="kl-load-more-btn" id="klMoreRecBtn">عرض المزيد من القراء (${reciters.length - recitersVisibleCount})</button></div>` : ''}
+
         </div>
       ` : ''}
 
@@ -1160,7 +1160,7 @@
     const moreRec = main.querySelector('#klMoreRecBtn');
     if (moreRec) {
       moreRec.onclick = () => {
-        recitersVisibleCount += 24;
+
         renderMain();
         loadReciterPhotos(reciters.slice(recitersVisibleCount - 24, recitersVisibleCount));
       };

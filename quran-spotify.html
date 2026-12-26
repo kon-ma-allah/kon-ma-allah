@@ -1365,7 +1365,7 @@
           const mRad = radios.filter((r) => r.name.toLowerCase().includes(q));
           main.innerHTML = `
             <h2 class="sp-greeting">نتائج البحث عن «${q}»</h2>
-            ${mRec.length ? `<div class="sp-shelf-head"><h3>القراء (${mRec.length})</h3></div><div class="sp-shelf-row">${mRec.slice(0, 12).map((r) => `
+            ${mRec.length ? `<div class="sp-shelf-head"><h3>القراء</h3></div><div class="sp-shelf-row">${mRec.slice(0, 12).map((r) => `
               <button class="sp-card" data-recid="${r.id}">
                 <div class="sp-card-art circle" style="background:${artColor(r.id)};">${r.name[0]}<div class="sp-hover-play">▶</div></div>
                 <strong>${r.name}</strong><span>${r.country || 'قارئ قرآن'}</span>

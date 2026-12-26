@@ -1361,3 +1361,19 @@
     syncSectionBottomNav
   };
 })();
+
+
+(function scrubReciterCount() {
+  const scrub = () => {
+    document.querySelectorAll('button, a, span, div, h1, h2, h3, label').forEach((el) => {
+      if (el.children.length) return;
+      const t = el.textContent || '';
+      if (/القراء\s*\(\s*\d+\s*\)/.test(t)) {
+        el.textContent = t.replace(/\s*\(\s*\d+\s*\)/g, '').trim();
+      }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scrub);
+  else scrub();
+  new MutationObserver(scrub).observe(document.documentElement, { childList: true, subtree: true });
+})();
