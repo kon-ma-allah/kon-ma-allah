@@ -78,9 +78,6 @@
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (target !== 'tarteel' && window.KonTarteelModule && typeof window.KonTarteelModule.onHide === 'function') {
-      window.KonTarteelModule.onHide();
-    }
     if (target !== 'prayer' && window.KonPrayerModule && typeof window.KonPrayerModule.onHide === 'function') {
       window.KonPrayerModule.onHide();
     }
@@ -91,7 +88,7 @@
 
   allNavLinks.forEach((link) => {
     link.addEventListener('click', (e) => {
-      const target = link.dataset.nav;
+          const target = link.dataset.nav;
       const targetView = document.querySelector(`.app-view[data-view="${target}"]`);
       if (targetView) {
         e.preventDefault();
@@ -604,7 +601,7 @@
   }
 
   function exportCardWithBg(shareOnly = false, platformName = '') {
-    const target = activeShareAyah || currentAyah;
+        const target = activeShareAyah || currentAyah;
     const finalize = (bgImgEl) => {
       const canvas = buildCardCanvas(target, bgImgEl);
       canvas.toBlob(async (blob) => {
@@ -666,7 +663,7 @@
 
   if (copyAyahBtn) {
     copyAyahBtn.addEventListener('click', async () => {
-      const target = activeShareAyah || currentAyah;
+          const target = activeShareAyah || currentAyah;
       const text = `${target.text}\n${target.ref}\n— تطبيق كن مع اللَّه`;
       try {
         await navigator.clipboard.writeText(text);
