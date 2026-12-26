@@ -748,6 +748,28 @@
   }
 
   function renderMain() {
+  const recitersVisibleCount = (typeof state !== "undefined" && state && state.recitersVisibleCount) || 24;
+  const list = (typeof state !== 'undefined' && state && Array.isArray(state.reciters) && state.reciters.length)
+    ? state.reciters
+    : (typeof FALLBACK_RECITERS !== 'undefined' ? FALLBACK_RECITERS : []);
+  const reciterQuery = (typeof state !== 'undefined' && state && state.search ? String(state.search).trim().toLowerCase() : '');
+  const filtered = reciterQuery ? list.filter((r) => String(r.name || '').toLowerCase().includes(reciterQuery) || String(r.riwayah || '').toLowerCase().includes(reciterQuery)) : list;
+  const visible = filtered.slice(0, recitersVisibleCount);
+  const targetHost = document.getElementById('konRecitersGrid') || document.querySelector('.sp-main-body, .listen-main, #listenMain') || container;
+  if (targetHost && !targetHost.querySelector('.kon-reciters-grid')) {
+    const cardsHtml = visible.map((r, idx) => {
+      const safeName = String(r.name || 'قارئ').replace(/"/g, '&quot;');
+      const safeRiwayah = String(r.riwayah || 'حفص عن عاصم').replace(/"/g, '&quot;');
+      return `<button type="button" class="kon-reciter-card sp-reciter-card" data-reciter-idx="${idx}" style="display:flex;flex-direction:column;gap:0.25rem;padding:0.75rem;border-radius:12px;border:1px solid var(--border-color,rgba(148,163,184,0.28));background:var(--bg-card,#1e293b);color:var(--text-main,#f8fafc);text-align:right;cursor:pointer;"><strong>${safeName}</strong><span style="font-size:0.8rem;opacity:0.78;">${safeRiwayah}</span></button>`;
+    }).join('');
+    const gridEl = document.createElement('div');
+    gridEl.className = 'kon-reciters-grid';
+    gridEl.id = 'konRecitersGrid';
+    gridEl.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0.65rem;margin-top:0.75rem;';
+    gridEl.innerHTML = cardsHtml;
+    targetHost.appendChild(gridEl);
+  }
+
     const main = document.getElementById('klMain');
     if (!main) return;
     const searchEl = document.getElementById('klSearchInp');

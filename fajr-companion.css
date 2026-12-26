@@ -1,0 +1,113 @@
+
+/* ==================== صحبة الفجر (Fajr Companion) ==================== */
+.kon-fajr-card {
+  margin: 1rem 0;
+  padding: 1.15rem;
+  border-radius: 18px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.28));
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+}
+.kon-fajr-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.kon-fajr-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.kon-fajr-badge {
+  font-size: 0.82rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #0f766e) 14%, transparent);
+  color: var(--accent, #0f766e);
+  font-weight: 600;
+}
+.kon-fajr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+.kon-fajr-tab {
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: transparent;
+  color: var(--text-main, #0f172a);
+  cursor: pointer;
+  font-weight: 600;
+}
+.kon-fajr-tab.is-active {
+  background: var(--accent, #0f766e);
+  color: var(--accent-contrast, #ffffff);
+  border-color: var(--accent, #0f766e);
+}
+.kon-fajr-list {
+  display: grid;
+  gap: 0.55rem;
+}
+.kon-fajr-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--bg-surface, rgba(248, 250, 252, 0.7));
+}
+.kon-fajr-item.is-done {
+  opacity: 0.72;
+  border-color: rgba(15, 118, 110, 0.45);
+}
+.kon-fajr-check {
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent, #0f766e);
+  background: transparent;
+  color: var(--accent, #0f766e);
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kon-fajr-item.is-done .kon-fajr-check {
+  background: #0f766e;
+  color: #ffffff;
+}
+.kon-fajr-wird-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-color, #cbd5e1);
+}
+.kon-fajr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+.kon-fajr-btn {
+  padding: 0.55rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--accent, #0f766e);
+  background: var(--accent, #0f766e);
+  color: var(--accent-contrast, #ffffff);
+  font-weight: 600;
+  cursor: pointer;
+}
+.kon-fajr-btn.is-ghost {
+  background: transparent;
+  color: var(--text-main, #0f172a);
+  border-color: var(--border-color, #cbd5e1);
+}
