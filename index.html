@@ -16,8 +16,12 @@
   <link rel="stylesheet" href="quran.css?v=92" />
   <link rel="stylesheet" href="listen.css?v=92" />
   <link rel="stylesheet" href="reels.css?v=92" />
-<link rel="stylesheet" href="fajr-companion.css?v=105" />
+<link rel="stylesheet" href="fajr-companion.css?v=110" />
   <link rel="stylesheet" href="styles.css?v=107" />
+  <meta name="theme-color" content="#0d172a" />
+  <link rel="manifest" href="manifest.json?v=109" />
+  <link rel="apple-touch-icon" href="icon-512.jpg?v=109" />
+  <link rel="icon" href="icon-192.jpg?v=109" />
 </head>
 <body>
   <!-- شاشة ترحيبية كاملة قبل ظهور التطبيق -->
@@ -99,7 +103,7 @@
           <span class="nav-label">المكتبة والمساعد</span>
           <span class="nav-soon-tag">قريباً</span>
         </a>
-        <a href="#fajr" class="nav-item" data-nav="fajr">صحبة الفجر</a>
+        <a href="#fajr" class="nav-item" data-nav="fajr"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2.5"/><path d="M4.9 10.9l1.8 1.8"/><path d="M19.1 10.9l-1.8 1.8"/><path d="M3 18h18"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/></svg><span>صحبة الفجر</span><span class="kon-soon-tag">قريباً</span>
       </nav>
 
       <div class="sidebar-footer">
@@ -226,10 +230,8 @@
             </article>
           </div>
         </section>
-
-<div id="konFajrCompanionRoot"></div>
-
-      <section id="view-fajr" class="main-content app-view" data-view="fajr" hidden><div id="konFajrCompanionRoot"></div></section>
+<section id="view-fajr" class="main-content app-view" data-view="fajr" hidden><div id="konFajrCompanionRoot"></div>
+</section>
     
 <section class="kon-rec-panel" id="konRecPanel" aria-label="التسميع الذكي">
   <div class="kon-rec-toolbar">
@@ -239,6 +241,8 @@
   <p class="kon-rec-status" id="konRecStatus">جاهز للتسميع — انقر على أي كلمة لتخطيها.</p>
   <div id="konRecitationContainer" data-ayah-text=""></div>
 </section>
+
+<div id="konTasksRoot"></div>
 </main>
 
       <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
@@ -389,7 +393,15 @@
   <script src="quran.js?v=92"></script>
   <script src="listen.js?v=106"></script>
   <script src="reels.js?v=92"></script>
-<script src="fajr-companion.js?v=105"></script>
+<script src="fajr-companion.js?v=110"></script>
   <script src="app-modules.js?v=107"></script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js?v=109").catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
