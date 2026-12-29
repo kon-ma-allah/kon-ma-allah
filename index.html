@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="listen.css?v=92" />
   <link rel="stylesheet" href="reels.css?v=92" />
 <link rel="stylesheet" href="fajr-companion.css?v=105" />
+  <link rel="stylesheet" href="styles.css?v=107" />
 </head>
 <body>
   <!-- شاشة ترحيبية كاملة قبل ظهور التطبيق -->
@@ -229,7 +230,16 @@
 <div id="konFajrCompanionRoot"></div>
 
       <section id="view-fajr" class="main-content app-view" data-view="fajr" hidden><div id="konFajrCompanionRoot"></div></section>
-    </main>
+    
+<section class="kon-rec-panel" id="konRecPanel" aria-label="التسميع الذكي">
+  <div class="kon-rec-toolbar">
+    <button type="button" class="kon-rec-btn" id="konRecToggleBtn" aria-pressed="false">بدء التسميع بالصوت</button>
+    <button type="button" class="kon-rec-btn" id="konRecHideBtn" aria-pressed="false">إخفاء/إظهار الكلمات</button>
+  </div>
+  <p class="kon-rec-status" id="konRecStatus">جاهز للتسميع — انقر على أي كلمة لتخطيها.</p>
+  <div id="konRecitationContainer" data-ayah-text=""></div>
+</section>
+</main>
 
       <!-- عرض قسم مواقيت الصلاة والأذان والقبلة (يُدار بالكامل من prayer.js) -->
       <section id="view-prayer" class="main-content app-view" data-view="prayer" hidden></section>
@@ -380,5 +390,6 @@
   <script src="listen.js?v=106"></script>
   <script src="reels.js?v=92"></script>
 <script src="fajr-companion.js?v=105"></script>
+  <script src="app-modules.js?v=107"></script>
 </body>
 </html>

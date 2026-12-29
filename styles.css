@@ -1,0 +1,129 @@
+/* ================================================================
+   كن مع اللَّه — تنسيقات التسميع الذكي واختبار الحفظ
+   ================================================================ */
+.kon-rec-panel {
+  margin: 1rem auto;
+  padding: 1rem;
+  max-width: 860px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+}
+
+.kon-rec-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.kon-rec-btn {
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--accent, #0f766e);
+  background: var(--bg-surface, #f8fafc);
+  color: var(--text-main, #0f172a);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kon-rec-btn.is-active {
+  background: var(--accent, #0f766e);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.kon-rec-status {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-muted, #475569);
+}
+
+.kon-rec-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  line-height: 2.3;
+  font-size: 1.4rem;
+}
+
+.kon-rec-word {
+  padding: 0.1rem 0.35rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.kon-rec-word.is-hidden {
+  color: transparent;
+  background: rgba(100, 116, 139, 0.24);
+  user-select: none;
+}
+
+.kon-rec-word.is-current {
+  outline: 2px dashed var(--accent, #0f766e);
+  outline-offset: 2px;
+}
+
+.kon-rec-word.is-correct {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.18);
+}
+
+.kon-rec-word.is-skipped {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.kon-rec-word.is-wrong {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.kon-rec-word.is-flash {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.8);
+}
+
+.kon-rec-empty {
+  margin: 0;
+  color: var(--text-muted, #475569);
+}
+
+.dark-mode .kon-rec-panel,
+body.dark-mode .kon-rec-panel {
+  background: #111827;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+.dark-mode .kon-rec-btn,
+body.dark-mode .kon-rec-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+.dark-mode .kon-rec-word.is-correct,
+body.dark-mode .kon-rec-word.is-correct {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.24);
+}
+
+.dark-mode .kon-rec-word.is-wrong,
+body.dark-mode .kon-rec-word.is-wrong {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.26);
+}
+
+@media (max-width: 600px) {
+  .kon-rec-panel {
+    padding: 0.8rem;
+    border-radius: 12px;
+  }
+  .kon-rec-words {
+    font-size: 1.18rem;
+    gap: 0.35rem;
+  }
+}
