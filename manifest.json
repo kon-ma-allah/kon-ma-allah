@@ -1,0 +1,27 @@
+{
+  "name": "كن مع اللَّه | ترَ اللَّه معك",
+  "short_name": "كن مع اللَّه",
+  "description": "تطبيق ويب إسلامي للمصحف والاستماع ومواقيت الصلاة والصحبة اليومية.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#0d172a",
+  "theme_color": "#0d172a",
+  "icons": [
+    {
+      "src": "./icon-192.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
