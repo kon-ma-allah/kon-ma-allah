@@ -12,7 +12,7 @@
   "theme_color": "#0d172a",
   "icons": [
     {
-      "src": "./icon-512.jpg",
+      "src": "./Code_Generated_Image.jpeg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"
