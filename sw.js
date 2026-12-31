@@ -1,13 +1,12 @@
 /* ================================================================
    كن مع اللَّه — Service Worker (PWA Cache)
    ================================================================ */
-const CACHE_NAME = 'kon-ma-allah-pwa-v109';
+const CACHE_NAME = 'kon-ma-allah-pwa-v111';
 const CORE_ASSETS = [
   './',
   './index.html',
   './app.js',
-  './app-modules.js',
-  './styles.css',
+'./styles.css',
   './listen.js',
   './prayer.js',
   './prayer.css',
@@ -15,7 +14,7 @@ const CORE_ASSETS = [
   './fajr-companion.css',
   './manifest.json',
   './icon-512.jpg,
-  './icon-192.jpg''
+'
 ];
 
 self.addEventListener('install', (event) => {
