@@ -1492,3 +1492,28 @@
     audio.onended = () => btn.classList.remove('is-playing');
   }, true);
 })();
+
+(function blockPostListenNav() {
+  let guardUntil = 0;
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, a');
+    if (!btn) return;
+    const label = (btn.textContent || '').trim();
+    const inAyahCard = btn.closest('[class*="ayah"], [id*="ayah"], .verse-card, .daily-ayah, .hero-ayah');
+    if (btn.dataset.action === 'listen-ayah' || btn.id === 'listenAyahBtn' || (inAyahCard && /استماع/.test(label))) {
+      guardUntil = Date.now() + 1800;
+    }
+  }, true);
+
+  const origPush = history.pushState;
+  history.pushState = function (...args) {
+    if (Date.now() < guardUntil) return;
+    return origPush.apply(this, args);
+  };
+  window.addEventListener('hashchange', (e) => {
+    if (Date.now() < guardUntil) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+})();
