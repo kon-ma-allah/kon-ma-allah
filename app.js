@@ -1451,3 +1451,45 @@
 
   window.KonDailyTasks = { render: renderTasks };
 })();
+
+
+
+(function konDailyAyahHandler() {
+  let audioEl = null;
+  function getAudio() {
+    if (!audioEl) {
+      audioEl = document.getElementById('konDailyAyahAudio') || document.createElement('audio');
+      audioEl.id = 'konDailyAyahAudio';
+      audioEl.preload = 'none';
+      if (!audioEl.parentNode) document.body.appendChild(audioEl);
+    }
+    return audioEl;
+  }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, a');
+    if (!btn) return;
+    const card = btn.closest('#view-home [class*="ayah"], #view-home .verse-card, #view-home .daily-ayah, #view-home .hero-ayah');
+    if (!card) return;
+    const txt = (btn.textContent || '').trim();
+    if (/استماع/.test(txt) || btn.dataset.action === 'listen-ayah') {
+      if (btn.tagName === 'A' || btn.hasAttribute('href')) e.preventDefault();
+      e.stopPropagation();
+      const surah = Number(btn.dataset.surah || card.dataset.surah || 114);
+      const ayah = Number(btn.dataset.ayah || card.dataset.ayah || 3);
+      const key = `${String(surah).padStart(3, '0')}${String(ayah).padStart(3, '0')}`;
+      const audio = getAudio();
+      if (!audio.paused && audio.dataset.key === key) {
+        audio.pause();
+        btn.classList.remove('is-playing');
+        return;
+      }
+      audio.dataset.key = key;
+      audio.src = btn.dataset.audioUrl || `https://everyayah.com/data/Alafasy_128kbps/${key}.mp3`;
+      btn.classList.add('is-playing');
+      audio.play().catch(() => btn.classList.remove('is-playing'));
+      audio.onended = () => btn.classList.remove('is-playing');
+    } else if (/آية أخرى/.test(txt) && (btn.tagName === 'A' || btn.hasAttribute('href'))) {
+      e.preventDefault();
+    }
+  });
+})();
