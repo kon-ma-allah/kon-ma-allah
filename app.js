@@ -1361,3 +1361,134 @@
     syncSectionBottomNav
   };
 })();
+
+
+
+// ==================== قسم المهام اليومية (Daily Tasks) ====================
+(function () {
+  const TASKS_KEY = 'kon_daily_tasks_v1';
+  const DEFAULT_TASKS = [
+    { id: 't1', title: 'ورد القرآن اليومي', done: false },
+    { id: 't2', title: 'أذكار الصباح والمساء', done: false },
+    { id: 't3', title: 'الصلوات الخمس في وقتها', done: false },
+    { id: 't4', title: 'صدقة أو كلمة طيبة', done: false },
+  ];
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function loadTasks() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(TASKS_KEY) || '{}');
+      if (parsed.date === todayStr() && Array.isArray(parsed.items) && parsed.items.length) {
+        return parsed.items;
+      }
+    } catch (_) {}
+    return DEFAULT_TASKS.map((x) => ({ ...x }));
+  }
+
+  let tasks = loadTasks();
+
+  function saveTasks() {
+    try {
+      localStorage.setItem(TASKS_KEY, JSON.stringify({ date: todayStr(), items: tasks }));
+    } catch (_) {}
+  }
+
+  function renderTasks() {
+    const host = document.getElementById('konTasksRoot') || document.querySelector('[data-tasks-root]');
+    if (!host) return;
+    const doneCount = tasks.filter((t) => t.done).length;
+    host.innerHTML = `
+      <section class="kon-tasks-card" style="margin:1rem 0;padding:1rem;border-radius:16px;border:1px solid var(--border-color,rgba(148,163,184,0.28));background:var(--bg-card,#111827);color:var(--text-main,#f8fafc);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.75rem;">
+          <h3 style="margin:0;font-size:1.1rem;">المهام اليومية</h3>
+          <span style="font-size:0.85rem;padding:0.2rem 0.65rem;border-radius:999px;background:rgba(234,179,8,0.16);color:#facc15;">${doneCount} / ${tasks.length}</span>
+        </div>
+        <div style="display:grid;gap:0.5rem;">
+          ${tasks.map((t) => `
+            <label style="display:flex;align-items:center;gap:0.6rem;padding:0.65rem 0.8rem;border-radius:12px;border:1px solid var(--border-color,rgba(148,163,184,0.2));cursor:pointer;">
+              <input type="checkbox" data-task-id="${t.id}" ${t.done ? 'checked' : ''} />
+              <span style="${t.done ? 'text-decoration:line-through;opacity:0.65;' : ''}">${t.title}</span>
+            </label>
+          `).join('')}
+        </div>
+        <form id="konAddTaskForm" style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+          <input type="text" id="konNewTaskInput" placeholder="أضف مهمة جديدة..." required style="flex:1;padding:0.55rem 0.75rem;border-radius:10px;border:1px solid var(--border-color,#334155);background:transparent;color:inherit;" />
+          <button type="submit" style="padding:0.55rem 0.9rem;border-radius:10px;border:none;background:#eab308;color:#0d172a;font-weight:700;cursor:pointer;">إضافة</button>
+        </form>
+      </section>
+    `;
+    host.querySelectorAll('[data-task-id]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const id = cb.dataset.taskId;
+        tasks = tasks.map((t) => (t.id === id ? { ...t, done: cb.checked } : t));
+        saveTasks();
+        renderTasks();
+      });
+    });
+    const form = document.getElementById('konAddTaskForm');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('konNewTaskInput');
+        const title = inp ? inp.value.trim() : '';
+        if (!title) return;
+        tasks.push({ id: 't_' + Date.now(), title, done: false });
+        saveTasks();
+        renderTasks();
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderTasks);
+  } else {
+    renderTasks();
+  }
+
+  window.KonDailyTasks = { render: renderTasks };
+})();
+
+(function fixAyahOfDayListen() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, a');
+    if (!btn) return;
+    const label = (btn.textContent || '').trim();
+    const inAyahCard = btn.closest('[class*="ayah"], [id*="ayah"], .verse-card, .daily-ayah, .hero-ayah');
+    const isListenBtn = btn.dataset.action === 'listen-ayah' || btn.id === 'listenAyahBtn' || (inAyahCard && /استماع/.test(label));
+    if (!isListenBtn) return;
+
+    // Prevent accidental view/page navigation when clicking listen inside Ayah of the Day
+    if (btn.tagName === 'A' || btn.getAttribute('href')) {
+      e.preventDefault();
+    }
+    e.stopImmediatePropagation();
+
+    let audio = document.getElementById('konAyahAudioPlayer');
+    if (!audio) {
+      audio = document.createElement('audio');
+      audio.id = 'konAyahAudioPlayer';
+      audio.preload = 'none';
+      document.body.appendChild(audio);
+    }
+    const surah = Number(btn.dataset.surah || (inAyahCard && inAyahCard.dataset.surah) || 114);
+    const ayah = Number(btn.dataset.ayah || (inAyahCard && inAyahCard.dataset.ayah) || 3);
+    const sPad = String(surah).padStart(3, '0');
+    const aPad = String(ayah).padStart(3, '0');
+    const srcUrl = btn.dataset.audioUrl || `https://everyayah.com/data/Alafasy_128kbps/${sPad}${aPad}.mp3`;
+
+    if (!audio.paused && audio.dataset.currentKey === `${sPad}${aPad}`) {
+      audio.pause();
+      btn.classList.remove('is-playing');
+      return;
+    }
+    audio.dataset.currentKey = `${sPad}${aPad}`;
+    audio.src = srcUrl;
+    btn.classList.add('is-playing');
+    audio.play().catch(() => {});
+    audio.onended = () => btn.classList.remove('is-playing');
+  }, true);
+})();
