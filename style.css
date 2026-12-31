@@ -2338,3 +2338,10 @@ html.senior-mode .mood-card {
   }
 }
 
+
+/* ضبط عرض الرئيسية لملء المساحة المتاحة بالكامل */
+.app-shell, .layout-main, .main-content, #view-home {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 1 1 0% !important;
+}
