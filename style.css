@@ -2337,3 +2337,18 @@ html.senior-mode .mood-card {
     animation: none !important;
   }
 }
+
+/* إصلاح حواف الصفحة الرئيسية ومنع التمدد الأفقي */
+html, body, .app-shell, .layout-main, .main-content, #view-home {
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+#view-home .verse-card,
+#view-home .daily-ayah,
+#view-home .hero-ayah,
+#view-home .modules-grid,
+#view-home .home-grid {
+  max-width: 100%;
+  margin-inline: auto;
+}
