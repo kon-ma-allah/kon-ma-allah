@@ -16,12 +16,12 @@
   function hideSplash() {
     if (!splashEl || splashEl.dataset.hidden === '1') return;
     splashEl.dataset.hidden = '1';
-    splashEl.classList.add('fade-out');
+    (splashEl && splashEl.classList).add('fade-out');
     setTimeout(() => { splashEl.style.display = 'none'; }, 420);
   }
   if (splashEl) {
     setTimeout(hideSplash, 3000);
-    if (skipSplashBtn) skipSplashBtn.addEventListener('click', hideSplash);
+    if (skipSplashBtn) (skipSplashBtn && skipSplashBtn.addEventListener)('click', hideSplash);
   }
 
   // إشعار خفيف
@@ -42,14 +42,14 @@
   const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
   function applySidebarState(collapsed) {
     if (!sidebar) return;
-    sidebar.classList.toggle('collapsed', collapsed);
+    (sidebar && sidebar.classList).toggle('collapsed', collapsed);
     sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed));
     localStorage.setItem('kon_sidebar_collapsed', collapsed ? '1' : '0');
   }
   applySidebarState(localStorage.getItem('kon_sidebar_collapsed') === '1');
   if (sidebarToggleBtn) {
-    sidebarToggleBtn.addEventListener('click', () => {
-      applySidebarState(!sidebar.classList.contains('collapsed'));
+    (sidebarToggleBtn && sidebarToggleBtn.addEventListener)('click', () => {
+      applySidebarState(!(sidebar && sidebar.classList).contains('collapsed'));
     });
   }
 
@@ -71,8 +71,8 @@
     });
 
     allNavLinks.forEach((el) => {
-      if (!el.classList.contains('module-card')) {
-        el.classList.toggle('active', el.dataset.nav === target);
+      if (!(el && el.classList).contains('module-card')) {
+        (el && el.classList).toggle('active', el.dataset.nav === target);
       }
     });
 
@@ -87,7 +87,7 @@
   }
 
   allNavLinks.forEach((link) => {
-    link.addEventListener('click', (e) => {
+    (link && link.addEventListener)('click', (e) => {
           const target = link.dataset.nav;
       const targetView = document.querySelector(`.app-view[data-view="${target}"]`);
       if (targetView) {
@@ -99,8 +99,8 @@
       }
     });
 
-    if (link.classList.contains('module-card')) {
-      link.addEventListener('keydown', (e) => {
+    if ((link && link.classList).contains('module-card')) {
+      (link && link.addEventListener)('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           link.click();
@@ -226,7 +226,7 @@
   function updateSaveButtonUI() {
     const list = getSavedAyahs();
     const saved = list.some((item) => item.id === currentAyah.id);
-    if (saveAyahBtn) saveAyahBtn.classList.toggle('saved', saved);
+    if (saveAyahBtn) (saveAyahBtn && saveAyahBtn.classList).toggle('saved', saved);
     if (saveAyahLabel) saveAyahLabel.textContent = saved ? 'محفوظة ✓' : 'حفظ';
     if (favCountBadge) if (favCountBadge) favCountBadge.textContent = String(list.length);
   }
@@ -238,15 +238,15 @@
       ? scenicBackgrounds[Math.floor(Math.random() * scenicBackgrounds.length)]
       : `https://picsum.photos/seed/nature-${randomSeed}/1200/520`;
 
-    bannerBgImg.classList.remove('loaded');
+    (bannerBgImg && bannerBgImg.classList).remove('loaded');
     const preloader = new Image();
     preloader.onload = () => {
       bannerBgImg.src = imgUrl;
-      bannerBgImg.classList.add('loaded');
+      (bannerBgImg && bannerBgImg.classList).add('loaded');
     };
     preloader.onerror = () => {
       bannerBgImg.src = `https://picsum.photos/seed/sky-${randomSeed}/1200/520`;
-      bannerBgImg.classList.add('loaded');
+      (bannerBgImg && bannerBgImg.classList).add('loaded');
     };
     preloader.src = imgUrl;
   }
@@ -278,9 +278,9 @@
   }
 
   loadRandomQuranAyah();
-  nextBannerBtn.addEventListener('click', loadRandomQuranAyah);
+  (nextBannerBtn && nextBannerBtn.addEventListener)('click', loadRandomQuranAyah);
 
-  if (saveAyahBtn) saveAyahBtn.addEventListener('click', () => {
+  if (saveAyahBtn) (saveAyahBtn && saveAyahBtn.addEventListener)('click', () => {
     const list = getSavedAyahs();
     const exists = list.some((item) => item.id === currentAyah.id);
     const updated = exists
@@ -291,7 +291,7 @@
     showToast(exists ? 'تمت إزالة الآية من المحفوظات' : 'تم حفظ الآية في المفضلة ⭐');
   });
 
-  listenAyahBtn.addEventListener('click', () => {
+  (listenAyahBtn && listenAyahBtn.addEventListener)('click', () => {
     if (currentAudio && !currentAudio.paused) {
       stopAudio();
       return;
@@ -339,7 +339,7 @@
       listenBtn.type = 'button';
       listenBtn.className = 'small-btn';
       listenBtn.textContent = '🔊 استماع';
-      listenBtn.addEventListener('click', () => {
+      (listenBtn && listenBtn.addEventListener)('click', () => {
         playAyahAudio(item.audioUrl);
       });
 
@@ -347,7 +347,7 @@
       shareBtn.type = 'button';
       shareBtn.className = 'small-btn';
       shareBtn.textContent = '🔗 مشاركة';
-      shareBtn.addEventListener('click', () => {
+      (shareBtn && shareBtn.addEventListener)('click', () => {
         closeFavoritesModal();
         openShareModal(item);
       });
@@ -356,7 +356,7 @@
       removeBtn.type = 'button';
       removeBtn.className = 'small-btn';
       removeBtn.textContent = '🗑️ حذف';
-      removeBtn.addEventListener('click', () => {
+      (removeBtn && removeBtn.addEventListener)('click', () => {
         const updated = getSavedAyahs().filter((a) => a.id !== item.id);
         localStorage.setItem('kon_saved_ayahs', JSON.stringify(updated));
         updateSaveButtonUI();
@@ -388,9 +388,9 @@
     favoritesModal.setAttribute('aria-hidden', 'true');
   }
 
-  if (openFavsBtn) openFavsBtn.addEventListener('click', openFavoritesModal);
-  closeFavoritesBtn.addEventListener('click', closeFavoritesModal);
-  favoritesBackdrop.addEventListener('click', closeFavoritesModal);
+  if (openFavsBtn) (openFavsBtn && openFavsBtn.addEventListener)('click', openFavoritesModal);
+  (closeFavoritesBtn && closeFavoritesBtn.addEventListener)('click', closeFavoritesModal);
+  (favoritesBackdrop && favoritesBackdrop.addEventListener)('click', closeFavoritesModal);
 
   // 5. شريط ماذا تشعر الآن؟
   const moodDatabase = {
@@ -457,12 +457,12 @@
   let selectedMoodData = null;
 
   moodChips.forEach((chip) => {
-    chip.addEventListener('click', () => {
+    (chip && chip.addEventListener)('click', () => {
       const key = chip.dataset.mood;
       const data = moodDatabase[key];
       if (!data) return;
 
-      moodChips.forEach((c) => c.classList.toggle('active', c === chip));
+      moodChips.forEach((c) => (c && c.classList).toggle('active', c === chip));
       selectedMoodData = data;
       moodResultTitle.textContent = data.title;
       moodAyahText.textContent = data.text;
@@ -473,17 +473,17 @@
     });
   });
 
-  if (closeMoodBtn) closeMoodBtn.addEventListener('click', () => {
+  if (closeMoodBtn) (closeMoodBtn && closeMoodBtn.addEventListener)('click', () => {
     if (moodResult) moodResult.hidden = true;
-    moodChips.forEach((c) => c.classList.remove('active'));
+    moodChips.forEach((c) => (c && c.classList).remove('active'));
   });
 
-  if (moodListenBtn) moodListenBtn.addEventListener('click', () => {
+  if (moodListenBtn) (moodListenBtn && moodListenBtn.addEventListener)('click', () => {
     if (!selectedMoodData) return;
     playAyahAudio(selectedMoodData.audioUrl);
   });
 
-  if (moodCopyBtn) moodCopyBtn.addEventListener('click', async () => {
+  if (moodCopyBtn) (moodCopyBtn && moodCopyBtn.addEventListener)('click', async () => {
     if (!selectedMoodData) return;
     const text = `${selectedMoodData.text}\n${selectedMoodData.ref}\n\n${selectedMoodData.dua}\n— تطبيق كن مع اللَّه`;
     try {
@@ -533,9 +533,9 @@
     if (shareAyahBtn) shareAyahBtn.focus();
   }
 
-  if (shareAyahBtn) shareAyahBtn.addEventListener('click', () => openShareModal(currentAyah));
-  if (closeShareBtn) closeShareBtn.addEventListener('click', closeShareModal);
-  if (shareBackdrop) shareBackdrop.addEventListener('click', (ev) => { if (ev.target === shareBackdrop) closeShareModal(); });
+  if (shareAyahBtn) (shareAyahBtn && shareAyahBtn.addEventListener)('click', () => openShareModal(currentAyah));
+  if (closeShareBtn) (closeShareBtn && closeShareBtn.addEventListener)('click', closeShareModal);
+  if (shareBackdrop) (shareBackdrop && shareBackdrop.addEventListener)('click', (ev) => { if (ev.target === shareBackdrop) closeShareModal(); });
 
   function buildCardCanvas(target, bgImgEl) {
     const canvas = document.createElement('canvas');
@@ -655,14 +655,14 @@
   }
 
   if (shareInstagram) {
-    shareInstagram.addEventListener('click', () => exportCardWithBg(true, 'إنستغرام'));
+    (shareInstagram && shareInstagram.addEventListener)('click', () => exportCardWithBg(true, 'إنستغرام'));
   }
   if (shareTikTok) {
-    shareTikTok.addEventListener('click', () => exportCardWithBg(true, 'تيك توك'));
+    (shareTikTok && shareTikTok.addEventListener)('click', () => exportCardWithBg(true, 'تيك توك'));
   }
 
   if (copyAyahBtn) {
-    copyAyahBtn.addEventListener('click', async () => {
+    (copyAyahBtn && copyAyahBtn.addEventListener)('click', async () => {
           const target = activeShareAyah || currentAyah;
       const text = `${target.text}\n${target.ref}\n— تطبيق كن مع اللَّه`;
       try {
@@ -676,7 +676,7 @@
   }
 
   if (downloadAyahImgBtn) {
-    downloadAyahImgBtn.addEventListener('click', () => exportCardWithBg(true, 'المشاركة'));
+    (downloadAyahImgBtn && downloadAyahImgBtn.addEventListener)('click', () => exportCardWithBg(true, 'المشاركة'));
   }
 
   // 7. بطاقة رحلتك اليوم مع الله
@@ -744,7 +744,7 @@
     const streak = calculateStreak();
 
     habitButtons.forEach((btn) => {
-      btn.classList.toggle('done', doneList.includes(btn.dataset.habit));
+      (btn && btn.classList).toggle('done', doneList.includes(btn.dataset.habit));
     });
 
     if (habitsCountBadge) habitsCountBadge.textContent = `${count} / ${total}`;
@@ -768,7 +768,7 @@
   }
 
   habitButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    (btn && btn.addEventListener)('click', () => {
       const id = btn.dataset.habit;
       const doneList = getTodayHabits();
       const wasAllDone = doneList.length === habitButtons.length;
@@ -786,13 +786,13 @@
   // 8. وضع كبار السن
   const seniorModeBtn = document.getElementById('seniorModeBtn');
   function applySeniorMode(enabled) {
-    document.documentElement.classList.toggle('senior-mode', enabled);
+    documentElement && documentElement.classList.toggle('senior-mode', enabled);
     seniorModeBtn.setAttribute('aria-pressed', String(enabled));
     localStorage.setItem('kon_senior_mode', enabled ? '1' : '0');
   }
   applySeniorMode(localStorage.getItem('kon_senior_mode') === '1');
-  if (seniorModeBtn) seniorModeBtn.addEventListener('click', () => {
-    applySeniorMode(!document.documentElement.classList.contains('senior-mode'));
+  if (seniorModeBtn) (seniorModeBtn && seniorModeBtn.addEventListener)('click', () => {
+    applySeniorMode(!documentElement && documentElement.classList.contains('senior-mode'));
   });
 
   // 9. مغيّر الألوان والمظهر
@@ -816,14 +816,14 @@
   }
 
   function applyTheme(mode, accent) {
-    document.body.classList.toggle('light-mode', mode === 'light');
+    body && body.classList.toggle('light-mode', mode === 'light');
     document.documentElement.style.setProperty('--accent', accent);
     document.documentElement.style.setProperty('--accent-contrast', getContrastText(accent));
     colorPicker.value = accent;
     colorHexLabel.textContent = accent;
 
     modeButtons.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.mode === mode);
+      (btn && btn.classList).toggle('active', btn.dataset.mode === mode);
     });
 
     localStorage.setItem('kon_theme_mode', mode);
@@ -845,30 +845,30 @@
     themeModal.setAttribute('aria-hidden', 'true');
   }
 
-  if (themeBtn) themeBtn.addEventListener('click', openModal);
-  if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
-  modalBackdrop.addEventListener('click', (ev) => { if (ev.target === modalBackdrop) closeModal(); });
+  if (themeBtn) (themeBtn && themeBtn.addEventListener)('click', openModal);
+  if (closeModalBtn) (closeModalBtn && closeModalBtn.addEventListener)('click', closeModal);
+  (modalBackdrop && modalBackdrop.addEventListener)('click', (ev) => { if (ev.target === modalBackdrop) closeModal(); });
 
   modeButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    (btn && btn.addEventListener)('click', () => {
       const currentAccent = localStorage.getItem('kon_theme_accent') || DEFAULT_ACCENT;
       applyTheme(btn.dataset.mode, currentAccent);
     });
   });
 
   swatches.forEach((swatch) => {
-    swatch.addEventListener('click', () => {
+    (swatch && swatch.addEventListener)('click', () => {
       const currentMode = localStorage.getItem('kon_theme_mode') || 'dark';
       applyTheme(currentMode, swatch.dataset.accent);
     });
   });
 
-  colorPicker.addEventListener('input', (e) => {
+  (colorPicker && colorPicker.addEventListener)('input', (e) => {
     const currentMode = localStorage.getItem('kon_theme_mode') || 'dark';
     applyTheme(currentMode, e.target.value);
   });
 
-  resetThemeBtn.addEventListener('click', () => {
+  (resetThemeBtn && resetThemeBtn.addEventListener)('click', () => {
     applyTheme('dark', DEFAULT_ACCENT);
   });
 
@@ -876,24 +876,24 @@
   // محوّل القوائم المنسدلة الاحترافي لجميع أقسام التطبيق
   function closeAllKonSelects(exceptEl) {
     document.querySelectorAll('.kon-select.open').forEach((el) => {
-      if (el !== exceptEl) el.classList.remove('open');
+      if (el !== exceptEl) (el && el.classList).remove('open');
     });
   }
 
-  document.addEventListener('click', (e) => {
+  (document && document.addEventListener)('click', (e) => {
     if (!e.target.closest('.kon-select')) {
       closeAllKonSelects(null);
     }
   });
 
-  document.addEventListener('keydown', (e) => {
+  (document && document.addEventListener)('keydown', (e) => {
     if (e.key === 'Escape') closeAllKonSelects(null);
   });
 
   function enhanceSelect(selectEl) {
     if (!selectEl || selectEl.dataset.konEnhanced === '1') return;
     selectEl.dataset.konEnhanced = '1';
-    selectEl.classList.add('kon-native-select-hidden');
+    (selectEl && selectEl.classList).add('kon-native-select-hidden');
 
     const wrapper = document.createElement('div');
     wrapper.className = 'kon-select';
@@ -951,12 +951,12 @@
         const isSel = opt.value === selectEl.value;
         btn.className = 'kon-select-option' + (isSel ? ' selected' : '');
         btn.innerHTML = `<span>${opt.textContent}</span>${isSel ? '<span>✓</span>' : ''}`;
-        btn.addEventListener('click', (ev) => {
+        (btn && btn.addEventListener)('click', (ev) => {
           ev.stopPropagation();
           selectEl.value = opt.value;
           selectEl.dispatchEvent(new Event('change', { bubbles: true }));
           syncLabel();
-          wrapper.classList.remove('open');
+          (wrapper && wrapper.classList).remove('open');
         });
         optionsBox.appendChild(btn);
       });
@@ -969,26 +969,26 @@
       }
     }
 
-    trigger.addEventListener('click', (ev) => {
+    (trigger && trigger.addEventListener)('click', (ev) => {
       ev.stopPropagation();
-      const willOpen = !wrapper.classList.contains('open');
+      const willOpen = !(wrapper && wrapper.classList).contains('open');
       closeAllKonSelects(wrapper);
       if (willOpen) {
         searchInput.value = '';
         renderOptions('');
-        wrapper.classList.add('open');
+        (wrapper && wrapper.classList).add('open');
         if (!searchInput.hidden) {
           setTimeout(() => searchInput.focus(), 20);
         }
       } else {
-        wrapper.classList.remove('open');
+        (wrapper && wrapper.classList).remove('open');
       }
     });
 
-    searchInput.addEventListener('click', (ev) => ev.stopPropagation());
-    searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+    (searchInput && searchInput.addEventListener)('click', (ev) => ev.stopPropagation());
+    (searchInput && searchInput.addEventListener)('input', () => renderOptions(searchInput.value));
 
-    selectEl.addEventListener('change', syncLabel);
+    (selectEl && selectEl.addEventListener)('change', syncLabel);
 
     // مزامنة تلقائية عند تغيير القيمة برمجياً أو تحديث الخيارات ديناميكياً
     const nativeDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
@@ -1004,7 +1004,7 @@
 
     const optObserver = new MutationObserver(() => {
       syncLabel();
-      if (wrapper.classList.contains('open')) renderOptions(searchInput.value);
+      if ((wrapper && wrapper.classList).contains('open')) renderOptions(searchInput.value);
     });
     optObserver.observe(selectEl, { childList: true, subtree: true, attributes: true });
 
@@ -1159,7 +1159,7 @@
   const gSearchInput = document.getElementById('globalSearchInput');
   const gSearchResults = document.getElementById('globalSearchResults');
   if (gSearchInput && gSearchResults) {
-    gSearchInput.addEventListener('input', () => {
+    (gSearchInput && gSearchInput.addEventListener)('input', () => {
       const q = gSearchInput.value.trim().toLowerCase();
       if (!q) { gSearchResults.hidden = true; return; }
       const matches = SEARCH_INDEX.filter((item) => item.label.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q));
@@ -1169,7 +1169,7 @@
         : '<div style="padding:0.5rem; font-size:0.84rem; color:var(--text-muted);">لا توجد نتائج مطابقة — جرّب كلمة أخرى.</div>';
 
       gSearchResults.querySelectorAll('.home-gsearch-item').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        (btn && btn.addEventListener)('click', () => {
           const item = matches[Number(btn.dataset.gidx)];
           gSearchResults.hidden = true;
           gSearchInput.value = '';
@@ -1184,7 +1184,7 @@
       });
     });
 
-    document.addEventListener('click', (e) => {
+    (document && document.addEventListener)('click', (e) => {
       if (!gSearchResults.contains(e.target) && e.target !== gSearchInput) {
         gSearchResults.hidden = true;
       }
@@ -1270,9 +1270,9 @@
         <button type="button" class="bottom-item" data-qbar="khatma">${DUOTONE_SVGS.calendarCheck}<span class="bottom-label">الختمة</span></button>
       `;
       bottomNav.querySelectorAll('[data-qbar]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          bottomNav.querySelectorAll('[data-qbar]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
+        (btn && btn.addEventListener)('click', () => {
+          bottomNav.querySelectorAll('[data-qbar]').forEach((b) => (b && b.classList).remove('active'));
+          (btn && btn.classList).add('active');
           const act = btn.dataset.qbar;
           if (act === 'home') {
             switchView('home');
@@ -1290,9 +1290,9 @@
         <button type="button" class="bottom-item" data-lbar="favorites">${DUOTONE_SVGS.heart}<span class="bottom-label">المفضلة</span></button>
       `;
       bottomNav.querySelectorAll('[data-lbar]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          bottomNav.querySelectorAll('[data-lbar]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
+        (btn && btn.addEventListener)('click', () => {
+          bottomNav.querySelectorAll('[data-lbar]').forEach((b) => (b && b.classList).remove('active'));
+          (btn && btn.classList).add('active');
           const act = btn.dataset.lbar;
           if (act === 'home') {
             switchView('home');
@@ -1313,14 +1313,14 @@
         <button type="button" class="bottom-item ${curTab === 'qiyam' ? 'active' : ''}" data-pbar="qiyam">${DUOTONE_SVGS.moon}<span class="bottom-label">قيام الليل</span></button>
       `;
       bottomNav.querySelectorAll('[data-pbar]').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        (btn && btn.addEventListener)('click', () => {
           const act = btn.dataset.pbar;
           if (act === 'home') {
             switchView('home');
             return;
           }
-          bottomNav.querySelectorAll('[data-pbar]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
+          bottomNav.querySelectorAll('[data-pbar]').forEach((b) => (b && b.classList).remove('active'));
+          (btn && btn.classList).add('active');
           if (window.KonPrayerModule && typeof window.KonPrayerModule.setTab === 'function') {
             window.KonPrayerModule.setTab(act);
           }
@@ -1336,7 +1336,7 @@
         <a href="#tarteel" class="bottom-item ${sectionKey === 'tarteel' ? 'active' : ''}" data-nav="tarteel">${DUOTONE_SVGS.mic}<span class="bottom-label">التلاوة</span></a>
       `;
       bottomNav.querySelectorAll('[data-nav]').forEach((link) => {
-        link.addEventListener('click', (e) => {
+        (link && link.addEventListener)('click', (e) => {
           const t = link.dataset.nav;
           if (document.querySelector(`.app-view[data-view="${t}"]`)) {
             e.preventDefault();
@@ -1378,7 +1378,7 @@
     }
     return audioEl;
   }
-  document.addEventListener('click', (e) => {
+  (document && document.addEventListener)('click', (e) => {
     const btn = e.target.closest('button, a');
     if (!btn) return;
     const card = btn.closest('#view-home [class*="ayah"], #view-home .verse-card, #view-home .daily-ayah, #view-home .hero-ayah');
@@ -1393,14 +1393,14 @@
       const audio = getAudio();
       if (!audio.paused && audio.dataset.key === key) {
         audio.pause();
-        btn.classList.remove('is-playing');
+        (btn && btn.classList).remove('is-playing');
         return;
       }
       audio.dataset.key = key;
       audio.src = btn.dataset.audioUrl || `https://everyayah.com/data/Alafasy_128kbps/${key}.mp3`;
-      btn.classList.add('is-playing');
-      audio.play().catch(() => btn.classList.remove('is-playing'));
-      audio.onended = () => btn.classList.remove('is-playing');
+      (btn && btn.classList).add('is-playing');
+      audio.play().catch(() => (btn && btn.classList).remove('is-playing'));
+      audio.onended = () => (btn && btn.classList).remove('is-playing');
     } else if (/آية أخرى/.test(txt) && (btn.tagName === 'A' || btn.hasAttribute('href'))) {
       e.preventDefault();
     }
